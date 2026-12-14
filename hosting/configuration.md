@@ -128,7 +128,8 @@ community servers don't have yet.
 
 `allowed`: the commands players may type (`/spawncar`, `/dv`, `/heal-self`, `/chat`, ...). A
 command a resource registers stays unavailable to players until it is listed here. Admin
-commands are never player commands.
+commands are never player commands. From SixM 0.2.38 players type them in the chat with a slash
+(`/job-start`); a name that is also an operator command stays the operator command.
 
 ### `[grants]`
 
@@ -153,6 +154,11 @@ Grant a new resource only the permissions it needs. Permissions that move money
 
 Overrides keys of a resource's own `config.toml`. Example from the preset:
 `[resource_config."online.races"] vehicles_enabled = false`.
+
+### `[development]`
+
+`watch_resources = true` turns on hot reload at start (`resource watch on`): a running resource
+whose files change is restarted. For development servers; an official realm refuses it. SixM 0.2.38.
 
 ### `[ui]`
 
@@ -203,6 +209,8 @@ Type these into the server window or the panel console (`help` lists them all):
 | `resource start/stop/restart <id>` | Lifecycle. `restart` reloads the files and manifest |
 | `resource refresh` | Rescan `resources/` and add new folders (stopped) |
 | `resource ensure <id>` | Start, or restart when running. A new folder is found by a rescan |
+| `resource info <id>` | State, version, dependencies, permissions requested, granted and missing, last error (0.2.38) |
+| `resource watch on/off/status` | Hot reload: a saved file restarts its resource (0.2.38, [developers](../developers/host-your-server.md)) |
 | `restart schedule <delay> [reason]` | Restart with warnings to players |
 | `gameplay backup` | Back up the gameplay database into `state/backups` |
 | `operator set <sxm_id or name> <role>` | Gives an account a role: owner, admin, developer, moderator or viewer ([Operators](operators.md)) |

@@ -1,5 +1,7 @@
 # Develop a resource
 
+From SixM 0.2.38 the [developer guides](developers/README.md) cover the whole workflow: `sixm-server --new-resource` creates a resource with tests, `--test-resource` runs them offline, `resource watch on` reloads it on every save, and the [Lua API reference](developers/api-reference.md) lists every function. This page is the short version.
+
 Start with a read-only Lua command. Declare the script, ID, version and required permissions in `resource.toml`, then grant them in the server's `gameplay.toml`. Keep permission checks on the server. Derive the acting player's identity from trusted session context rather than a browser-supplied character ID: for a player command the server inserts the caller's own session as the first argument.
 
 The SDK's `api/gameplay.json` describes checked server methods and permissions. `api/events.json` lists session and gameplay event fields, and `api/ui.json` lists the methods and events available to in-game UI pages. For example, `msix.world.player_pose({session = session})` takes an admitted session and requires `world.read`. It returns a server pose or nil when the session has no active position. `msix.players.status({session = session})` returns the player's own reported ping and operator role and requires `sixm.players.status`. Decimal entity and generation IDs are opaque strings. The runtime binding on each client separately determines which entities can be displayed and controlled.
