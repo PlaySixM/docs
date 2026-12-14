@@ -1,0 +1,218 @@
+# SixM server configuration reference
+
+A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
+describes what is in it and every setting the freeroam preset uses. Settings that are not
+listed keep their defaults. The values below were checked against the SixM 0.2.31 server.
+
+## The data directory
+
+| Path | Contents | Edit? |
+|---|---|---|
+| `server.toml` | Identity, name, player limit, network, access, logging, management API | Yes. `start` rewrites name, description, `max_players`, port and address when given |
+| `gameplay.toml` | Accounts, the realm, resources and grants, player commands, UI, world, vehicles | Yes, then restart |
+| `operators.toml` | [Operators](operators.md): SixM accounts with a role, set in the console or by the website team | Usually through `operator set`. By hand only while stopped |
+| `resources/<id>/` | Lua resources, one folder each with `resource.toml` | Yes. `resource refresh` / `resource ensure <id>` load changes without a restart |
+| `vehicle-catalogue.json`, `runtime-capabilities.json`, the appearance catalogue | Catalogues of real game models and capabilities the SixM client supports | No: only list real game assets the client reports |
+| `PRESET`, `tls-pin.txt` | The preset name and the current TLS pin (written by setup) | No |
+| `state/` | `gameplay.db` (the world), `tls/` (the TLS identity), backups, run state | Never by hand. Back it up while the server is stopped |
+| `logs/`, `crashes/` | Logs and crash reports | Read only |
+
+## Command line
+
+`start.sh` and `start.ps1` run `sixm-server` with `--data <dir> --bind <address> --port <port>`
+from `server.toml`, the flags in `presets/freeroam/launch.args`, `--diagnostics-ms 60000`, and
+`--console 1` unless you pass `--no-console` / `-NoConsole`. The launch flags are the official
+server's:
+
+| Flag | Meaning |
+|---|---|
+| `--transport tcp` | TCP transport (TLS 1.3 on top) |
+| `--tls required` | Every connection uses TLS. SixM accounts need it: join tokens are bound to the server's key |
+| `--require-account-status 1` | A banned or locked SixM account cannot join |
+| `--require-runtime-ready 1`, `--require-spawn-target 1` | A player joins once their game reports a ready runtime at the spawn |
+| `--marina-spawns 1`, `--world-id 7001`, `--spawn-x/-y/-z/-heading` | The shared marina spawn and its world frame. These values are fixed: the server refuses other ones with marina spawns |
+| `--allow-hosts <host>/<version>` | The game host version the SixM client supports. Keep the preset's value |
+
+Other useful flags (pass them after `--` to `start.sh`, or with `-ExtraArgs` on Windows):
+
+| Flag | Meaning |
+|---|---|
+| `--hz <10-120>` | Simulation rate, default 20 |
+| `--diagnostics-ms <ms>` | Interval of `server_stats` lines, 0 to turn them off |
+| `--stop-file .sixm-stop-<32 hex>` | Stop gracefully when this file appears in the data directory (Windows `-StopFile`) |
+
+## server.toml
+
+### `[server]`
+
+| Key | Freeroam preset | Meaning |
+|---|---|---|
+| `id` | random, 32 hex digits | Stable identity in logs and the management API. Do not change it |
+| `name` | from setup | 1 to 64 characters, shown in the launcher and status queries |
+| `description` | from setup | At most 240 characters in the setup scripts (the server allows 512) |
+| `max_players` | 16 | 1 to 64 in the scripts. The idle server uses little CPU; test before raising it |
+| `state_directory` | `state` | Do not change |
+| `autostart_resources` | true | Start every resource at start |
+
+### `[network]`
+
+| Key | Freeroam preset | Meaning |
+|---|---|---|
+| `address` | `0.0.0.0` | Listen address: `0.0.0.0` for every IPv4 interface, `127.0.0.1` for this computer only |
+| `port` | 30122 | TCP port players connect to |
+
+### `[access]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `allowlist` | false | Only allowlisted accounts may join (`allowlist add sixm:<id>` in the console) |
+| `maintenance` | false | Only staff may join |
+| `assignments` | none | `"sixm:<id>" = ["admin"]` gives an account a role |
+
+Players are identified as `sixm:<account id>`. Bans and the allowlist are managed in the
+console (`ban add`, `allowlist add`). They are kept in `state/`.
+
+### `[logging]`, `[shutdown]`, `[monitoring]`
+
+`level` (`info`), `directory` (`logs`), file rotation, `grace_seconds` for a stop, warnings
+before a scheduled restart (`restart schedule 10m`).
+
+### `[management_api]`
+
+Off by default. It is an HTTP API for panels and tools: players, bans, resources, and every
+console command through `POST /api/v1/commands`. It has no TLS of its own. Keep it on
+`127.0.0.1`, or put it behind a TLS reverse proxy with `allow_remote = true`. Keys are stored
+as SHA-256 hashes: `keys = [{ name = "panel", sha256 = "<64 hex>" }]`, and the identity
+`api:panel` needs a role in `[access.assignments]`.
+
+## gameplay.toml
+
+### `[gameplay]`
+
+| Key | Freeroam preset | Meaning |
+|---|---|---|
+| `server_id` | the `[server] id` | Identity of this world's database. Characters and money belong to it |
+| `database` | `state/gameplay.db` | SQLite database |
+| `resources` | `resources` | Resource folder |
+| `authentication` | `sixm` | SixM accounts. `synthetic` is for development only and cannot be bound to a public address without `--allow-remote-synthetic 1` |
+| `require_character_to_move` | true | Players choose or create a character before they move |
+| `max_characters` | 1 | One persistent character per account |
+| `duplicate_login` | `reject` | A second login of the same account is refused |
+| `appearance_file` | `runtime-capabilities.json` | What the client runtime supports |
+
+### `[auth]`
+
+| Key | Freeroam preset | Meaning |
+|---|---|---|
+| `issuer` | `https://auth.sixm.win` | The SixM account service that signs join tokens |
+| `require_online_status` | true | Check that the account is not banned or locked |
+
+### `[online]`
+
+| Key | Freeroam preset | Meaning |
+|---|---|---|
+| `realm` | `community` | **Community servers must use `community`.** `official` is reserved for SixM's own servers: it turns on official RP and rank, and refuses sandbox resources and any resource that could mint money |
+| `ambient_enabled` | false | Experimental shared ambient traffic. Keep it off |
+
+### `[listing]`
+
+`region`, `mode` (`freeroam`), `tags` (`["community", "freeroam"]`), `visibility` (`private`).
+These are shown in status queries. Public directory listing needs a registration, which
+community servers don't have yet.
+
+### `[limits]`
+
+`commands_per_second` (5), `command_burst` (10) and `login_attempts` (3) per player.
+
+### `[player_commands]`
+
+`allowed`: the commands players may type (`/spawncar`, `/dv`, `/heal-self`, `/chat`, ...). A
+command a resource registers stays unavailable to players until it is listed here. Admin
+commands are never player commands.
+
+### `[grants]`
+
+The permissions each resource gets: `"<resource id>" = ["permission", ...]`. A resource
+requests permissions in its `resource.toml`. It gets only the ones requested **and** granted
+here. Grants are read at start. The freeroam preset grants:
+
+| Resource | Purpose |
+|---|---|
+| `gameplay.characters` | Login and the one-character flow |
+| `online.freeroam` | Personal actions: heal, repair, lock |
+| `vehicles.freeroam` | One personal vehicle each, from the full catalogue (F8 or `/spawncar`) |
+| `online.sessions` | Public, solo and invite-only sessions |
+| `online.homes` | Homes and the home spawn |
+| `online.activities`, `online.races` | On-foot activities and trials |
+| `online.progression` | Inactive on a community realm (no RP or rank) |
+
+Grant a new resource only the permissions it needs. Permissions that move money
+(`economy.admin`, `economy.transfer`) let a resource create or move cash on your server.
+
+### `[resource_config."<id>"]`
+
+Overrides keys of a resource's own `config.toml`. Example from the preset:
+`[resource_config."online.races"] vehicles_enabled = false`.
+
+### `[ui]`
+
+`profile` (`online`), `resources` (the in-game interface parts: `hud`, `notifications`,
+`freeroam`, `chat`) and `hud_modules`.
+
+### `[vitals]`
+
+`runtime_respawn` (true: the game respawns the player), `respawn_health`,
+`respawn_clears_armor`, and `[[vitals.spawn_points]]` (the marina spawn).
+
+### `[world]`
+
+`start_hour`, `start_minute`, `time_scale`, `time_frozen`, `weather`, `weather_cycle`, and
+`[world.density]` `traffic` / `pedestrians` (0.6 in the preset: lighter than single player).
+`[world.capabilities]` lists what the client runtime can apply.
+
+### `[vehicles]`
+
+`catalogue_file` (`vehicle-catalogue.json`, real game models only), `max_per_owner`,
+`max_spawned` (256), `stream_radius_m` (400), `air_stream_radius_m` (3000), `stream_hz` (4),
+`track_driver_pose` and `driver_wrecks`.
+
+### `[operators]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `owners` | none | SixM account ids (`sxm_...`) that are always owners, whatever `operators.toml` and the website say ([Operators](operators.md)) |
+| `file` | `operators.toml` | Where the operators are stored, relative to the data directory |
+
+### `[instances]`, `[character_appearance]`
+
+`default_instance` (`world`). `catalogue_file` and `reportable_base_models` for character
+looks: the catalogue lists only appearance fields the client supports, and the server refuses
+unknown ones.
+
+## Console commands
+
+Type these into the server window or the panel console (`help` lists them all):
+
+| Command | Does |
+|---|---|
+| `status`, `players` | Server state, connected players |
+| `kick <session> [reason]`, `ban add <identity> [duration] [reason]`, `ban remove <identity>` | Moderation (`players` lists session ids) |
+| `announce <text>` | Message to every player |
+| `allowlist add/remove/list`, `maintenance on/off` | Access |
+| `resource list` | Resources and their state |
+| `resource start/stop/restart <id>` | Lifecycle. `restart` reloads the files and manifest |
+| `resource refresh` | Rescan `resources/` and add new folders (stopped) |
+| `resource ensure <id>` | Start, or restart when running. A new folder is found by a rescan |
+| `restart schedule <delay> [reason]` | Restart with warnings to players |
+| `gameplay backup` | Back up the gameplay database into `state/backups` |
+| `operator set <sxm_id or name> <role>` | Gives an account a role: owner, admin, developer, moderator or viewer ([Operators](operators.md)) |
+| `operator remove <sxm_id or name>`, `operator list` | Takes a role away, or lists the operators with their roles and sources |
+| `voice status`, `voice mute/unmute <session or name>`, `voice range <session or name> <m>` | Proximity voice (with `--voice 1`) |
+| `audit [count]` | Recent administrative actions, including operators' in-game commands |
+
+Operators also have [in-game commands](ingame-commands.md) such as `/kick`, `/ban` and `/time`,
+which they type in the lobby chat.
+
+`resource refresh` and `resource ensure` need the 0.2.31-hosting.1 server artifacts or later. On an
+official realm they refuse to add new resources while the server runs, because the realm's
+isolation check runs at start.

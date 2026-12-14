@@ -1,13 +1,11 @@
-# Community development server
+# Development server
 
-The dedicated server runs independently of the game and accepts connections when empty. The current service runs on Windows x64 and Ubuntu x64. Headless tests exercise server authority, account admission and resources. Obtain a separately authorised dedicated-server package and its matching libraries. These public sources do not include that implementation.
+To host a server for other players, follow the [hosting guides](hosting/README.md). This page covers a private test server for resource development.
 
-For a private smoke test, unpack the approved server package into its own directory. Copy its matching data preset into a writable test directory. From the directory containing the server binary, use an unused loopback port:
+The dedicated server runs independently of the game and accepts connections when empty. It runs on Windows x64 and Ubuntu x64 and needs no game, GPU or launcher. These public sources do not include its implementation: use an approved server package.
 
-```sh
-./sixm-server --data ./test-data --bind 127.0.0.1 --port 30121 --tls required
-```
+For a private smoke test, unpack the server package into its own directory and run setup with a test data directory and an unused port. Bind it to loopback (`--address 127.0.0.1` with `start.sh`, `-Address 127.0.0.1` with `start.ps1`) so that only this computer can connect. Setup prints the TLS pin, which the launcher needs to add the server.
 
-Use the package's production admission settings on an internet-facing server. Give players the verified TLS fingerprint through a trusted channel. Keep the data directory, database, server keys and identity across restarts and back them up before upgrades. Never distribute the TLS private key with a client. A local-only listener cannot accept internet clients.
+Keep the data directory, database and TLS identity across restarts and back them up before upgrades. Never distribute the TLS private key with a client. A local-only listener cannot accept internet clients.
 
-Server Lua resources load from the configured resources directory. Request capabilities in a resource manifest and grant each resource only its required permissions in the server configuration. Browser views have a distinct permission layer. The dedicated server continues to run without a rendering client. Empty-server persistence is determined by the resource and database policy. It does not simulate a complete game client or render vehicles.
+Server Lua resources load from the data directory's `resources/` folder. Request capabilities in a resource manifest and grant each resource only the permissions it needs in `gameplay.toml` ([configuration](hosting/configuration.md)). After you change a resource's files, `resource ensure <id>` in the console reloads it without a restart. Browser views have a separate permission layer. The dedicated server does not simulate a game client or render vehicles.
