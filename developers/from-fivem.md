@@ -3,7 +3,7 @@
 If you have written FiveM resources, most of SixM will feel familiar: resources, a manifest, events,
 exports, commands, Lua 5.4. The big differences are that SixM resources run **on the server only**
 for now, that **everything is default-deny** (the owner grants each resource its permissions), and
-that **money and items go through server services** instead of your own SQL tables. SixM 0.2.38.
+that **money and items go through server services** instead of your own SQL tables. SixM 0.2.39.
 
 ## Concepts
 

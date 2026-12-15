@@ -5,6 +5,9 @@ registers commands, listens to events, keeps data in a store, serves the pages p
 calls the server's gameplay services for characters, money, items, shops and property. It runs in
 its own sandbox and can use only the permissions the server owner grants it.
 
+**Fastest start:** the [quickstart](../developers/quickstart.md) runs a resource on a local server
+with test logins in about five minutes, on Windows or Linux.
+
 What you need:
 
 - **A SixM server package** (0.2.38 or later), to run the tools and a test server. The
@@ -56,3 +59,4 @@ ten minutes.
 | Look up a function | The [scripting reference](../reference/README.md) |
 | Copy a working pattern | The [cookbook](../cookbook/README.md) |
 | Map FiveM habits to SixM | [Coming from FiveM](../developers/from-fivem.md) |
+| Work with Claude Code, Cursor, Copilot or Codex | [Using a coding agent](../developers/coding-agents.md) |

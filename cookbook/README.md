@@ -2,7 +2,7 @@
 
 Short recipes for common jobs. Each one is a complete resource in [resources](resources/), with a
 `test.lua` that passes against the offline test kit, so you can copy it, run it and change it.
-[gameplay.toml](gameplay.toml) has the grants and player commands of all of them. SixM 0.2.38.
+[gameplay.toml](gameplay.toml) has the grants and player commands of all of them. SixM 0.2.39.
 
 | Recipe | Resource | Shows |
 |---|---|---|

@@ -37,7 +37,7 @@ msix.world.set_time({hour = 21, minute = 30})     -- needs world.manage
 ### msix.world.state
 
 ```lua
-msix.world.state{}
+msix.world.state()
 ```
 
 Returns world snapshot.
@@ -47,7 +47,7 @@ Permission: `world.read`. Status: alpha server contract.
 ### msix.world.capabilities
 
 ```lua
-msix.world.capabilities{}
+msix.world.capabilities()
 ```
 
 Returns {weathers, density_channels, clock}.

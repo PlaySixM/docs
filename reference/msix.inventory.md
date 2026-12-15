@@ -35,7 +35,7 @@ end
 ### msix.inventory.definitions
 
 ```lua
-msix.inventory.definitions{}
+msix.inventory.definitions()
 ```
 
 Returns array of item definitions.

@@ -195,7 +195,7 @@ Raises: `insufficient-funds`, `amount-limit`, `not-found`, `retired`, `request-r
 ### msix.economy.currencies
 
 ```lua
-msix.economy.currencies{}
+msix.economy.currencies()
 ```
 
 Returns array of {code, name, max_balance, max_transaction}.

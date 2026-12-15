@@ -57,7 +57,7 @@ Permission: `instances.read`. Status: alpha server contract.
 ### msix.instances.list
 
 ```lua
-msix.instances.list{}
+msix.instances.list()
 ```
 
 Returns array of {instance, interior_id, members}.

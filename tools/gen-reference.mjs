@@ -55,7 +55,7 @@ function signature(m) {
     return `${m.name}(${args})${m.returns.type === "nil" ? "" : " -> " + m.returns.type}`;
   }
   const fields = Object.entries(m.input).map(([k, d]) => /^\S+\?/.test(d) || /\?\s*(\(.*\))?$/.test(d) || /\(or [^)]*\)/.test(d) ? `${k}?` : k);
-  if (m.args === "positional") return `${m.name}(${fields.join(", ")})`;
+  if (m.args === "positional" || !fields.length) return `${m.name}(${fields.join(", ")})`;  // no fields: msix.world.state()
   return m.args === "optional table" ? `${m.name}([{${fields.join(", ")}}])` : `${m.name}{${fields.join(", ")}}`;
 }
 
@@ -94,7 +94,7 @@ export async function render(sdk) {
     try { return (await readFile(join(root, path), "utf8")).match(/^# (.+)$/m)[1].trim(); } catch { return path; }
   };
   const index = [HEADER, "", "# Scripting reference", "",
-    "Every function a SixM resource can call, one page per `msix.*` namespace, with its signature, permission, errors and an example. These pages are generated from the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json`, the same catalogue the editor annotations (`lua/sixm.lua`) come from. SixM 0.2.38.", "",
+    "Every function a SixM resource can call, one page per `msix.*` namespace, with its signature, permission, errors and an example. These pages are generated from the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json`, the same catalogue the editor annotations (`lua/sixm.lua`) come from. SixM 0.2.39.", "",
     "How to read a signature:", "",
     "- `msix.store.get(key)`: positional arguments.",
     "- `msix.economy.balance{character_id, currency, kind?}`: one table of named fields. A field with `?` is optional. `msix.store.keys([{prefix?, ...}])`: the table itself may be left out.",

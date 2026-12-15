@@ -37,7 +37,7 @@ end
 ### msix.session.list
 
 ```lua
-msix.session.list{}
+msix.session.list()
 ```
 
 Returns array of {session, account_id, display_name, state, character_id, connected_at, activated_at}; state is authenticated, active or suspended.

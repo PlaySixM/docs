@@ -38,6 +38,8 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick) |
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
+| `sixm.online.policy` | [`msix.online.resources`](msix.online.md#msixonlineresources) |
+| `sixm.online.spawn` | [`msix.online.set_spawn`](msix.online.md#msixonlineset_spawn), [`msix.online.clear_spawn`](msix.online.md#msixonlineclear_spawn) |
 | `sixm.players.permissions` | [`msix.players.allowed`](msix.players.md#msixplayersallowed) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |

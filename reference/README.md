@@ -2,7 +2,7 @@
 
 # Scripting reference
 
-Every function a SixM resource can call, one page per `msix.*` namespace, with its signature, permission, errors and an example. These pages are generated from the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json`, the same catalogue the editor annotations (`lua/sixm.lua`) come from. SixM 0.2.38.
+Every function a SixM resource can call, one page per `msix.*` namespace, with its signature, permission, errors and an example. These pages are generated from the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json`, the same catalogue the editor annotations (`lua/sixm.lua`) come from. SixM 0.2.39.
 
 How to read a signature:
 
@@ -28,6 +28,7 @@ How to read a signature:
 | [`msix.instances`](msix.instances.md) | Separate copies of the world (the routing-bucket idea): apartments, solo sessions, an interview room. Players in different instances do not see each other. | 7 |
 | [`msix.store`](msix.store.md) | A key-value store per resource in the server database: kept across restarts, private to the resource. The SixM counterpart of KVP. | 7 |
 | [`msix.ui`](msix.ui.md) | Serve methods your pages call with msix.request, and send events to players' pages. | 6 |
+| [`msix.online`](msix.online.md) | The realm a server declares (official or community), the installed resources and their permissions for a policy check, and where a character enters the world (a home). | 4 |
 | [`msix.characters`](msix.characters.md) | Characters of this server: attributes, outfits and data each resource keeps per character. | 14 |
 | [`msix.economy`](msix.economy.md) | Cash and bank accounts, transfers and a ledger. Amounts are whole numbers of cents. Every value-moving call takes a request_key so a retry never pays twice. | 9 |
 | [`msix.inventory`](msix.inventory.md) | Containers (a character's pockets, a property's storage) with slots, weights and item metadata. | 9 |

@@ -2,7 +2,7 @@
 
 A resource does work only when something calls it. To do something later, or regularly, it asks
 for a timer. There is no `Wait()` and no thread that sleeps: a handler always runs to its end.
-Permission `timers` (every resource has it). SixM 0.2.38.
+Permission `timers` (every resource has it). SixM 0.2.39.
 
 ```lua
 local id = msix.timer.after(1500, function() ... end)    -- once, in 1.5 seconds

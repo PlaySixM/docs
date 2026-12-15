@@ -3,7 +3,7 @@
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.38.
+needed. SixM 0.2.39.
 
 ```text
 sixm-server --test-resource resources/acme.taxi
@@ -132,6 +132,42 @@ jobs:
 
 Add `sixm-server --check-resources resources` when you have a server package in CI: it checks the
 manifests, dependencies, the syntax of every Lua file and the grants.
+
+## Run every test at once
+
+Your resources, in a project made from the [SDK template](https://github.com/PlaySixM/sdk#start-a-project):
+
+```sh
+for r in resources/*/; do [ -f "$r/test.lua" ] && sixm-server --test-resource "${r%/}"; done
+```
+
+```powershell
+Get-ChildItem resources -Directory | Where-Object { Test-Path "$($_.FullName)\test.lua" } |
+  ForEach-Object { sixm-server --test-resource $_.FullName }
+```
+
+**The server's own resources** have tests too. Run them after you change one (in your data
+folder) or to see how a larger resource is tested:
+
+| Where | Resources with tests |
+|---|---|
+| Server package: `presets/freeroam/resources/` | `online.activities`, `online.races`, `online.homes`, `online.garage`, `online.creator`, `online.progression`, `online.sessions` |
+| Launcher install folder: `examples\` | The same (`$kit\examples`, see the [quickstart](quickstart.md)) |
+| [Resources repository](https://github.com/PlaySixM/resources) | The examples and the roleplay base: `lua5.4 tools/sixm_test.lua resources/<id>`; older plain scripts in `tests/` run with `lua5.4 tests/<id>.lua` |
+
+```powershell
+Get-ChildItem "$kit\examples" -Directory | Where-Object { Test-Path "$($_.FullName)\test.lua" } |
+  ForEach-Object { "$($_.Name): " + (& "$kit\sixm-server.exe" --test-resource $_.FullName | Select-Object -Last 1) }
+```
+
+Then check the whole data folder the way the server will load it:
+
+```sh
+sixm-server --check-resources <data>/resources --config <data>/gameplay.toml
+```
+
+It exits with code 1 on errors: unknown or missing dependencies, a Lua syntax error (file and
+line), or a manifest problem. Missing grants are warnings that print the `[grants]` line to add.
 
 ## Editor support
 

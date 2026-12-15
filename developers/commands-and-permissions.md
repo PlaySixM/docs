@@ -9,7 +9,7 @@ SixM has two kinds of permissions, and a command usually involves both:
   command. They come from the player's roles: operator roles (owner, admin, developer, moderator,
   viewer) and custom roles in `server.toml`.
 
-SixM 0.2.38.
+SixM 0.2.39.
 
 ## Commands
 

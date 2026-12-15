@@ -2,7 +2,7 @@
 
 Events tell resources that something happened: a character started playing, money moved, another
 resource finished a race. A resource listens with `msix.on` and announces its own events with
-`msix.emit`. SixM 0.2.38.
+`msix.emit`. SixM 0.2.39.
 
 ```lua
 local id = msix.on("session.character_activated", function(payload, info)

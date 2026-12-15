@@ -14,8 +14,10 @@ repository. Run the tests with `sixm-server --test-resource resources/<id>`. To 
 | [example.board](https://github.com/PlaySixM/resources/tree/main/resources/example.board) | A message board pages use: methods, events to everyone, paging through the store | none offline |
 
 The resources the SixM Online server runs are larger examples: `online.chat` (lobby chat and player
-list), `vehicles.freeroam` and `online.freeroam` are in the resources repository; `online.races` and
-`online.activities` are in every server package under `presets/freeroam/resources/`.
+list), `vehicles.freeroam` and `online.freeroam` are in the resources repository. `online.races`,
+`online.activities`, `online.sessions`, `online.homes`, `online.garage`, `online.creator` and
+`online.progression` are in every server package under `presets/freeroam/resources/` (and in
+`examples\` of the launcher's install folder); [SixM Online](sixm-online.md) describes them.
 
 ## example.jobs
 

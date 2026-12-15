@@ -2,7 +2,7 @@
 
 An **export** is a function one resource offers to others. The resource that wants it declares a
 dependency and calls it by name. Use exports for questions that need an answer: "what is this
-character's level?", "format this amount". SixM 0.2.38.
+character's level?", "format this amount". SixM 0.2.39.
 
 ```lua
 -- in acme.core

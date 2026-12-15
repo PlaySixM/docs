@@ -50,7 +50,7 @@ Permission: `vitals.read`. Status: alpha server contract.
 ### msix.players.spawn_points
 
 ```lua
-msix.players.spawn_points{}
+msix.players.spawn_points()
 ```
 
 Returns array of {name, location}.

@@ -3,8 +3,9 @@
 SixM servers run **resources**: folders of Lua scripts with a manifest, the way FiveM servers run
 resources. Server owners pick the resources they want and grant each one the permissions it may
 use. Script authors write resources, test them offline and share them. These pages describe
-SixM 0.2.38. New here? [Getting started for script developers](../getting-started/script-developers.md)
-is the short path.
+SixM 0.2.39. New here? The [quickstart](quickstart.md) runs a resource on a local server in about
+five minutes; [Getting started for script developers](../getting-started/script-developers.md) is the
+short tour.
 
 The [SixM SDK](https://github.com/PlaySixM/sdk) has the API catalogues, Lua editor annotations and
 the offline test kit (`lua/sixm_test.lua`). The [SixM resources](https://github.com/PlaySixM/resources)
@@ -15,6 +16,7 @@ repository has the examples on these pages, with tests. Every function is in the
 
 | Page | For |
 |---|---|
+| [Quickstart](quickstart.md) | A local server with test logins and your resource running, in about five minutes (Windows and Linux) |
 | [Create your first resource](first-resource.md) | Scaffold, test, run and hot reload a resource in about ten minutes |
 | [Host your server](host-your-server.md) | A server to develop on: install, data folder, grants, console |
 
@@ -37,6 +39,7 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Send your pages to players](client-content.md) | `[client] ui`: the server sends your pages to everyone who joins, verified by hash |
 | [Server modes](server-modes.md) | Freeroam, SixM Online, roleplay or your own kind of server, in one line |
 | [Roleplay](roleplay.md) | The roleplay base: characters, jobs and duty, money and `/pay`, `/me` `/do` `/ooc`, staff roles |
+| [SixM Online](sixm-online.md) | Realms, `msix.online`, paying rewards through `online.activities`, the SixM Online interface |
 
 ## Workflow
 
@@ -48,6 +51,7 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Example resources](examples.md) | A courier job, a shop with a page and a checkpoint race, with tests |
 | [Performance and limits](performance.md) | Every budget a resource has, and what to avoid |
 | [Coming from FiveM](from-fivem.md) | FiveM concepts mapped to SixM, and porting tips |
+| [Using a coding agent](coding-agents.md) | Claude Code, Cursor, Copilot and Codex: project files, the rules, ready prompts |
 
 ## Reference
 
@@ -95,5 +99,5 @@ program, so every server package has them.
 The full mapping, with what is not there yet and porting tips, is in [Coming from FiveM](from-fivem.md).
 
 **Not yet:** client-side scripts, and showing server-sent pages in the game. The server side of
-[Send your pages to players](client-content.md) is in 0.2.38; the in-game display arrives in a later
-game client.
+[Send your pages to players](client-content.md) is in 0.2.38 and 0.2.39; the in-game display arrives in
+a later game client.

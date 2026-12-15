@@ -61,7 +61,7 @@ end
 ### msix.vehicles.models
 
 ```lua
-msix.vehicles.models{}
+msix.vehicles.models()
 ```
 
 Returns model id -> {label, category, seats, metadata, support, restricted, tags, asset?, key?, max_speed_mps?}.
@@ -490,7 +490,7 @@ Permission: `vehicles.read`. Status: alpha server contract.
 ### msix.vehicles.spawned
 
 ```lua
-msix.vehicles.spawned{}
+msix.vehicles.spawned()
 ```
 
 Returns array of vehicle.

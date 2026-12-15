@@ -1,7 +1,7 @@
 # Hot reload
 
 On a development server, a saved file restarts its resource. You edit, save, and try again in
-the game, without restarting the server. SixM 0.2.38.
+the game, without restarting the server. SixM 0.2.39.
 
 ```text
 resource watch on        # in the server console

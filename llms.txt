@@ -1,0 +1,50 @@
+# SixM scripting
+
+> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.39.
+
+Use only functions, fields, events and permissions these pages list. The SDK (https://github.com/PlaySixM/sdk) has the same API as JSON (api/*.json) and as editor annotations (lua/sixm.lua).
+
+## Start
+
+- [Quickstart: your resource on a local server in five minutes](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/quickstart.md): A local server with test logins and a resource running, Windows and Linux
+- [Using a coding agent with SixM](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/coding-agents.md): Project files for coding agents, the rules, ready prompts
+- [Getting started for script developers](https://raw.githubusercontent.com/PlaySixM/docs/main/getting-started/script-developers.md): What a resource is and the developer loop
+- [Create your first resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/first-resource.md): Create, test, grant, run and hot reload a resource
+
+## Concepts
+
+- [Resources and resource.toml](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/resources.md): Resources, resource.toml, configuration, files and the sandbox
+- [Commands and permissions](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/commands-and-permissions.md): Console and player commands, grants, player roles
+- [Events](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/events.md): msix.on, msix.emit and the server's events
+- [Exports](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/exports.md): Exports and dependencies
+- [The store](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/store.md): The per-resource key-value store
+- [Timers](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/timers.md): Timers instead of loops that wait
+- [UI pages that talk to your resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/ui-pages.md): Pages that call Lua methods and receive events
+- [SixM Online for resource developers](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/sixm-online.md): SixM Online: realms, msix.online, rewards through online.activities
+- [Server modes](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/server-modes.md): Server modes: freeroam, online, roleplay, your own
+- [Roleplay](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/roleplay.md): The roleplay base
+- [Send your pages to players](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/client-content.md): Send a resource's pages to players
+
+## Workflow
+
+- [Testing with --test-resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/testing.md): test.lua, the fake server, CI and the server's resource tests
+- [Hot reload](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/hot-reload.md): Save a file, the resource restarts
+- [Package and share a resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/packaging.md): Versions, dependencies and checks before you share
+- [Performance and limits](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/performance.md): Every budget and limit a resource has
+- [Coming from FiveM](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/from-fivem.md): FiveM concepts mapped to SixM
+- [Example resources](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/examples.md): Example resources with tests
+- [Cookbook](https://raw.githubusercontent.com/PlaySixM/docs/main/cookbook/README.md): Short tested recipes
+
+## Reference
+
+- [Lua API reference](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/api-reference.md): The whole Lua API on one page, the manifest and the test harness
+- [Scripting reference](https://raw.githubusercontent.com/PlaySixM/docs/main/reference/README.md): One page per msix.* namespace (all included in llms-full.txt)
+- [Server events](https://raw.githubusercontent.com/PlaySixM/docs/main/reference/events.md): Server events
+- [Permissions](https://raw.githubusercontent.com/PlaySixM/docs/main/reference/permissions.md): Every permission
+- [Server page methods and events](https://raw.githubusercontent.com/PlaySixM/docs/main/reference/ui-methods.md): Methods and events for UI pages
+
+## Optional
+
+- [Everything above in one file](https://raw.githubusercontent.com/PlaySixM/docs/main/llms-full.txt): the agent rules, the core pages and every reference page
+- [SDK catalogue](https://github.com/PlaySixM/sdk/tree/main/api): api/*.json
+- [Example resources with tests](https://github.com/PlaySixM/resources)

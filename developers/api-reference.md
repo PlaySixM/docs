@@ -1,7 +1,7 @@
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.38. Functions marked
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.39. Functions marked
 **0.2.38** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
@@ -144,6 +144,8 @@ if msix.has_permission("store") then ... end
 | `players.notify` | `msix.players.notify` |
 | `sixm.players.status` | `msix.players.status` |
 | `sixm.players.permissions` | `msix.players.allowed` (**0.2.38**) |
+| `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
+| `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
 | `sessions.read` / `sessions.manage` | `msix.session.get`, `list`, `character`, `characters` / select, create, deactivate, kick |
 | `characters.*`, `economy.*`, `inventory.*`, `shops.buy`, `property.*`, `gameplay.define` | [Gameplay services](#gameplay-services) |
@@ -164,6 +166,18 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.players.notify{session, text}` | `players.notify` | Sends a line of text (1-1000 bytes) to the player |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
+
+## SixM Online
+
+| Function | Permission | Does |
+|---|---|---|
+| `msix.online.realm()` | none | `"official"`, `"community"` or `""`: the server's `[online] realm` |
+| `msix.online.resources()` | `sixm.online.policy` | `{{id, permissions}, ...}`: installed resources and the permissions they hold |
+| `msix.online.set_spawn{character_id, x, y, z, heading}` | `sixm.online.spawn` | Where the character enters the world (a home); heading in degrees |
+| `msix.online.clear_spawn{character_id}` | `sixm.online.spawn` | Back to the server spawn |
+
+Rewards on a SixM Online server go through `online.activities`, never through your own economy
+calls: [SixM Online for resource developers](sixm-online.md).
 
 ## Storage
 
@@ -193,7 +207,7 @@ How a page and a resource work together is in [UI pages that talk to your resour
 | `msix.ui.error(code, message)` | none | Return it from the handler to refuse: the page's promise rejects with `{code, message}` |
 | `msix.ui.unregister_method(name)` | `ui.methods` | Stops serving a method |
 | `msix.ui.emit{name, data, to = session \| {sessions} \| "all", character_id = id, ui = id}` | `ui.events` | An event to players' pages; give `to` or `character_id`. Returns the number of players |
-| `msix.ui.send{session, name = "online.*", data}` | `sixm.ui.send` | An event for the SixM Online interface (chat, HUD) |
+| `msix.ui.send{session, name = "online.*", data}` | `sixm.ui.send` | An event for the SixM Online interface (chat, HUD): `online.notify`, `online.objective`, `online.blips` ([SixM Online](sixm-online.md)) |
 
 Method and event names are 2-8 dot-separated parts of `a-z 0-9 _ -`, at most 64 bytes, under your
 resource id (`acme.taxi.book`); the owner can grant more names in `[resource_api.namespaces]`. The
