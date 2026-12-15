@@ -11,10 +11,10 @@ resources and TLS identity) stays, so players keep the same join details.
 
 | Platform | When | Turn it off | Stay on one version |
 |---|---|---|---|
-| [Linux installer](linux.md) | Hourly timer, only while nobody is playing. `sudo sixm update` updates now and disconnects players | `sudo sixm auto-update off` | `SIXM_VERSION=0.2.38` in `/etc/sixm/sixm.env` |
-| [Windows](windows.md) and the plain Linux archive | Every start: a restart is an update | `-NoUpdate` / `--no-update`, or `SIXM_AUTO_UPDATE=0` | `SIXM_VERSION=0.2.38` |
+| [Linux installer](linux.md) | Hourly timer, only while nobody is playing. `sudo sixm update` updates now and disconnects players | `sudo sixm auto-update off` | `SIXM_VERSION=0.2.40` in `/etc/sixm/sixm.env` |
+| [Windows](windows.md) and the plain Linux archive | Every start: a restart is an update | `-NoUpdate` / `--no-update`, or `SIXM_AUTO_UPDATE=0` | `SIXM_VERSION=0.2.40` |
 | [Pterodactyl](pterodactyl.md) | Every start, with the Auto Update variable on: a **Restart** is an update. Off: **Reinstall** updates | Auto Update = 0 | The SixM Version variable (admin only) |
-| [Docker](docker.md) (image not published yet) | Never by itself: the image tag decides | | Pin the tag, `ghcr.io/playsixm/sixm-server:0.2.38` |
+| [Docker](docker.md) (image not published yet) | Never by itself: the image tag decides | | Pin the tag, `ghcr.io/playsixm/sixm-server:0.2.40` |
 
 A server installed with a custom Pterodactyl `DOWNLOAD_URL` never updates itself. A Pterodactyl
 server installed before auto-update existed (SixM 0.2.37 and older) needs one **Reinstall** to get

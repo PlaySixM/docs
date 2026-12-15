@@ -1,14 +1,14 @@
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.39. Functions marked
-**0.2.38** are new in that release. The [scripting reference](../reference/README.md) has a page per
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.40. Functions marked
+**0.2.38** or **0.2.40** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
 - [Values](#values) · [The resource](#the-resource) · [Logging](#logging) · [Events](#events) ·
   [Timers](#timers) · [Commands](#commands) · [Exports](#exports) · [Files and modules](#files-and-modules)
 - [Permissions](#permissions) · [Players and sessions](#players-and-sessions) · [Storage](#storage) ·
-  [UI pages](#ui-pages) · [Time](#time) · [Gameplay services](#gameplay-services)
+  [UI pages](#ui-pages) · [Outbound HTTP](#outbound-http) · [Time](#time) · [Gameplay services](#gameplay-services)
 - [Errors and limits](#errors-and-limits) · [The manifest](#the-manifest-resourcetoml) · [Testing](#testing)
 
 ## Values
@@ -141,7 +141,9 @@ if msix.has_permission("store") then ... end
 | `ui.methods` | `msix.ui.register_method`, `unregister_method`, `call` |
 | `ui.events` | `msix.ui.emit` |
 | `sixm.ui.send` | `msix.ui.send` (`online.*` events of the SixM Online interface) |
+| `sixm.looks` | `msix.looks.people`, `msix.looks.expect` (the creator's saved looks, **0.2.40**) |
 | `players.notify` | `msix.players.notify` |
+| `http.request` | `msix.http.*`, to the URLs the owner allows in `[http]` (**0.2.40**) |
 | `sixm.players.status` | `msix.players.status` |
 | `sixm.players.permissions` | `msix.players.allowed` (**0.2.38**) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
@@ -161,7 +163,7 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.session.list()` | `sessions.read` | `{{session, account_id, display_name, state, character_id, ...}}`; `state` is `authenticated`, `active` or `suspended` |
 | `msix.session.get{session}` | `sessions.read` | That session, or an error |
 | `msix.session.character{session}` | `sessions.read` | The active character id; errors `no-session`, `no-character` |
-| `msix.players.status{session}` | `sixm.players.status` | `{ping_ms?, role?}`: the player's reported ping and operator role |
+| `msix.players.status{session}` | `sixm.players.status` | `{ping_ms?, role?, voice?}`: the player's reported ping, operator role and proximity voice (`on`, `off`, `talking`; absent without voice chat; `voice` **0.2.40**) |
 | `msix.players.allowed{session, permission}` **0.2.38** | `sixm.players.permissions` | `true` when the player's server roles hold the permission (operators included, custom roles from `server.toml [[roles]]`). `false` for an unknown session |
 | `msix.players.notify{session, text}` | `players.notify` | Sends a line of text (1-1000 bytes) to the player |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
@@ -208,6 +210,8 @@ How a page and a resource work together is in [UI pages that talk to your resour
 | `msix.ui.unregister_method(name)` | `ui.methods` | Stops serving a method |
 | `msix.ui.emit{name, data, to = session \| {sessions} \| "all", character_id = id, ui = id}` | `ui.events` | An event to players' pages; give `to` or `character_id`. Returns the number of players |
 | `msix.ui.send{session, name = "online.*", data}` | `sixm.ui.send` | An event for the SixM Online interface (chat, HUD): `online.notify`, `online.objective`, `online.blips` ([SixM Online](sixm-online.md)) |
+| `msix.looks.people{models = {ids}}` **0.2.40** | `sixm.looks` | The character creator's people: a game may report one of them only as its saved look. Returns how many the server keeps |
+| `msix.looks.expect{session, model}` **0.2.40** | `sixm.looks` | The look a session saved: a creator person's id, or `""` (the story character, no look) |
 
 Method and event names are 2-8 dot-separated parts of `a-z 0-9 _ -`, at most 64 bytes, under your
 resource id (`acme.taxi.book`); the owner can grant more names in `[resource_api.namespaces]`. The
@@ -217,6 +221,35 @@ resource and player (bursts of 40).
 
 Servers built with a newer scripting library also accept `export = name` instead of `command`; the
 command form works on every server.
+
+## Outbound HTTP
+
+**0.2.40.** Permission `http.request`. Calls to the backends the server owner lists in
+`gameplay.toml` `[http] allow`; everything else is refused. Full guide: [Outbound HTTP](http.md).
+
+| Function | Does |
+|---|---|
+| `msix.http.request{url, method?, headers?, body? \| json?, timeout_ms?, max_redirects?}` | Starts a request and returns its id. Errors at once: `not_allowed:`, `busy:`, `rate_limited:`, `too_large:`, `closed:` (official realm), or the invalid option |
+| `msix.http.result(id)` | `{id, ok, status, headers, body, json?, code?, error?, url, redirects, duration_ms}` once it has arrived, else `nil`; collected once |
+| `msix.http.poll()` | Every response of this resource that has arrived, collected |
+| `msix.http.cancel(id)` | `true` when it was pending; its response never comes |
+| `msix.http.allowed(url)` | Whether the owner's list covers the URL |
+
+The event `http.response` `{id, resource}` (source `host`) says a response arrived; only that
+resource can collect it. `json` is the parsed body of a JSON response. `code` is set when no usable
+response came: `blocked`, `dns`, `connect`, `tls`, `timeout`, `too_large`, `redirect_blocked`,
+`protocol`, `cancelled`. HTTPS certificates are always verified; redirects stay on the list.
+
+```lua
+local pending = {}
+local function http(options, callback) pending[msix.http.request(options)] = callback end
+msix.on("http.response", function(e, info)
+  if info.source ~= "host" or e.resource ~= msix.resource.id or not pending[e.id] then return end
+  local r = msix.http.result(e.id)
+  if r then local cb = pending[e.id]; pending[e.id] = nil; cb(r) end
+end)
+http({url = "https://api.example.com/v1/status"}, function(r) msix.log.info(r.status, r.body) end)
+```
 
 ## Time
 
@@ -304,6 +337,7 @@ first needs them (or at `s:start()`).
 | `s:config{key = value}` | Overrides configuration keys |
 | `s:deny(permission)` | Models a server that did not grant it |
 | `s:player{session, name, character_id?, account_id?}` | A player who is online (any time) |
+| `s:http(prefix, handler)` | A backend: `msix.http` requests whose URL starts with `prefix` go to `handler(request)`, which returns `{status, body, json, headers}` or `{code, error}`. Other URLs are refused (`not_allowed:`) |
 
 **Drive it:**
 
@@ -312,7 +346,8 @@ first needs them (or at `s:start()`).
 | `s:command(name, args [, invoker])` | Runs a command, returns its reply; an error fails the test |
 | `s:try_command(name, args)` | Returns `ok, reply_or_error` |
 | `s:emit(event, payload)` | A server event (any name, `session.*` included) |
-| `s:advance(ms)` | Moves the clock; due timers fire in order |
+| `s:advance(ms)` | Moves the clock; due timers fire in order; `msix.http` responses arrive |
+| `s:http_flush()`, `s:http_requests()` | Delivers `msix.http` responses now; the requests made so far |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
 | `s:export(name, ...)` | Calls one of the resource's exports |
 

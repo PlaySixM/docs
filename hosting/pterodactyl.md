@@ -13,7 +13,7 @@ When the server is up, the console prints what players enter in the launcher:
 
 ```
 ================================================================================
-  SixM server "My SixM server" is up (version 0.2.38, up to 16 players)
+  SixM server "My SixM server" is up (version 0.2.40, up to 16 players)
 
   Players join in the SixM launcher: Servers > Add server
     Address   the address your panel shows for this server
@@ -39,9 +39,13 @@ roles.
 | Auto Update (`SIXM_AUTO_UPDATE`) | 1 | 1: every start installs the newest server first. 0: off |
 | SixM Version (`SIXM_VERSION`) | latest | Admin only. An exact version stays on it |
 | Download URL (`DOWNLOAD_URL`) | empty | Admin only. A custom build to install; it is never auto-updated |
+| Registration ID (`SIXM_REGISTRATION_ID`) | empty | Lists the server in the launcher: the ID of a registration created at https://sixm.win/developers (`srv_` and 24 characters). Empty: not registered; players add the server by address, port and TLS key |
+| Registration Key (`SIXM_REGISTRATION_KEY`) | empty | The key sixm.win showed once with the registration (`sm1_` and 43 characters). Keep it private |
 
 They are written to `sixm-data/server.toml` at every start. The port is the primary allocation.
-SixM uses TCP only.
+SixM uses TCP only. Leave both Registration variables empty if you do not want the server listed;
+fill them and **Restart** to list it ([Registration](registration.md)). An egg imported before 0.2.40
+has no Registration variables: import the new egg again to get them.
 
 ## Updates
 
@@ -91,5 +95,6 @@ tested yet.
 | Install fails with `Checksum mismatch` | Retry; if it persists, check `SIXM_VERSION` and `DOWNLOAD_URL` |
 | The server stays "starting" | A `resource_failed` line in the console names the resource |
 | Players time out | Check the allocation's port and the node's firewall |
+| The server is not in the launcher's list | Type `registration` in the console, then see [Registration](registration.md) |
 
 More: [Linux](linux.md) · [Docker](docker.md) · [Windows](windows.md)

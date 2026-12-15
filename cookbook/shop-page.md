@@ -109,6 +109,15 @@ serve("cookbook.kiosk.buy", "cookbook-kiosk-buy", buy)
 }
 ```
 
+`ui/kiosk/api.json` lists the two methods the page calls:
+
+```json
+{"methods": {
+  "cookbook.kiosk.list": {"permission": "app.call:cookbook.kiosk.list"},
+  "cookbook.kiosk.buy": {"permission": "app.call:cookbook.kiosk.buy"}
+}}
+```
+
 ```js
 // app.js
 const status = (text) => { document.getElementById('status').textContent = text; };
@@ -140,7 +149,8 @@ load().catch((e) => status(`Error: ${e.code || e.message}`));
 ```
 
 `index.html` loads the bridge and the script: `<script src="/_msix/msix-ui.js"></script>` and
-`<script src="app.js" defer></script>`. Inline scripts are not allowed.
+`<script src="app.js" defer></script>`. Inline scripts never run: the page's Content-Security-Policy
+is `script-src 'self'`.
 
 ## How it works
 

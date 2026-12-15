@@ -3,7 +3,7 @@
 SixM servers run **resources**: folders of Lua scripts with a manifest, the way FiveM servers run
 resources. Server owners pick the resources they want and grant each one the permissions it may
 use. Script authors write resources, test them offline and share them. These pages describe
-SixM 0.2.39. New here? The [quickstart](quickstart.md) runs a resource on a local server in about
+SixM 0.2.40. New here? The [quickstart](quickstart.md) runs a resource on a local server in about
 five minutes; [Getting started for script developers](../getting-started/script-developers.md) is the
 short tour.
 
@@ -98,6 +98,6 @@ program, so every server package has them.
 
 The full mapping, with what is not there yet and porting tips, is in [Coming from FiveM](from-fivem.md).
 
-**Not yet:** client-side scripts, and showing server-sent pages in the game. The server side of
-[Send your pages to players](client-content.md) is in 0.2.39 (the published 0.2.38 server
-ignores `[client]` with a warning); the in-game display arrives in a later game client.
+**Not yet:** client-side scripts. [Server-sent pages](client-content.md) open over the game from
+0.2.40; every page needs an `api.json` that lists its methods, and loads its code from a `.js` file.
+Resources can call your own backend over HTTPS with [`msix.http`](http.md) (0.2.40).

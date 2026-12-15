@@ -22,7 +22,7 @@ That is the whole setup. The installer:
 
 ```
 ================================================================================
-  SixM server 0.2.38 is installed and running.
+  SixM server 0.2.40 is installed and running.
 
   Server   My SixM server
   Address  203.0.113.10
@@ -50,8 +50,18 @@ curl -fsSL https://downloads.sixm.win/server/install.sh | sudo bash -s -- \
 | `--no-firewall` | leave ufw/firewalld alone |
 | `--no-auto-update` | no hourly update check |
 
-`SIXM_VERSION=0.2.38` before `bash` installs one exact version. Running the installer again
+`SIXM_VERSION=0.2.40` before `bash` installs one exact version. Running the installer again
 updates the server and keeps the world.
+
+To be listed in the launcher, create a registration at https://sixm.win/developers and pass it to
+the installer, the key through the environment (never on the command line):
+
+```sh
+curl -fsSL https://downloads.sixm.win/server/install.sh | sudo SIXM_REGISTRATION_KEY=sm1_... bash -s -- --registration srv_...
+```
+
+Or run `sudo sixm register` after the install (it asks for the ID and the key).
+[Registration](registration.md) explains the listing.
 
 If your provider has a firewall of its own (a cloud security group), allow TCP 30122 there too.
 The installer cannot reach it.
@@ -70,6 +80,8 @@ The installer cannot reach it.
 | `sudo sixm set name "Marina Friends"` | Changes `name`, `description`, `max-players`, `port` or `address`, then restarts. A new port is opened in the firewall and the old one closed |
 | `sudo sixm restart`, `stop`, `start` | The service |
 | `sudo sixm update` | Installs the newest server now. Players are disconnected |
+| `sudo sixm register` | Saves the sixm.win registration ID and key, so the launcher lists the server ([Registration](registration.md)). `sudo sixm unregister` removes them |
+| `sudo sixm doctor` | Checks the version, settings, TLS key, firewall, HTTPS and clock, the registration and whether the launcher lists the server, then prints numbered next steps |
 | `sudo sixm auto-update on\|off` | The hourly update check |
 | `sudo sixm uninstall [--purge]` | Removes the service and the server. The world stays unless `--purge` |
 
@@ -97,7 +109,7 @@ it again. While players are online it waits. `sudo sixm update` does the same at
 | Setting | Meaning |
 |---|---|
 | `SIXM_AUTO_UPDATE=0` | No automatic updates (`sudo sixm auto-update off` writes it) |
-| `SIXM_VERSION=0.2.38` | Stay on one version (`latest` or empty: the newest) |
+| `SIXM_VERSION=0.2.40` | Stay on one version (`latest` or empty: the newest) |
 | `SIXM_PUBLIC_ADDRESS=203.0.113.10` | The address shown to players |
 
 To roll back: `sudo sixm stop`, move `/srv/sixm/server.previous` back to `/srv/sixm/server`, set
@@ -129,7 +141,8 @@ The first start writes `sixm-data/` next to the server folder, creates the TLS i
 prints the join block. Every start checks for a newer server first and replaces the folder's
 contents with it (the folder keeps its name; `VERSION` says what it holds). `--no-update` or
 `SIXM_AUTO_UPDATE=0` turns that off. Type console commands into the window; Ctrl+C stops the
-server. `./status.sh` reports whether it answers. `start.sh --help` lists every option.
+server. `./status.sh` reports whether it answers. `./start.sh --register --configure` saves a
+sixm.win registration and `./doctor.sh` checks it ([Registration](registration.md)). `start.sh --help` lists every option.
 
 ## Troubleshooting
 
@@ -144,5 +157,6 @@ The server explains the common mistakes itself:
 | `the server did not start` with a `resource_failed` line | Undo the last edit to `gameplay.toml` or a resource |
 | Players time out | Check the provider's firewall for TCP 30122. `sixm status` shows whether the server answers locally |
 | Players see a pin mismatch | Send them the key from `sixm join` |
+| The server is not in the launcher's list, or sixm.win says "unverified" | `sudo sixm doctor`, then [Registration](registration.md) |
 
 More: [Windows](windows.md) · [Pterodactyl](pterodactyl.md) · [configuration reference](configuration.md)

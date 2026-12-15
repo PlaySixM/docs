@@ -3,7 +3,7 @@
 If you have written FiveM resources, most of SixM will feel familiar: resources, a manifest, events,
 exports, commands, Lua 5.4. The big differences are that SixM resources run **on the server only**
 for now, that **everything is default-deny** (the owner grants each resource its permissions), and
-that **money and items go through server services** instead of your own SQL tables. SixM 0.2.39.
+that **money and items go through server services** instead of your own SQL tables. SixM 0.2.40.
 
 ## Concepts
 
@@ -65,6 +65,7 @@ that **money and items go through server services** instead of your own SQL tabl
 | Items (`ox_inventory`, `qb-inventory`) | `msix.inventory.*`, `msix.shops.purchase` (pay, stock and items in one transaction) |
 | Jobs and grades | The `roleplay.jobs` resource ([Roleplay](roleplay.md)) |
 | `citizenid`, characters | `character_id`; the server keeps characters (`msix.characters.*`) |
+| `PerformHttpRequest` | `msix.http.request`, to the URLs the server owner allows in `gameplay.toml [http]` (0.2.40, [Outbound HTTP](http.md)) |
 
 ## UI (NUI)
 
@@ -74,6 +75,8 @@ that **money and items go through server services** instead of your own SQL tabl
 | `RegisterNUICallback` + `fetch('https://res/cb')` | `msix.ui.register_method` + `msix.request('res.method', params)` in the page |
 | `SetNuiFocus` | The page's `manifest.json`: `"kind": "panel"` and the `ui.focus` permission |
 | A keybind that opens the page | `"hotkey": "F7"` in the page's `manifest.json` (F2 to F12) |
+| `ui_page` and `files` in `fxmanifest.lua` (streamed NUI) | `[client] ui = ["ui/shop"]` in `resource.toml`: the server sends the page to every player ([Send your pages to players](client-content.md)) |
+| `RegisterNUICallback` names | `api.json` in the page folder lists every method the page calls (`app.call:<method>`) |
 
 The page talks to the server resource directly: there is no client script in between, and the
 server knows who is calling. [UI pages that talk to your resource](ui-pages.md) has the details.
@@ -100,8 +103,6 @@ server knows who is calling. [UI pages that talk to your resource](ui-pages.md) 
 
 - Client-side scripts, and so net events, client natives, markers and keybinds from scripts.
 - State bags.
-- Server-sent pages: the server side and the download are in 0.2.39 (not in the published 0.2.38
-  server); a later game client shows them. Until then players install a page by hand.
 - A resource monitor like `resmon` or a profiler. `resource info` shows errors and counts.
 - SQL. The store and the gameplay services cover what resources need.
 

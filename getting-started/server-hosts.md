@@ -18,6 +18,11 @@ under **Servers > Add server**. It is also saved in `sixm-data/JOIN.txt`. The se
 TCP port 30122 by default. At home, forward that port on your router.
 Only the host forwards a port; players who join need no router changes.
 
+To appear in the launcher's server list as well, register the server on sixm.win and save the ID
+and key on the host (`sudo sixm register`, `register.cmd` or the egg's Registration variables):
+see [Registration](../hosting/registration.md). Without it, players add the server by address,
+port and TLS key.
+
 An idle server process used about 15-20 MB of RAM and a few percent of one CPU core in our
 measurements. Use grows with players and the Lua resources you add; once players join, upload
 bandwidth matters most, because every player receives the others' movement from the server.

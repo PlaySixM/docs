@@ -144,7 +144,7 @@ Permission: `vitals.manage`. Status: alpha server contract.
 msix.players.status{session}
 ```
 
-Returns {ping_ms?, role?}: the round trip the player's own client reports (absent when unknown) and the operator role (owner, admin, developer, moderator or viewer; absent for players); nil for an unknown session.
+Returns {ping_ms?, role?, voice?}: the round trip the player's own client reports (absent when unknown), the operator role (owner, admin, developer, moderator or viewer; absent for players) and, on a server with proximity voice, the voice state the server's voice relay sees (on, off for voice off, no microphone or muted by an operator, or talking; absent when the player's client has no voice chat; 0.2.40); nil for an unknown session.
 
 Permission: `sixm.players.status`. Status: alpha server contract.
 

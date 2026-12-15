@@ -1,6 +1,6 @@
 # SixM scripting
 
-> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.39.
+> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.40.
 
 Use only functions, fields, events and permissions these pages list. The SDK (https://github.com/PlaySixM/sdk) has the same API as JSON (api/*.json) and as editor annotations (lua/sixm.lua).
 
@@ -20,10 +20,11 @@ Use only functions, fields, events and permissions these pages list. The SDK (ht
 - [The store](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/store.md): The per-resource key-value store
 - [Timers](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/timers.md): Timers instead of loops that wait
 - [UI pages that talk to your resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/ui-pages.md): Pages that call Lua methods and receive events
+- [Outbound HTTP for resources (`msix.http`)](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/http.md): Outbound HTTP to your own backend (msix.http), the owner's allow list
 - [SixM Online for resource developers](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/sixm-online.md): SixM Online: realms, msix.online, rewards through online.activities
 - [Server modes](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/server-modes.md): Server modes: freeroam, online, roleplay, your own
 - [Roleplay](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/roleplay.md): The roleplay base
-- [Send your pages to players](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/client-content.md): Send a resource's pages to players
+- [Send your pages to players](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/client-content.md): Send a resource's pages to players: api.json and no inline scripts
 
 ## Workflow
 

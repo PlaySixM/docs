@@ -62,6 +62,17 @@ msix.ui.register_method({method = "cookbook.hello.greet", command = "cookbook-he
 }
 ```
 
+`api.json` lists every method the page calls, each with the permission `app.call:<method>`.
+Without it the page's `msix.request` calls fail before they reach the server:
+
+```json
+{"methods": {
+  "cookbook.hello.greet": {"permission": "app.call:cookbook.hello.greet"}
+}}
+```
+
+The code is in `app.js`: inline `<script>` never runs (`script-src 'self'`).
+
 ```html
 <!doctype html>
 <html lang="en">
@@ -119,7 +130,8 @@ $('form').addEventListener('submit', async (event) => {
   run the method from the console or the chat.
 - **Params are untrusted.** Check every field the page sends.
 - **The page's permissions** in `manifest.json` allow its own resource's methods and events and
-  nothing else.
+  nothing else; `api.json` names each method it calls. `sixm-server --check-resources` warns about a
+  page without `api.json` or with inline code.
 - **4096 bytes** per answer or event, sent whole or refused.
 
 ## Use it

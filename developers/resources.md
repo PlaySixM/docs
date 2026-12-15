@@ -2,7 +2,7 @@
 
 A **resource** is a folder in the server's `resources/` directory: a manifest (`resource.toml`),
 one or more Lua scripts, and optionally a configuration file, data files, tests and pages. The
-folder name is the resource's id. SixM 0.2.39.
+folder name is the resource's id. SixM 0.2.40.
 
 ```text
 resources/acme.taxi/

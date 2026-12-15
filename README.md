@@ -3,8 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.39**, which is being tested. The published release (launcher and server downloads) is
-**0.2.38**; pages say where 0.2.38 differs.
+**SixM 0.2.40**, the published release (launcher and server downloads); pages say where an older
+server differs.
 
 ## Getting started
 
@@ -24,6 +24,7 @@ For people who run a server. Start with the [server manual's overview](hosting/R
   [Pterodactyl](hosting/pterodactyl.md) · [Docker](hosting/docker.md) (image not published yet)
 - **Configure:** [configuration reference](hosting/configuration.md) ·
   [server modes](developers/server-modes.md) (freeroam, SixM Online, roleplay)
+- **Get listed:** [register on sixm.win](hosting/registration.md) so the launcher's server list shows your server
 - **Run it:** [operators and roles](hosting/operators.md) · [in-game commands](hosting/ingame-commands.md) ·
   [updating and backups](hosting/updating.md) · [troubleshooting](hosting/troubleshooting.md)
 
@@ -35,7 +36,8 @@ For people who write resources. Start with the [scripting manual's overview](dev
   [a server to develop on](developers/host-your-server.md)
 - **Concepts:** [resources and resource.toml](developers/resources.md) · [events](developers/events.md) ·
   [exports](developers/exports.md) · [commands and permissions](developers/commands-and-permissions.md) ·
-  [the store](developers/store.md) · [timers](developers/timers.md)
+  [the store](developers/store.md) · [timers](developers/timers.md) ·
+  [outbound HTTP to your own backend](developers/http.md)
 - **Pages:** [UI pages that talk to your resource](developers/ui-pages.md) ·
   [server-sent pages](developers/client-content.md)
 - **Whole servers:** [server modes](developers/server-modes.md) · [the roleplay base](developers/roleplay.md) ·
@@ -76,30 +78,31 @@ See the [cookbook index](cookbook/README.md).
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
 
-## New in 0.2.39
+## New in 0.2.40
 
-- **SixM Online:** a personal vehicle (`online.garage`) and the character creator
-  (`online.creator`) join the `online` mode; races have respawn and the game's race HUD; choose
-  your apartment in F8. See [SixM Online for resource developers](developers/sixm-online.md).
-- **Scripting reference:** `msix.online` (`realm`, `resources`, `set_spawn`, `clear_spawn`) is
-  documented. Functions without fields are called with no argument: `msix.world.state()`.
-- **Developer kit:** a [quickstart](developers/quickstart.md) with test logins, the SDK's project
-  template and generators, `AGENTS.md` for coding agents and [llms-full.txt](llms-full.txt).
+- **Server pages in the game:** pages a resource lists under `[client] ui` open over the game for
+  every player, and their buttons call your Lua. Every page needs an `api.json` that lists each
+  method it calls with the permission `app.call:<method>`, and its code in a `.js` file (inline
+  `<script>` is blocked by `script-src 'self'`). `sixm-server --check-resources` warns about both.
+  See [Send your pages to players](developers/client-content.md).
+- **Outbound HTTP:** `msix.http` calls your own backend over HTTPS, only to the URLs the server
+  owner allows in `gameplay.toml [http]`. See [Outbound HTTP](developers/http.md).
+- **SixM Online:** co-op missions (`online.missions`), minigolf, pool, emotes and name tags
+  (`online.social`) join the `online` mode, which now runs 15 resources; the character creator has
+  outfits, body type, body parts and face shape. `online.activities` `finish` takes each player's
+  share, and a new `start` export starts a ready lobby. See
+  [SixM Online for resource developers](developers/sixm-online.md).
+- **Combat:** the server decides damage between players and shares the wanted level
+  (`gameplay.toml [combat]`); resource events `sixm.combat.hit` and `sixm.wanted.changed`.
+- **Hosting:** servers register on sixm.win themselves to appear in the launcher
+  ([Registration](hosting/registration.md)); `sixm doctor` checks every step. The Pterodactyl egg has
+  Registration ID and Key fields.
+- **Lua:** `msix.looks.people`, `msix.looks.expect` and `voice` in `msix.players.status`. The
+  [SDK](https://github.com/PlaySixM/sdk) and the [scripting reference](reference/README.md) cover all
+  of it.
 
-## Coming in 0.2.40
-
-These are **not released yet**. They are planned for SixM 0.2.40 and described here so you can plan:
-
-- **Combat:** damage between players decided by the server, a shared wanted level, respawn points,
-  regeneration and items (`gameplay.toml [combat]`); resource events `sixm.combat.hit` and
-  `sixm.wanted.changed`.
-- **Missions, minigolf and pool** as `online.activities` types; `finish` takes a per-player share
-  of cash and RP, and a new `start` export starts a ready lobby.
-- **Emotes and name tags** (`online.social`), and body shape in the character creator.
-- **Lua:** `msix.looks.people` and `msix.looks.expect` (permission `sixm.looks`).
-
-Showing server-sent pages in the game comes later still: the server can already
-[send its pages to players](developers/client-content.md), but no released game client displays them yet.
+0.2.39 was never published; its changes (the personal vehicle `online.garage`, the character
+creator `online.creator`, `msix.online`, the quickstart and coding-agent files) ship in 0.2.40.
 
 ## Other pages
 

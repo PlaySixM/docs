@@ -62,6 +62,7 @@ docker compose logs sixm | grep -A9 "is up"
 | `SIXM_MAX_PLAYERS` | 16 | 1 to 64 |
 | `SIXM_PUBLIC_ADDRESS` | none | The address shown in the join block |
 | `SIXM_PUBLIC_PORT` | 30122 | The host port, when you publish another one (`-p 30130:30122`) |
+| `SIXM_REGISTRATION_ID`, `SIXM_REGISTRATION_KEY` | none | A sixm.win registration, so the launcher lists the server ([Registration](registration.md)) |
 
 These are written to `server.toml` at every start. Everything else is in the volume:
 `docker run --rm -it -v sixm-data:/data ubuntu:24.04 bash`, or a bind mount (`-v ./sixm-data:/data`,
@@ -84,7 +85,7 @@ docker compose pull && docker compose up -d
 
 or `docker pull ghcr.io/playsixm/sixm-server` and recreate the container. The server inside the
 image never updates itself: the tag decides the version. Pin one with
-`ghcr.io/playsixm/sixm-server:0.2.38`. The world and its TLS key stay in the volume.
+`ghcr.io/playsixm/sixm-server:0.2.40`. The world and its TLS key stay in the volume.
 
 ## Health and stop
 

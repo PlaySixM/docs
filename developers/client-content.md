@@ -4,8 +4,9 @@ A resource can ship its own in-game pages (a shop, a phone app, a job board) and
 them to every player who joins. Players install nothing. This is the SixM counterpart of FiveM
 streaming a resource's NUI files. It covers pages and the files they use, never game assets.
 
-**Version:** SixM 0.2.39, which is being tested. The published 0.2.38 server ignores `[client]`,
-and no released game client shows server-sent pages yet ([Not yet](#not-yet)).
+**Version:** SixM 0.2.40. Pages open over the game for every player on the server, and their
+buttons call your resource's Lua. The 0.2.38 server ignores `[client]` with a warning; players'
+launchers update themselves to 0.2.40.
 
 ## Declare the pages
 
@@ -36,7 +37,43 @@ and the files it uses.
 }
 ```
 
-That's all. Start the server and it prints `{"event":"content","pages":1,"bytes":...}`.
+Start the server and it prints `{"event":"content","pages":1,"bytes":...}`.
+
+## Scripts and methods
+
+Two mistakes leave a page drawn on screen but dead: clicks and keys seem to go nowhere and nothing
+reaches your Lua. The server still sends such a page and prints a `content_warning` line for each
+(`sixm-server --check-resources` lists them as warnings); the player's client log says it too.
+
+- **No inline code.** The page runs under the Content-Security-Policy `script-src 'self'`: a
+  `<script>` without `src`, or an `onclick="..."` attribute, never runs. Put your code in a `.js`
+  file in the page folder and load it with `<script src="shop.js"></script>`. Inline `<style>` is fine.
+- **Declare every method in `api.json`.** The page's UI host only lets `msix.request` call methods
+  listed in the page folder's `api.json`; any other call fails inside the page before it reaches the
+  game. Each method's `permission` names the method itself (no `*`):
+
+```json
+{ "methods": { "acme.shop.buy": { "permission": "app.call:acme.shop.buy" } } }
+```
+
+Your Lua side registers the same method name with `msix.ui.register_method`. A complete page:
+
+```html
+<!-- index.html -->
+<script src="/_msix/msix-ui.js"></script>
+<button id="buy">Buy</button>
+<script src="shop.js"></script>
+```
+
+```js
+// shop.js
+document.getElementById('buy').addEventListener('click', async () => {
+  const r = await msix.request('acme.shop.buy', {});
+});
+```
+
+`sixm-server --new-resource <id> --ui` in 0.2.40 writes a page that calls one method, without an
+`api.json` and without a `[client] ui` line: add both to send it to players.
 
 ## What happens when a player joins
 
@@ -45,8 +82,12 @@ That's all. Start the server and it prints `{"event":"content","pages":1,"bytes"
    that did not change since the last visit, or that another server also sends, downloads nothing.
 3. Every file is checked against its hash. A page is shown only once all its files have passed.
    One file that does not match and the page is left out, with the reason in the client's log.
-4. The page runs in its own sandbox, like any community page: no network, no file access, and
-   only the permissions below.
+4. The page runs in its own sandbox: a UI host and Windows AppContainer of its own (never SixM's
+   menus or HUD), which may read only that page's folder. No network, no other files, and only the
+   permissions below. The player's client checks the permissions again before showing the page.
+5. The player opens it with its `sixm.hotkey` (F2-F12; a key another interface already uses is not
+   given), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
+   server sent it, so it is on.
 
 When you restart a resource (or hot reload saves a file), players already in the server get the
 new page list and download only the files that changed.
@@ -76,8 +117,13 @@ example; your Lua code decides what the page may do.
 ## Players' side
 
 Downloaded files are kept by hash in the client's content cache (`--content-cache <folder>`), with
-each page laid out under `pages/<digest>/<id>/`. Deleting the cache is always safe: pages download
-again on the next join.
+each page laid out under `pages/<digest>/<id>/`. The launcher keeps it in its profile
+(`%LOCALAPPDATA%\SixM\Launcher\content`). Deleting the cache is always safe: pages download again
+on the next join.
+
+The client's log says what happened to each page: `server page acme-shop (acme.shop) -> page-acme-shop,
+F7 opens it` when it is ready, or `server page ... refused: <reason>` (for example a page id that an
+installed interface already uses, such as `dealership`, or a permission outside your resource).
 
 ## How it works (protocol)
 
@@ -107,7 +153,5 @@ records, so older clients join exactly as before.
 - Client-side Lua scripts (`[client] scripts`): refused with a message for now.
 - Game assets (models, textures, maps): not sent, by design.
 
-- **Showing the pages in the game.** The server side and the download are in SixM 0.2.39 and are
-  tested with the headless client's `--content-cache`. The published 0.2.38 server does not have
-  them: it logs `unknown key 'client' in resource.toml (ignored)` and sends nothing. The in-game display arrives in a later game
-  client: until then, players' games don't ask for the page list and join exactly as before.
+Players need the 0.2.40 launcher (it updates itself). Older games don't ask for the page list and
+join exactly as before.

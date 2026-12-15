@@ -22,7 +22,7 @@ When the server is up it prints what players enter in the launcher:
 
 ```
 ================================================================================
-  SixM server "My SixM server" is up (version 0.2.38, up to 16 players)
+  SixM server "My SixM server" is up (version 0.2.40, up to 16 players)
 
   Players join in the SixM launcher: Servers > Add server
     Address   192.168.1.20
@@ -65,7 +65,7 @@ it into the same folder (the previous version goes to `<folder>.previous`) and s
 restart is an update. The folder keeps its name; `VERSION` says what it holds.
 
 - `-NoUpdate`, or the environment variable `SIXM_AUTO_UPDATE=0`: no update.
-- `SIXM_VERSION=0.2.38`: stay on one version.
+- `SIXM_VERSION=0.2.40`: stay on one version.
 
 ## Is it up?
 
@@ -73,8 +73,14 @@ restart is an update. The folder keeps its name; `VERSION` says what it holds.
 .\status.ps1
 ```
 
-prints `up: My SixM server, 3/16 players, version 0.2.38, TCP port 30122` (a pinned status query)
+prints `up: My SixM server, 3/16 players, version 0.2.40, TCP port 30122` (a pinned status query)
 or `down: ...`, with exit code 0 or 1.
+
+## Listed in the launcher
+
+Create a registration at https://sixm.win/developers, then double-click `register.cmd` and enter
+its ID and key. `doctor.cmd` checks the settings, firewall, registration and listing and prints
+the next steps. [Registration](registration.md) explains the listing.
 
 ## Run at startup
 

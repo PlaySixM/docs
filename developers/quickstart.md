@@ -2,7 +2,7 @@
 
 From nothing to "my resource runs on my own server and a test player can use it". No game, no
 SixM account and no port forwarding: the server runs on `127.0.0.1` with **test logins**
-(synthetic accounts that only work on loopback). Copy each block into a terminal. SixM 0.2.39.
+(synthetic accounts that only work on loopback). Copy each block into a terminal. SixM 0.2.40.
 
 | You need | Windows | Linux (x64 Ubuntu 24.04+ or Debian 13) |
 |---|---|---|
@@ -26,8 +26,6 @@ there) and turn the file watcher on.
 
 ```powershell
 & "$kit\New-GameplayTrialData.ps1" -Online -LoopbackPair -Destination "$dev\server-data"
-# 0.2.39 bug: the data names vehicle-catalogue.json but the tool does not copy it; the server refuses to start without it.
-Copy-Item "$kit\examples\vehicle-catalogue.observed.json" "$dev\server-data\vehicle-catalogue.json"
 $toml = "$dev\server-data\gameplay.toml"
 $t = (Get-Content $toml -Raw).Replace('realm = "official"', 'realm = "community"')
 [IO.File]::WriteAllText($toml, $t + "`n[development]`nwatch_resources = true`n")
@@ -122,8 +120,10 @@ step 4 again).
   [SixM Online for resource developers](sixm-online.md).
 - The test client has no game: positions and vehicles need a real game client. Commands, events,
   timers, the store, characters and money all work.
-- The published release is 0.2.38 (launcher and downloads.sixm.win); 0.2.39 is being tested.
-  Everything on this page works on both. The vehicle-catalogue step is needed on 0.2.38 too.
+- The published release is 0.2.40 (launcher and downloads.sixm.win). On a launcher before 0.2.40,
+  `New-GameplayTrialData.ps1` did not copy `vehicle-catalogue.json` and the server refused to start:
+  copy `$kit\examples\vehicle-catalogue.observed.json` to `$dev\server-data\vehicle-catalogue.json`
+  after step 2.
 
 ## See it in the game (optional)
 
@@ -137,9 +137,7 @@ logins, then:
 ```
 
 `Local-Development.ps1 -Profiles <profiles folder> -Action Join -Profile A` joins with profile A.
-Put your resource in `<profiles folder>\server-data\resources` and grant it as above. Known
-0.2.39 issue: Private-Pair prints `Export-PairHostEvidence is not recognized` on join; the join
-still works, only the saved join observations are missing.
+Put your resource in `<profiles folder>\server-data\resources` and grant it as above.
 
 ## Next
 

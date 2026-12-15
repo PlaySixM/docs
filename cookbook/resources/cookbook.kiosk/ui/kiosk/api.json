@@ -1,0 +1,4 @@
+{"methods": {
+  "cookbook.kiosk.list": {"permission": "app.call:cookbook.kiosk.list"},
+  "cookbook.kiosk.buy": {"permission": "app.call:cookbook.kiosk.buy"}
+}}

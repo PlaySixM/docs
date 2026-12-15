@@ -14,7 +14,7 @@ import {findSdk} from "./gen-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const RAW = "https://raw.githubusercontent.com/PlaySixM/docs/main/";
-const VERSION = "0.2.39";
+const VERSION = "0.2.40";
 
 // [section, [[path, summary]]]: the pages llms.txt lists, in order. llms-full.txt includes the
 // pages marked full.
@@ -33,10 +33,11 @@ const SECTIONS = [
     ["developers/store.md", "The per-resource key-value store", true],
     ["developers/timers.md", "Timers instead of loops that wait", true],
     ["developers/ui-pages.md", "Pages that call Lua methods and receive events", true],
+    ["developers/http.md", "Outbound HTTP to your own backend (msix.http), the owner's allow list", true],
     ["developers/sixm-online.md", "SixM Online: realms, msix.online, rewards through online.activities", true],
     ["developers/server-modes.md", "Server modes: freeroam, online, roleplay, your own"],
     ["developers/roleplay.md", "The roleplay base"],
-    ["developers/client-content.md", "Send a resource's pages to players"],
+    ["developers/client-content.md", "Send a resource's pages to players: api.json and no inline scripts", true],
   ]],
   ["Workflow", [
     ["developers/testing.md", "test.lua, the fake server, CI and the server's resource tests", true],

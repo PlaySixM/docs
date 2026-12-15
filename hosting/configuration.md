@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.38 server.
+listed keep their defaults. This page describes the SixM 0.2.40 server.
 
 ## The data directory
 
@@ -60,6 +60,7 @@ description, player limit, port and address are saved to `server.toml` before th
 | `--no-update` / `-NoUpdate` | `SIXM_AUTO_UPDATE=0` | No update check before the start |
 | | `SIXM_VERSION` | `latest` (default) or an exact version: the start moves to it |
 | | `SIXM_DOWNLOADS` | Where updates come from. Default `https://downloads.sixm.win/server`; a mirror with the same layout works |
+| | `SIXM_REGISTRATION_ID`, `SIXM_REGISTRATION_KEY` | A sixm.win registration, so the launcher lists the server (Docker, the Pterodactyl egg's Registration variables). Saved in `state/registration.json`; see [Registration](registration.md) |
 
 ### Auto-update
 
@@ -75,7 +76,7 @@ hourly timer instead (as root, only while nobody is playing), and a container im
 ### Status
 
 `status.sh` / `status.ps1` send the server a pinned status query and print one line
-(`up: <name>, 3/16 players, version 0.2.38, TCP port 30122`, exit code 0) or `down: ...` (exit
+(`up: <name>, 3/16 players, version 0.2.40, TCP port 30122`, exit code 0) or `down: ...` (exit
 code 1). `--port-only` / `-PortOnly` only checks that the port is open: no connection, so no line
 in the server log. A status query from outside works too: `bin/sixm-client --host <address>
 --port <port> --query 1 --tls-pin <pin>`.
@@ -157,8 +158,8 @@ as SHA-256 hashes: `keys = [{ name = "panel", sha256 = "<64 hex>" }]`, and the i
 ### `[listing]`
 
 `region`, `mode` (`freeroam`), `tags` (`["community", "freeroam"]`), `visibility` (`private`).
-These are shown in status queries. Public directory listing needs a registration, which
-community servers don't have yet.
+These are shown in status queries. The launcher's server list needs a registration on sixm.win:
+see [Registration](registration.md).
 
 ### `[limits]`
 
@@ -183,8 +184,13 @@ here. Grants are read at start. The freeroam preset grants:
 | `online.freeroam` | Personal actions: heal, repair, lock |
 | `vehicles.freeroam` | One personal vehicle each, from the full catalogue (F8 or `/spawncar`) |
 | `online.sessions` | Public, solo and invite-only sessions |
-| `online.homes` | Homes and the home spawn |
+| `online.homes` | Homes (choose an apartment) and the home spawn |
+| `online.garage` | The personal vehicle: register, delivery on join and on request, blip, free replacement |
+| `online.creator` | The character creator: the look kept with each character |
+| `online.social` | Name tags above other players (on or off, reach) and emotes everyone nearby sees: dance, smoke, drink |
 | `online.activities`, `online.races` | On-foot activities and trials |
+| `online.missions` | Co-op missions: lobby with a ready step, per-mission player caps, rewards with per-account cooldowns and daily caps (`store`) |
+| `online.minigolf`, `online.pool` | Minigolf and 8-ball pool as activities, with small rewards and daily caps |
 | `online.progression` | Inactive on a community realm (no RP or rank) |
 
 Grant a new resource only the permissions it needs. Permissions that move money
@@ -230,6 +236,42 @@ whose files change is restarted. For development servers; an official realm refu
 `max_spawned` (256), `stream_radius_m` (400), `air_stream_radius_m` (3000), `stream_hz` (4),
 `track_driver_pose` and `driver_wrecks`.
 
+### `[combat]`
+
+On in the `freeroam`, `online` and `roleplay` modes and in the preset; off when the section is
+absent. The server decides combat between players. Defaults: damage between players on, nobody
+invincible, wanted level on (stars are shared with the occupants of a wanted player's vehicle).
+After every teleport (the join, a respawn, a home door) a player has full health and takes no
+damage for `teleport_protection_s` (15 s); the protection ends when they hit someone. Other keys
+set damage, ranges, regeneration (`regen`, up to `regen_cap_percent`), `[combat.wanted]` and
+`[[combat.respawn_points]]`; the preset's `gameplay.toml` has a comment on each.
+
+### `[http]`: letting resources call external services
+
+Resources reach nothing outside the server until you allow it. Grant `http.request` in `[grants]`
+and list the URL prefixes in `gameplay.toml`:
+
+```toml
+[http]
+allow = ["https://api.example.com/v1/"]                  # every resource with http.request
+
+[http.resources."acme.core"]                             # one resource only
+allow = [{ url = "https://backend.internal:8443/api/", private = true }]
+headers = { Authorization = { env = "ACME_API_TOKEN" } }
+```
+
+- HTTPS only, certificates always checked. Plain `http://` works only for `localhost`, a private IP
+  address or a name you mark `private = true`.
+- A name that resolves to a private, loopback or cloud metadata address is refused unless the entry
+  says `private = true` (metadata: only an entry that is that exact IP address).
+- `headers` are added by the server: the resource never sees the token. Use `{ env = "NAME" }` or
+  `{ file = "path" }` to keep it out of `gameplay.toml`.
+- Limits per resource: `max_in_flight` (4), `requests_per_second` (10), `timeout_ms` (10 s), body sizes.
+- On an official realm everything is refused unless `allow_on_official_realm = true`.
+- A mistake in `[http]` stops the server at startup and names the key.
+
+Resource developers: [Outbound HTTP](../developers/http.md).
+
 ### `[operators]`
 
 | Key | Default | Meaning |
@@ -265,6 +307,7 @@ Type these into the server window or the panel console (`help` lists them all):
 | `operator remove <sxm_id or name>`, `operator list` | Takes a role away, or lists the operators with their roles and sources |
 | `voice status`, `voice mute/unmute <session or name>`, `voice range <session or name> <m>` | Proximity voice (with `--voice 1`) |
 | `audit [count]` | Recent administrative actions, including operators' in-game commands |
+| `registration` | The sixm.win registration and the last heartbeat ([Registration](registration.md)) |
 
 Operators also have [in-game commands](ingame-commands.md) such as `/kick`, `/ban` and `/time`,
 which they type in the lobby chat.

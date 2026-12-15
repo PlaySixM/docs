@@ -2,7 +2,7 @@
 
 How to install, configure, run and update a SixM community server. Community servers run the same
 freeroam world as the official SixM Online server: the same resources, grants, vehicles, world and
-interface, as `realm = "community"` with their own database. These guides describe SixM 0.2.38.
+interface, as `realm = "community"` with their own database. These guides describe SixM 0.2.40.
 New here? [Getting started for server hosts](../getting-started/server-hosts.md) is the short path.
 
 | Install | Configure | Run |
@@ -22,10 +22,26 @@ New here? [Getting started for server hosts](../getting-started/server-hosts.md)
 | Docker | Not published yet | [Docker](docker.md) |
 | The PC you play on | Launcher: **Host a Server**, template "SixM Online freeroam" | |
 
+To be listed in the launcher, register the server on sixm.win and save its ID and key on the host
+(`sudo sixm register`, `register.cmd`, the egg's Registration variables): see
+[Registration](registration.md). `sudo sixm doctor` / `doctor.cmd` checks every step.
+
 Every path ends the same way. Once the server is up it prints what players enter in the
 launcher (**Servers > Add server**): the address, the port and the TLS key. The same is saved in
 `sixm-data/JOIN.txt`. Then join it and make yourself the owner with
 `operator set YourName owner` in the server console ([Operators](operators.md)).
+
+## What a server needs
+
+- **One open TCP port** (30122 by default) that players can reach. At home, forward it on your
+  router; behind carrier-grade NAT, use a VPS. Only the host forwards a port: players joining a
+  server need no port forwarding.
+- **Little memory and CPU.** An idle server process used about 15-20 MB of RAM and a few percent
+  of one core in our measurements. Use grows with the number of players and the Lua resources
+  you add.
+- **Upload bandwidth** matters most once players join: every player receives the others'
+  movement from the server.
+- Linux x64 (glibc) or Windows x64. No GPU and no copy of the game are needed on the server.
 
 The server keeps itself current. The Linux service checks every hour and updates while nobody
 is playing. Pterodactyl, Windows and the plain archive update at every start. Each update keeps
@@ -39,6 +55,7 @@ sentence that says what to do:
 
 | Reference | For |
 |---|---|
+| [Registration](registration.md) | Listed in the launcher: register on sixm.win, the heartbeat, the doctor, "unverified" and "not listed" |
 | [Configuration reference](configuration.md) | Every setting, start option, environment variable and console command |
 | [Operators](operators.md) | Make yourself the owner and add your team (console or website) |
 | [In-game commands](ingame-commands.md) | `/kick`, `/ban`, `/time` and the other commands operators type in the chat |
@@ -64,7 +81,7 @@ Like FiveM's server artifacts, each release has one archive per platform, publis
 
 The **freeroam preset** is the official server's configuration with four changes: the community
 realm, a new server id, its own database, and the listing mode and tags. Its resources are the
-character resource, the `online.*` resources and `vehicles.freeroam`. The launch flags in
+character resource, the `online.*` resources and `vehicles.freeroam` (15 resources in 0.2.40: `online.creator`, `online.garage`, `online.minigolf`, `online.missions`, `online.pool` and `online.social` are new since 0.2.38). The launch flags in
 `presets/freeroam/launch.args` are the official server's, including proximity voice (`--voice 1`).
 
 No artifact carries a private key or server state. Setup creates every server's TLS identity on

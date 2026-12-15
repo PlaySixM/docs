@@ -36,6 +36,7 @@ The server writes one JSON object per line. The `event` field says what happened
 | Players see a pin mismatch | They have an old TLS key. Send them the key from `sixm join` or `sixm-data/JOIN.txt`. The key changes only if `state/tls` was deleted or replaced |
 | Players are refused because the server is full | Raise `max_players` (1 to 64 in the scripts): `sudo sixm set max-players 32`, `-MaxPlayers 32` or the panel variable |
 | Only staff can join | `maintenance on` is set. `maintenance off` in the console |
+| The server is not in the launcher's server list, or sixm.win shows it "unverified" or "never connected" | It needs a registration and a heartbeat: `sudo sixm doctor` (`doctor.cmd` on Windows, the `registration` console command in a panel) names the missing step. See [Registration](registration.md) |
 | A player is refused | They may be banned (`ban list`) or missing from the allowlist when `[access] allowlist = true` (`allowlist add sixm:<id>`) |
 
 ## A resource fails

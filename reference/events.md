@@ -40,5 +40,8 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `gameplay.vehicle.model_revoked` | server gameplay | `character_id`, `session?`, `grant` |
 | `gameplay.instance.entered` | server gameplay | `character_id`, `session?`, `instance`, `interior_id`, `property_id`, `location?`, `previous` |
 | `gameplay.instance.left` | server gameplay | `character_id`, `session?`, `instance`, `reason` |
+| `http.response` | server (info.source == "host"; resources can emit an event with this name, so check it) | `id`, `resource` |
+| `sixm.combat.hit` | server combat (gameplay.toml [combat]); after each accepted hit between players | `attacker_session`, `victim_session`, `attacker`, `victim`, `kind`, `damage`, `killed` |
+| `sixm.wanted.changed` | server combat (gameplay.toml [combat] wanted level) | `session`, `character_id`, `level`, `was`, `source`, `origin_session`, `reason` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.

@@ -4,7 +4,7 @@ A **mode** says what kind of server this is: freeroam, SixM Online, roleplay, or
 It decides which resources run, which commands players have, the interface and HUD, spawn and
 respawn, the world, and options every player's game receives (name tags, keybinds, F8 menu, world
 features). Everything a mode decides can be changed in `gameplay.toml`, and a mode is plain TOML,
-so you can write your own. SixM 0.2.39.
+so you can write your own. SixM 0.2.40.
 
 ## Pick a mode: one line
 
@@ -37,7 +37,7 @@ examples of changes. The same folder has the built-in modes as files, to read or
 | Mode | Resources it starts | For |
 |---|---|---|
 | `freeroam` | `gameplay.characters`, `gameplay.lifecycle`, `vehicles.freeroam`, `online.freeroam`, `online.chat` | Drive and explore: one character, your own car from F8, lobby chat, the player list |
-| `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.sessions`, `online.homes`, `online.garage`, `online.creator` | SixM Online: activities, trials, sessions, homes, a personal vehicle, the character creator (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
+| `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.missions`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` | SixM Online: activities, trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, the character creator, emotes and name tags (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
 | `roleplay` | `gameplay.characters`, `gameplay.lifecycle`, `gameplay.shops`, `gameplay.apartments`, `online.chat` (player list only), `roleplay.core`, `roleplay.chat`, `roleplay.jobs` | Roleplay: characters chosen at join, jobs and duty, money and `/pay`, shops, apartments, `/me` `/do` `/ooc`. See [Roleplay](roleplay.md) |
 
 Resources that are installed but not in the mode stay **stopped**: a server can ship every resource
@@ -173,7 +173,7 @@ resources.
 ## Resources a mode needs
 
 A mode only starts resources that are installed in `resources/`. When one is missing, the server
-prints a `resource_failed` line that names it and starts the rest. The 0.2.38 server package
-installs the freeroam preset's resources. `gameplay.lifecycle` and the `roleplay.*` resources are
+prints a `resource_failed` line that names it and starts the rest. The server package
+installs the freeroam preset's resources (15 in 0.2.40, the whole `online` mode). `gameplay.lifecycle` and the `roleplay.*` resources are
 in the [resources](https://github.com/PlaySixM/resources) repository: copy their folders into `resources/` before you switch to
 `freeroam` or `roleplay`.

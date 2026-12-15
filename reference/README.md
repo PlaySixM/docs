@@ -27,7 +27,9 @@ How to read a signature:
 | [`msix.vehicles`](msix.vehicles.md) | Server records of vehicles: owners, plates, keys and locks, condition, spawning and seats. What the game shows depends on the client runtime. | 33 |
 | [`msix.instances`](msix.instances.md) | Separate copies of the world (the routing-bucket idea): apartments, solo sessions, an interview room. Players in different instances do not see each other. | 7 |
 | [`msix.store`](msix.store.md) | A key-value store per resource in the server database: kept across restarts, private to the resource. The SixM counterpart of KVP. | 7 |
+| [`msix.http`](msix.http.md) | Call your own backend (a website, a Node.js API, a Discord bridge) over HTTPS without blocking the server. Only the URLs the server owner allows are reachable; responses come back to the resource that asked. The SixM counterpart of PerformHttpRequest. | 5 |
 | [`msix.ui`](msix.ui.md) | Serve methods your pages call with msix.request, and send events to players' pages. | 6 |
+| [`msix.looks`](msix.looks.md) | The character creator's people and the look each session saved, so the server accepts a player's reported model only when it is that player's own saved look. Used by the SixM Online character creator (online.creator); most resources never need it. | 2 |
 | [`msix.online`](msix.online.md) | The realm a server declares (official or community), the installed resources and their permissions for a policy check, and where a character enters the world (a home). | 4 |
 | [`msix.characters`](msix.characters.md) | Characters of this server: attributes, outfits and data each resource keeps per character. | 14 |
 | [`msix.economy`](msix.economy.md) | Cash and bank accounts, transfers and a ledger. Amounts are whole numbers of cents. Every value-moving call takes a request_key so a retry never pays twice. | 9 |

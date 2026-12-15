@@ -20,7 +20,7 @@ Rules that never change:
 
 ## 1. The page
 
-A page is a folder with a `manifest.json` and an entry HTML file:
+A page is a folder with a `manifest.json`, an `api.json` and an entry HTML file:
 
 ```json
 {
@@ -39,14 +39,29 @@ A page is a folder with a `manifest.json` and an entry HTML file:
   `hud` (always on screen, never takes input). `hotkey` opens and closes it (F2-F12; the built-in
   interfaces take some keys, F9 is reserved, and a key already taken is skipped with a log line).
 
-The HTML loads the UI bridge from the host and its own files. Inline scripts are not allowed:
+`api.json` lists every method the page calls, each with the permission `app.call:<method>` (the
+method itself, no `*`). The page's UI host lets `msix.request` call only these; any other call fails
+inside the page with `unknown_method` before it reaches the server:
+
+```json
+{"methods": {
+  "example.shop.catalog": {"permission": "app.call:example.shop.catalog"},
+  "example.shop.buy": {"permission": "app.call:example.shop.buy"}
+}}
+```
+
+The HTML loads the UI bridge from the host and its own files. Inline scripts never run: the page's
+Content-Security-Policy is `script-src 'self'`, so a `<script>` without `src` and `onclick="..."`
+attributes are blocked. Put the code in a `.js` file:
 
 ```html
 <script src="/_msix/msix-ui.js"></script>
 <script src="shop.js" defer></script>
 ```
 
-`sixm-server --new-resource <id> --ui` writes a working page to start from.
+`sixm-server --check-resources` warns about a page without `api.json` or with inline code.
+`sixm-server --new-resource <id> --ui` writes a page to start from; in 0.2.40 it has no `api.json`
+yet, so add one for the method it calls.
 
 ## 2. Calling the resource
 
@@ -125,14 +140,12 @@ end)
 ## 6. Try it in the game
 
 1. Put the resource in the server's `resources/` folder, grant it, and `resource ensure example.shop`.
-2. Copy the page folder `ui/shop` into the game's `ui_host/ui/shop` folder (the folder name must be
-   the page's `id`) and start the game.
+2. List the page under `[client] ui` in `resource.toml` (`ui = ["ui/shop"]`): the server sends it to
+   every player who joins ([Send your pages to players](client-content.md)).
 3. Join your server and press F7.
 
-A 0.2.39 server can send a resource's pages to players
-([Send your pages to players](client-content.md)); the published 0.2.38 server ignores `[client]`
-with a warning. The in-game display of server-sent pages arrives in a later game client. Until then, share a resource's page with the resource and ask
-players to install it as above.
+A page a player installs by hand (copied into the game's `ui_host/ui/<id>` folder) works too, but
+`[client] ui` needs no install and updates itself when you change the page.
 
 ## Methods and events the server already serves
 

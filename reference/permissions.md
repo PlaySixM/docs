@@ -25,6 +25,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `exports` (baseline) | [`msix.exports.define`](msix.exports.md#msixexportsdefine) |
 | `files.read` (baseline) | [`msix.files.read`](msix.files.md#msixfilesread) |
 | `gameplay.define` | [`msix.inventory.define_item`](msix.inventory.md#msixinventorydefine_item), [`msix.shops.define`](msix.shops.md#msixshopsdefine), [`msix.property.define`](msix.property.md#msixpropertydefine) |
+| `http.request` | [`msix.http.request`](msix.http.md#msixhttprequest), [`msix.http.result`](msix.http.md#msixhttpresult), [`msix.http.poll`](msix.http.md#msixhttppoll), [`msix.http.cancel`](msix.http.md#msixhttpcancel), [`msix.http.allowed`](msix.http.md#msixhttpallowed) |
 | `instances.manage` | [`msix.instances.place`](msix.instances.md#msixinstancesplace), [`msix.instances.return_to_world`](msix.instances.md#msixinstancesreturn_to_world), [`msix.instances.enter_property`](msix.instances.md#msixinstancesenter_property), [`msix.instances.exit_property`](msix.instances.md#msixinstancesexit_property) |
 | `instances.read` | [`msix.instances.of`](msix.instances.md#msixinstancesof), [`msix.instances.members`](msix.instances.md#msixinstancesmembers), [`msix.instances.list`](msix.instances.md#msixinstanceslist) |
 | `inventory.admin` | [`msix.inventory.add`](msix.inventory.md#msixinventoryadd) |
@@ -38,6 +39,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick) |
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
+| `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
 | `sixm.online.policy` | [`msix.online.resources`](msix.online.md#msixonlineresources) |
 | `sixm.online.spawn` | [`msix.online.set_spawn`](msix.online.md#msixonlineset_spawn), [`msix.online.clear_spawn`](msix.online.md#msixonlineclear_spawn) |
 | `sixm.players.permissions` | [`msix.players.allowed`](msix.players.md#msixplayersallowed) |

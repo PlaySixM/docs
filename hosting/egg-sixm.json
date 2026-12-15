@@ -70,6 +70,26 @@
             "field_type": "text"
         },
         {
+            "name": "Registration ID",
+            "description": "Lists the server in the SixM launcher. Create a registration at https://sixm.win/developers (Directory visibility: Public) and paste its ID here (srv_ and 24 characters). Empty: not registered; players add the server by address, port and TLS key.",
+            "env_variable": "SIXM_REGISTRATION_ID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|regex:/^srv_[0-9a-f]{24}$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Registration Key",
+            "description": "The key sixm.win showed once with the registration (sm1_ and 43 characters). Keep it private: anyone with it can report as this server. A new one: Security > Rotate key on the server's page.",
+            "env_variable": "SIXM_REGISTRATION_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|regex:/^sm1_[A-Za-z0-9_-]{43}$/",
+            "field_type": "text"
+        },
+        {
             "name": "SixM Version",
             "description": "\"latest\" (recommended), or an exact version such as 0.2.38 to stay on it. With Auto Update on, every start moves to this version.",
             "env_variable": "SIXM_VERSION",
