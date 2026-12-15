@@ -1,0 +1,21 @@
+name: Docs problem
+description: A page is wrong, unclear, out of date or missing.
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: A link to the page and section, or the topic that has no page yet.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What it should say (if you know)
