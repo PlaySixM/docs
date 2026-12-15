@@ -4,6 +4,9 @@ A resource can ship its own in-game pages (a shop, a phone app, a job board) and
 them to every player who joins. Players install nothing. This is the SixM counterpart of FiveM
 streaming a resource's NUI files. It covers pages and the files they use, never game assets.
 
+**Version:** SixM 0.2.39, which is being tested. The published 0.2.38 server ignores `[client]`,
+and no released game client shows server-sent pages yet ([Not yet](#not-yet)).
+
 ## Declare the pages
 
 Put each page in a folder inside the resource and list the folders in `resource.toml`:
@@ -104,6 +107,7 @@ records, so older clients join exactly as before.
 - Client-side Lua scripts (`[client] scripts`): refused with a message for now.
 - Game assets (models, textures, maps): not sent, by design.
 
-- **Showing the pages in the game.** The server side and the download are in SixM 0.2.38 and are
-  tested with the headless client's `--content-cache`. The in-game display arrives in a later game
+- **Showing the pages in the game.** The server side and the download are in SixM 0.2.39 and are
+  tested with the headless client's `--content-cache`. The published 0.2.38 server does not have
+  them: it logs `unknown key 'client' in resource.toml (ignored)` and sends nothing. The in-game display arrives in a later game
   client: until then, players' games don't ask for the page list and join exactly as before.

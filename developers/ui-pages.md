@@ -129,9 +129,9 @@ end)
    the page's `id`) and start the game.
 3. Join your server and press F7.
 
-A 0.2.38 server can already send a resource's pages to players
-([Send your pages to players](client-content.md)), but the in-game display of server-sent pages
-arrives in a later game client. Until then, share a resource's page with the resource and ask
+A 0.2.39 server can send a resource's pages to players
+([Send your pages to players](client-content.md)); the published 0.2.38 server ignores `[client]`
+with a warning. The in-game display of server-sent pages arrives in a later game client. Until then, share a resource's page with the resource and ask
 players to install it as above.
 
 ## Methods and events the server already serves

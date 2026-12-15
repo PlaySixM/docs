@@ -100,7 +100,8 @@ server knows who is calling. [UI pages that talk to your resource](ui-pages.md) 
 
 - Client-side scripts, and so net events, client natives, markers and keybinds from scripts.
 - State bags.
-- Showing server-sent pages in the game: the server sends them in 0.2.38, a later client shows them.
+- Server-sent pages: the server side and the download are in 0.2.39 (not in the published 0.2.38
+  server); a later game client shows them. Until then players install a page by hand.
 - A resource monitor like `resmon` or a profiler. `resource info` shows errors and counts.
 - SQL. The store and the gameplay services cover what resources need.
 

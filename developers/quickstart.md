@@ -122,8 +122,8 @@ step 4 again).
   [SixM Online for resource developers](sixm-online.md).
 - The test client has no game: positions and vehicles need a real game client. Commands, events,
   timers, the store, characters and money all work.
-- The Linux package on downloads.sixm.win may be one version behind the launcher (0.2.38 while
-  0.2.39 is in the launcher). Everything on this page works on both.
+- The published release is 0.2.38 (launcher and downloads.sixm.win); 0.2.39 is being tested.
+  Everything on this page works on both. The vehicle-catalogue step is needed on 0.2.38 too.
 
 ## See it in the game (optional)
 

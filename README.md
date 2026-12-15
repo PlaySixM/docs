@@ -3,7 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.39**, the current release.
+**SixM 0.2.39**, which is being tested. The published release (launcher and server downloads) is
+**0.2.38**; pages say where 0.2.38 differs.
 
 ## Getting started
 

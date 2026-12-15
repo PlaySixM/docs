@@ -99,5 +99,5 @@ program, so every server package has them.
 The full mapping, with what is not there yet and porting tips, is in [Coming from FiveM](from-fivem.md).
 
 **Not yet:** client-side scripts, and showing server-sent pages in the game. The server side of
-[Send your pages to players](client-content.md) is in 0.2.38 and 0.2.39; the in-game display arrives in
-a later game client.
+[Send your pages to players](client-content.md) is in 0.2.39 (the published 0.2.38 server
+ignores `[client]` with a warning); the in-game display arrives in a later game client.

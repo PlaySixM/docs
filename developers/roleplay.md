@@ -99,6 +99,16 @@ the roleplay mode but swap a part, remove it and add yours:
 "start+" = ["acme.jobs"]
 ```
 
+## Your own economy or inventory instead
+
+The gameplay services are part of the server and always run; they are not resources you can
+unload. To use your own systems, leave them unused: don't grant `economy.*`, `inventory.*`,
+`shops.*` or `property.*` to any resource, leave `bank` and `inventory` out of `[ui] resources`,
+and keep your data with `msix.characters.data.*` (per character) and `msix.store.*` (per
+resource). The resources on top (`gameplay.characters`, `roleplay.*`, `online.*`) can be removed
+or replaced. Without `gameplay.characters`, players join with no character until a resource of
+yours creates or selects one (`msix.session.create_character`, `msix.session.select_character`).
+
 ## Build on it
 
 | Hook | Use |
