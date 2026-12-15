@@ -16,6 +16,11 @@ nothing to a running server with you as its owner.
 Every path ends with a **join block**: the address, port and TLS key players enter in the launcher
 under **Servers > Add server**. It is also saved in `sixm-data/JOIN.txt`. The server listens on
 TCP port 30122 by default. At home, forward that port on your router.
+Only the host forwards a port; players who join need no router changes.
+
+An idle server process used about 15-20 MB of RAM and a few percent of one CPU core in our
+measurements. Use grows with players and the Lua resources you add; once players join, upload
+bandwidth matters most, because every player receives the others' movement from the server.
 
 ## 2. Make yourself the owner
 
