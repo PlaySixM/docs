@@ -1,86 +1,84 @@
 # Host a SixM server on Windows
 
-This guide runs a community freeroam server from the Windows server artifact
-(`sixm-server-<version>-windows-x64.zip`). The server needs no game, GPU or SixM launcher. To
-run a world from the launcher on the computer you play on, use **Host a Server** in the
-launcher instead. It runs the same preset.
+To run a world from the computer you play on, use **Host a Server** in the launcher. This guide
+is for a dedicated Windows PC or server. The server needs no game, GPU or launcher.
 
-> **Status.** The `sixm-server-<version>` server artifacts are not on downloads.sixm.win yet. Until they are, use **Host a Server** in the launcher, or the packages on the [downloads page](https://sixm.win/developers/downloads/).
+## Download, extract, start
 
-## Requirements
+1. Download `sixm-server-<version>-windows-x64.zip` from https://downloads.sixm.win/server/
+   (`latest.txt` names the newest version).
+2. Extract it, for example to `C:\SixM\`.
+3. Double-click `start.cmd`.
 
-- Windows 10 or 11, or Windows Server 2019 or later, x64.
-- The [Microsoft Visual C++ x64 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-- One TCP port players can reach. The default is 30122.
-- About 20 MB of disk for the server, plus the world database.
+The first start:
 
-## Install
+- offers to install the Microsoft Visual C++ runtime when it is missing (downloaded from
+  Microsoft, signature checked, one administrator prompt);
+- writes the world to `C:\SixM\sixm-data`;
+- creates the TLS identity;
+- offers once to open the port in Windows Firewall (one administrator prompt).
 
-1. Download the zip and its `.sha256` file, and check the hash in PowerShell:
-   ```powershell
-   (Get-FileHash .\sixm-server-<version>-windows-x64.zip -Algorithm SHA256).Hash
-   Get-Content .\sixm-server-<version>-windows-x64.zip.sha256
-   ```
-   The two hashes must match.
-2. Extract the zip, for example to `C:\SixM\`. You get `C:\SixM\sixm-server-<version>-windows-x64\`.
-3. Run setup from that folder:
-   ```powershell
-   cd C:\SixM\sixm-server-<version>-windows-x64
-   .\setup.ps1 -Name "Marina Friends" -MaxPlayers 16 -Port 30122
-   ```
-   Or double-click `setup.cmd` for the defaults. Setup does three things:
-   - writes the data directory `C:\SixM\sixm-data` (`-Data` chooses another one);
-   - creates the server's TLS identity in `sixm-data\state\tls`;
-   - prints the **TLS pin**.
+When the server is up it prints what players enter in the launcher:
 
-   Setup never overwrites an existing data directory. Run it again at any time to see the pin.
+```
+================================================================================
+  SixM server "My SixM server" is up (version 0.2.38, up to 16 players)
 
-## Start and stop
+  Players join in the SixM launcher: Servers > Add server
+    Address   192.168.1.20
+    Port      30122
+    TLS key   sha256/...
 
-```powershell
-.\start.ps1          # or double-click start.cmd
+  192.168.1.20 is a local network address. Players outside your network need your public IP
+  address, with TCP port 30122 forwarded to this computer.
+  ...
 ```
 
-The server runs in that window and prints one JSON line per event. It is ready at the
-`{"event":"listen",...}` line, which repeats the pin and the port. Type console commands into
-the window: `help`, `status`, `players`, `resource list`, `announce <text>`. Press **Ctrl+C**
-to stop. Every session is saved first.
+It is also saved in `sixm-data\JOIN.txt`. Type console commands into the window (`help`,
+`players`, `announce <text>`); **Ctrl+C** stops the server after saving every session.
 
-`start.ps1` also accepts `-Name`, `-Description`, `-MaxPlayers`, `-Port` and `-Address`. They
-are saved to `server.toml` before the start.
-
-## Let players in
-
-1. Allow the port in Windows Firewall (as administrator):
-   ```powershell
-   New-NetFirewallRule -DisplayName "SixM server" -Direction Inbound -Protocol TCP -LocalPort 30122 -Action Allow
-   ```
-2. At home, forward TCP 30122 on your router to this computer's LAN address. If your provider
-   uses CGNAT (your router's WAN address is not your public address), port forwarding cannot
-   work. Ask for a public IPv4 address or use a VPS.
-3. Give players your public address (or a DNS name), the port and the TLS pin. They add the
-   server in the launcher under **Servers > Add server**.
-
-Check from another computer that has the server artifact:
+Settings for the start, all optional, in PowerShell:
 
 ```powershell
-.\bin\sixm-client.exe --host <your address> --port 30122 --query 1 --tls-pin <pin>
+.\start.ps1 -Name "Marina Friends" -MaxPlayers 32 -Port 30122
 ```
 
-A `{"event":"status",...,"secure":true,...}` line confirms the server is reachable and the pin
-matches.
+They are saved to `sixm-data\server.toml`, where every setting has a comment.
+`Get-Help .\start.ps1` lists every option.
 
-## Become the owner and add your team
+## At home: the router
 
-Join your server, then type `operator set YourName owner` in the server console window. From then
-on you have the [in-game commands](ingame-commands.md) (`/help` in the chat). Add helpers with
-`operator set <name or sxm_id> moderator`, or add them to your server's team on the website.
-[Operators](operators.md) explains the roles and the other ways to set an owner.
+Forward TCP 30122 on your router to the address the join block shows, and give players your
+public address. If your provider uses CGNAT (the router's WAN address is not your public
+address), forwarding cannot work: ask for a public IPv4 address or use a VPS.
 
-## Run as a service
+## Become the owner
 
-To start the server with Windows, create a scheduled task that runs at startup under a
-dedicated local account (not an administrator):
+Join your server, then type `operator set YourName owner` in the server window. From then on you
+have the [in-game commands](ingame-commands.md). [Operators](operators.md) explains the roles.
+
+## Updates
+
+Every start checks for a newer server. When there is one it downloads it, checks its SHA-256 and
+every file, backs up `sixm-data\state` to `sixm-data\backups` (the newest three are kept), swaps
+it into the same folder (the previous version goes to `<folder>.previous`) and starts it. A
+restart is an update. The folder keeps its name; `VERSION` says what it holds.
+
+- `-NoUpdate`, or the environment variable `SIXM_AUTO_UPDATE=0`: no update.
+- `SIXM_VERSION=0.2.38`: stay on one version.
+
+## Is it up?
+
+```powershell
+.\status.ps1
+```
+
+prints `up: My SixM server, 3/16 players, version 0.2.38, TCP port 30122` (a pinned status query)
+or `down: ...`, with exit code 0 or 1.
+
+## Run at startup
+
+A scheduled task under a local account that is not an administrator:
 
 ```powershell
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\SixM\sixm-server-<version>-windows-x64\start.ps1" -NoConsole' -WorkingDirectory 'C:\SixM'
@@ -88,32 +86,27 @@ $trigger = New-ScheduledTaskTrigger -AtStartup
 Register-ScheduledTask -TaskName 'SixM server' -Action $action -Trigger $trigger -User 'sixm-host' -Password (Read-Host 'Password for sixm-host')
 ```
 
-A supervisor stops the server gracefully by creating a stop marker. Start it with
-`-StopFile .sixm-stop-<32 lower-case hex>`, then create an empty file with that name in the
-data directory.
-
-## Update
-
-1. Download and verify the new version, and extract it next to the old one.
-2. Stop the server, and back up `C:\SixM\sixm-data` (see below).
-3. Start the new version's `start.ps1`. It uses the same `..\sixm-data`.
-4. Keep the previous version until the new one has run.
+Open the firewall port once yourself for it (as administrator):
+`New-NetFirewallRule -DisplayName "SixM server (TCP 30122)" -Direction Inbound -Protocol TCP -LocalPort 30122 -Action Allow`.
+A supervisor stops the server gracefully with `-StopFile .sixm-stop-<32 lower-case hex>` and an
+empty file of that name in the data directory.
 
 ## Back up and restore
 
-Stop the server, then copy the whole data directory. `state\gameplay.db` holds the world, and
-`state\tls` holds the identity. To restore, stop the server and put the copy back in place.
-Treat backups as secrets: they contain the TLS key.
+Stop the server and copy `sixm-data`. `state\gameplay.db` is the world and `state\tls` the
+identity: keep backups private.
 
 ## Troubleshooting
 
-| What you see | What to do |
-|---|---|
-| `Install the Microsoft Visual C++ x64 Redistributable first` | Install it from the link above |
-| Setup prints `The server did not start` with a `resource_failed` line | A resource could not start. Read the error. If you edited `gameplay.toml` or a resource, undo the change |
-| `listen` never appears, or `bind` fails | Another program uses the port. Choose another with `-Port` |
-| Players time out | Check the firewall rule, the router forward and CGNAT. Test with `sixm-client --query 1` from outside |
-| Players see a pin mismatch | They saved an old pin, or the identity changed. Send them the pin from `sixm-data\tls-pin.txt` |
+The scripts explain the common mistakes:
 
-More: [server configuration reference](configuration.md) ·
-[Linux](linux.md) · [Pterodactyl](pterodactyl.md)
+| Message | What to do |
+|---|---|
+| `TCP port 30122 is already in use on this computer by <program>` | Stop that program, or start with `-Port 30123` |
+| `Install the Microsoft Visual C++ x64 Redistributable first` | Answer Y to the offer, or install it from https://aka.ms/vs/17/release/vc_redist.x64.exe |
+| `The server did not start` with a `resource_failed` line | Undo the last edit to `gameplay.toml` or a resource |
+| Players time out | Check the router forward and CGNAT. `.\status.ps1` shows whether the server answers locally |
+| Players see a pin mismatch | Send them the key from `sixm-data\JOIN.txt` |
+
+More: [Linux](linux.md) · [Docker](docker.md) · [Pterodactyl](pterodactyl.md) ·
+[configuration reference](configuration.md)

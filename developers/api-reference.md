@@ -1,0 +1,315 @@
+# Lua API reference
+
+Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.38. Functions marked
+**0.2.38** are new in that release.
+
+- [Values](#values) · [The resource](#the-resource) · [Logging](#logging) · [Events](#events) ·
+  [Timers](#timers) · [Commands](#commands) · [Exports](#exports) · [Files and modules](#files-and-modules)
+- [Permissions](#permissions) · [Players and sessions](#players-and-sessions) · [Storage](#storage) ·
+  [UI pages](#ui-pages) · [Time](#time) · [Gameplay services](#gameplay-services)
+- [Errors and limits](#errors-and-limits) · [The manifest](#the-manifest-resourcetoml) · [Testing](#testing)
+
+## Values
+
+Only plain data crosses between a resource and the server or another resource: `nil`, booleans,
+numbers, strings, and tables of these. A table is a list (`{1, 2, 3}`) or a record with string keys
+(`{name = "x"}`); a mixed table is refused. Values are always copied. Functions, cycles, more than
+32 levels of nesting and values over 1 MiB are refused.
+
+An empty table travels as an empty record (`{}` in JSON). Pages that expect a list should accept
+both `[]` and `{}` for an empty one.
+
+## The resource
+
+| Field | |
+|---|---|
+| `msix.resource.id` | The id from the manifest, `"acme.taxi"` |
+| `msix.resource.name`, `version`, `folder` | Display name, version (`"1.2.0"`), folder name |
+| `msix.config` | The resource's `config.toml` as a table, with the server owner's `[resource_config."<id>"]` overrides applied. `{}` without a config file |
+
+## Logging
+
+```lua
+msix.log.debug(...)  msix.log.info(...)  msix.log.warn(...)  msix.log.error(...)
+print(...)           -- msix.log.info
+```
+
+Lines are tagged with the resource id and limited to 100 per second (bursts of 200).
+
+## Events
+
+```lua
+local id = msix.on("session.character_activated", function(payload, info)
+  -- info = {event = "session.character_activated", source = "host" or a resource id}
+end)
+msix.off(id)
+msix.emit("acme.taxi.ride_started", {ride = 12})   -- to every resource listening, this one included
+```
+
+- Names: 1-64 of lower-case letters, digits, `_`, `-`, `.` and `:`, starting with a letter. Start
+  yours with your resource id.
+- Events are queued and delivered after the current call returns, in order. They cannot recurse.
+- Names starting with `resource.`, `player.`, `server.`, `session.`, `host.` or `gameplay.` come
+  only from the server; `msix.emit` refuses them, so they cannot be faked.
+
+**Server events:**
+
+| Event | Payload | When |
+|---|---|---|
+| `session.authenticated` | `session`, `account_id`, `display_name`, `characters` | A player connected (or resumed without a character) |
+| `session.character_activated` | `session`, `account_id`, `character_id`, `name`, `resumed` | A character starts playing |
+| `session.character_deactivated` | `session`, `character_id`, `reason` | It stops: switch, disconnect, kick, server stop |
+| `session.suspended` | `session`, `character_id`, `until` | The connection dropped; the character waits for a reconnection |
+| `session.closed` | `session`, `account_id`, `reason` | The session ended |
+| `session.save` | `session`, `character_id` | Autosave, and before deactivation |
+| `resource.started`, `resource.stopped` | `id` | Any resource started or stopped |
+| `resource.stop` | `id` | Only to the stopping resource, before it unloads |
+
+Gameplay services raise `gameplay.*` events (money, items, characters); the [SDK](https://github.com/PlaySixM/sdk)'s `api/events.json`
+lists them with their fields.
+
+## Timers
+
+```lua
+local id = msix.timer.after(1500, function() ... end)    -- once
+local id = msix.timer.every(1000, function() ... end)    -- repeating, at least 1 ms
+msix.timer.cancel(id)
+```
+
+Precision is one server tick. A repeating timer never fires several times to catch up. At most
+24 hours and 256 timers per resource.
+
+## Commands
+
+Permission `commands.register`.
+
+```lua
+msix.commands.register("acme-taxi-call", "acme-taxi-call <where>", function(args, invoker)
+  -- args: the words after the name. invoker = {name = ..., console = true or false}
+  return "reply text"        -- any value; an error() is reported to the caller
+end)
+```
+
+- Names: 1-32 of lower-case letters, digits, `_` and `-`, unique on the server.
+- The console runs them with `script <name> [args]`.
+- **Player commands.** Players run a command when `gameplay.toml [player_commands] allowed` lists
+  it: from the chat (`/acme-taxi-call airport`) or from a page. The server inserts the player's
+  own session as `args[1]`, so the command knows who called and nobody can act for someone else.
+  `no_session` lists commands that do not get it.
+
+## Exports
+
+```lua
+-- in acme.core
+msix.exports.define("format_name", function(name) return name:upper() end)
+msix.exports.define("reset", function() ... end, {allow = {"acme.admin"}})  -- only these callers
+
+-- in a resource whose manifest has [dependencies] "acme.core" = "^1.0"
+local s = msix.resources.call("acme.core", "format_name", "alice")
+```
+
+Calls are synchronous and reach declared dependencies only, which keeps the graph acyclic: the
+server starts dependencies first and stops dependents first. Errors in the export propagate to the
+caller. At most 64 exports per resource and 8 nested calls.
+
+## Files and modules
+
+```lua
+local names = msix.files.read("data/names.txt")   -- a file of this resource (1 MiB at most)
+local util = require("lib.util")                  -- lib/util.lua of this resource, loaded once
+```
+
+Paths stay inside the resource folder.
+
+## Permissions
+
+A resource requests permissions in its manifest; the owner grants them in `gameplay.toml [grants]`.
+It holds those requested **and** granted, plus a baseline every resource has: `log`,
+`events.listen`, `events.emit`, `timers`, `exports`, `resources.call`, `files.read`. A call without
+the permission raises `<function> requires permission '<permission>'`.
+
+```lua
+if msix.has_permission("store") then ... end
+```
+
+| Permission | Allows |
+|---|---|
+| `commands.register` | `msix.commands.register` |
+| `store` | `msix.store.*` |
+| `ui.methods` | `msix.ui.register_method`, `unregister_method`, `call` |
+| `ui.events` | `msix.ui.emit` |
+| `sixm.ui.send` | `msix.ui.send` (`online.*` events of the SixM Online interface) |
+| `players.notify` | `msix.players.notify` |
+| `sixm.players.status` | `msix.players.status` |
+| `sixm.players.permissions` | `msix.players.allowed` (**0.2.38**) |
+| `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
+| `sessions.read` / `sessions.manage` | `msix.session.get`, `list`, `character`, `characters` / select, create, deactivate, kick |
+| `characters.*`, `economy.*`, `inventory.*`, `shops.buy`, `property.*`, `gameplay.define` | [Gameplay services](#gameplay-services) |
+| `vehicles.read`, `vehicles.manage`, `vehicles.admin` | Vehicle records, spawning and catalogue (the SDK's `api/gameplay.json`) |
+
+## Players and sessions
+
+A **session** is a player's connection; it has at most one active **character**. Identity always
+comes from the server: never trust a session or character id sent by a page or typed as an argument.
+
+| Function | Permission | Returns |
+|---|---|---|
+| `msix.session.list()` | `sessions.read` | `{{session, account_id, display_name, state, character_id, ...}}`; `state` is `authenticated`, `active` or `suspended` |
+| `msix.session.get{session}` | `sessions.read` | That session, or an error |
+| `msix.session.character{session}` | `sessions.read` | The active character id; errors `no-session`, `no-character` |
+| `msix.players.status{session}` | `sixm.players.status` | `{ping_ms?, role?}`: the player's reported ping and operator role |
+| `msix.players.allowed{session, permission}` **0.2.38** | `sixm.players.permissions` | `true` when the player's server roles hold the permission (operators included, custom roles from `server.toml [[roles]]`). `false` for an unknown session |
+| `msix.players.notify{session, text}` | `players.notify` | Sends a line of text (1-1000 bytes) to the player |
+| `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
+| `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
+
+## Storage
+
+Permission `store`. A key-value store per resource, in the server database: it survives restarts,
+and no resource can read another's. Values are any [value](#values) up to 64 KiB of JSON.
+
+| Function | Does |
+|---|---|
+| `msix.store.get(key)` | The value, or `nil` |
+| `msix.store.set(key, value [, {ttl_s = n, if_absent = true}])` | Writes; `false` when `if_absent` and the key exists |
+| `msix.store.delete(key)` | `true` when it existed |
+| `msix.store.incr(key [, by [, {ttl_s = n}]])` | Adds atomically to a whole number (default 1) and returns the new value. The expiry is set when the key is created |
+| `msix.store.set_many({[key] = value, ...} [, {ttl_s}])` | Up to 100 keys in one transaction |
+| `msix.store.delete_many({key, ...})` | Up to 100 keys |
+| `msix.store.keys{prefix = ..., cursor = ..., limit = 1-1000}` | `{keys, next_cursor}`, in key order; `next_cursor` is `nil` on the last page |
+
+Keys are 1-128 bytes. A resource holds at most 100,000 live keys (the owner can change it).
+
+## UI pages
+
+How a page and a resource work together is in [UI pages that talk to your resource](ui-pages.md).
+
+| Function | Permission | Does |
+|---|---|---|
+| `msix.ui.register_method{method = name, command = cmd}` | `ui.methods` | A page's `msix.request(name, params)` runs this resource's command `cmd` (registered first) |
+| `msix.ui.call()` | `ui.methods` | Inside that command: `{method, params, session, account_id, character_id?, name, display_name, ui?}`. Raises outside a page call |
+| `msix.ui.error(code, message)` | none | Return it from the handler to refuse: the page's promise rejects with `{code, message}` |
+| `msix.ui.unregister_method(name)` | `ui.methods` | Stops serving a method |
+| `msix.ui.emit{name, data, to = session \| {sessions} \| "all", character_id = id, ui = id}` | `ui.events` | An event to players' pages; give `to` or `character_id`. Returns the number of players |
+| `msix.ui.send{session, name = "online.*", data}` | `sixm.ui.send` | An event for the SixM Online interface (chat, HUD) |
+
+Method and event names are 2-8 dot-separated parts of `a-z 0-9 _ -`, at most 64 bytes, under your
+resource id (`acme.taxi.book`); the owner can grant more names in `[resource_api.namespaces]`. The
+server's own names (`bank.*`, `wallet.*`, `characters.*` and others) are reserved. A reply or an
+event is at most 4096 bytes, sent whole or refused. Events are limited to 20 per second per
+resource and player (bursts of 40).
+
+Servers built with a newer scripting library also accept `export = name` instead of `command`; the
+command form works on every server.
+
+## Time
+
+| Function | Returns |
+|---|---|
+| `msix.time.now_ms()` | Milliseconds since the server started (monotonic): use it to measure durations |
+| `os.time()`, `os.date()`, `os.clock()` | Wall-clock time in seconds, as in Lua |
+
+## Gameplay services
+
+The server's gameplay services keep characters, money, items, shops and properties consistent
+(a character pays only from its own accounts, sells only what it owns). Your resource decides who
+may act: map the caller's session to its character with `msix.session.character`.
+
+| Area | Functions | Permissions |
+|---|---|---|
+| Characters | `msix.characters.get`, `list`, `create`, `attributes`, `set_attribute`, `outfits.*`, `data.get/set` (per resource) | `characters.read`, `characters.manage`, `characters.data` |
+| Economy | `msix.economy.balance`, `accounts`, `ledger`, `transfer`, `deposit`, `withdraw`, `grant`, `take` | `economy.read`, `economy.transfer`, `economy.admin` (creates or destroys money) |
+| Inventory | `msix.inventory.container`, `items`, `add`, `remove`, `move`, `equip` | `inventory.read`, `inventory.manage`, `inventory.admin` |
+| Shops | `msix.shops.get`, `purchase` (pay, stock and items in one transaction), `define` | `shops.buy`, `gameplay.define` |
+| Property | `msix.property.get`, `purchase`, `sell`, `rent`, `grant_access`, `can_enter` | `property.read`, `property.manage` |
+
+Every function takes one table of named fields: `msix.economy.balance{character_id = id, currency = "USD"}`.
+Amounts are whole numbers in the currency's smallest unit (cents). Errors start with a code:
+`insufficient-funds: ...`, `out-of-stock: ...`. The SDK's `api/gameplay.json` describes each one.
+
+## Errors and limits
+
+- An error in an event handler, timer, command or export is logged with the file, line and a stack
+  trace, and counted. A resource with 20 errors in 10 seconds is stopped.
+- Each call has a budget of 5,000,000 Lua instructions and 100 ms; loading the scripts, 50,000,000
+  and 1 s. Exceeding it raises `instruction limit exceeded` or `time limit exceeded`.
+- Each resource has 16 MiB of memory.
+- Removed from the standard library: `io`, `debug`, `package`, `dofile`, `loadfile`, `string.dump`,
+  most of `os` (kept: `time`, `clock`, `date`, `difftime`). `load` takes source text only.
+
+## The manifest (`resource.toml`)
+
+```toml
+[resource]
+id = "acme.taxi"                    # required; the folder name
+version = "1.2.0"                   # required; MAJOR.MINOR.PATCH
+scripts = ["main.lua", "rides.lua"] # required; run in this order
+name = "Taxi"
+description = "Players call a taxi."
+authors = ["Acme"]
+config = "config.toml"              # read as msix.config
+permissions = ["commands.register", "store"]
+
+[dependencies]                      # started first, stopped after this one
+"acme.core" = "^1.0"                # >=1.0.0, <2.0.0
+"gameplay.characters" = ">=2.1, <3"
+
+[limits]                            # can only lower the server's limits
+memory_mb = 8
+```
+
+| Requirement | Accepts |
+|---|---|
+| `^1.2` or `1.2` | `>=1.2.0, <2.0.0` (for `0.x`: the same minor) |
+| `~1.2` | `>=1.2.0, <1.3.0` |
+| `=1.2.3`, `>1.2`, `>=1.2`, `<2`, `<=2.1` | The comparison |
+| `*` | Any version |
+| `>=1.2, <1.5` | All terms |
+
+The server refuses to start a resource whose dependencies are missing, have an unsuitable version
+or form a cycle, and names the problem. More in [Package and share a resource](packaging.md).
+
+## Testing
+
+`sixm-server --test-resource <folder>` runs the resource's `test.lua`; `lua5.4 sixm_test.lua
+<folder>` does the same without a server (the file is `lua/sixm_test.lua` in the [SDK](https://github.com/PlaySixM/sdk)). Each `test(name, fn)` case gets a
+fresh fake server `s` and a fresh copy of the resource. The resource's scripts run when the case
+first needs them (or at `s:start()`).
+
+**Set up the world** (before the resource starts):
+
+| Call | Does |
+|---|---|
+| `s:stub(name, fn [, permission])` | Stands in for a server function, such as `s:stub("world.player_pose", function(q) return {x = 1, y = 2, z = 0} end, "world.read")` |
+| `s:dependency(id, {exports = {name = fn}})` | A dependency and its exports (each declared dependency must be given) |
+| `s:config{key = value}` | Overrides configuration keys |
+| `s:deny(permission)` | Models a server that did not grant it |
+| `s:player{session, name, character_id?, account_id?}` | A player who is online (any time) |
+
+**Drive it:**
+
+| Call | Does |
+|---|---|
+| `s:command(name, args [, invoker])` | Runs a command, returns its reply; an error fails the test |
+| `s:try_command(name, args)` | Returns `ok, reply_or_error` |
+| `s:emit(event, payload)` | A server event (any name, `session.*` included) |
+| `s:advance(ms)` | Moves the clock; due timers fire in order |
+| `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
+| `s:export(name, ...)` | Calls one of the resource's exports |
+
+**Look at the result:**
+
+| Call | Returns |
+|---|---|
+| `s:messages{name = ..., to = ..., kind = ...}` | What was sent to players: `ui.emit`, `ui.send` and `notify` entries `{kind, to, name, data}` |
+| `s:store_get(key)`, `s:store_set(key, value)` | The resource's store |
+| `s.logs`, `s.errors`, `s.emitted` | Log lines, script errors, events the resource emitted |
+| `test.config`, `test.manifest` | The resource's configuration and manifest |
+
+**Assertions:** `test.eq(actual, expected [, message])` compares tables deeply;
+`test.ok(value [, message])`; `test.fails(fn, text)` expects an error containing `text`.
+
+A script error in an event handler, timer or page method fails the case unless it calls
+`s:expect_errors()`. A `test.lua` that registers no cases runs as a plain script (stub `msix`
+yourself and `dofile("main.lua")`), which is how the older examples are written.

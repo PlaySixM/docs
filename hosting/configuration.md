@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. The values below were checked against the SixM 0.2.31 server.
+listed keep their defaults. This page describes the SixM 0.2.38 server.
 
 ## The data directory
 
@@ -14,6 +14,8 @@ listed keep their defaults. The values below were checked against the SixM 0.2.3
 | `resources/<id>/` | Lua resources, one folder each with `resource.toml` | Yes. `resource refresh` / `resource ensure <id>` load changes without a restart |
 | `vehicle-catalogue.json`, `runtime-capabilities.json`, the appearance catalogue | Catalogues of real game models and capabilities the SixM client supports | No: only list real game assets the client reports |
 | `PRESET`, `tls-pin.txt` | The preset name and the current TLS pin (written by setup) | No |
+| `JOIN.txt` | What players enter in the launcher: address, port, TLS key (written when the server is up) | No |
+| `backups/` | `state/` as it was before each automatic update, the newest three | Restore by hand while stopped |
 | `state/` | `gameplay.db` (the world), `tls/` (the TLS identity), backups, run state | Never by hand. Back it up while the server is stopped |
 | `logs/`, `crashes/` | Logs and crash reports | Read only |
 
@@ -31,7 +33,7 @@ server's:
 | `--require-account-status 1` | A banned or locked SixM account cannot join |
 | `--require-runtime-ready 1`, `--require-spawn-target 1` | A player joins once their game reports a ready runtime at the spawn |
 | `--marina-spawns 1`, `--world-id 7001`, `--spawn-x/-y/-z/-heading` | The shared marina spawn and its world frame. These values are fixed: the server refuses other ones with marina spawns |
-| `--allow-hosts <host>/<version>` | The game host version the SixM client supports. Keep the preset's value |
+| `--allow-hosts <hosts>` | The game hosts the SixM client supports. Keep the preset's value |
 
 Other useful flags (pass them after `--` to `start.sh`, or with `-ExtraArgs` on Windows):
 
@@ -40,6 +42,43 @@ Other useful flags (pass them after `--` to `start.sh`, or with `-ExtraArgs` on 
 | `--hz <10-120>` | Simulation rate, default 20 |
 | `--diagnostics-ms <ms>` | Interval of `server_stats` lines, 0 to turn them off |
 | `--stop-file .sixm-stop-<32 hex>` | Stop gracefully when this file appears in the data directory (Windows `-StopFile`) |
+
+## Start settings and environment variables
+
+`start.sh` / `start.ps1` take these as options or from the environment (options win). Name,
+description, player limit, port and address are saved to `server.toml` before the start;
+`--configure` / `-Configure` saves them without starting.
+
+| Option | Variable | Meaning |
+|---|---|---|
+| `--data` / `-Data` | `SIXM_DATA` | The data directory. Default: `sixm-data` next to the server folder |
+| `--name`, `--description` | `SIXM_NAME`, `SIXM_DESCRIPTION` | `[server] name`, `description` |
+| `--max-players` / `-MaxPlayers` | `SIXM_MAX_PLAYERS` | `[server] max_players` |
+| `--port`, `--address` | `SIXM_PORT`, `SIXM_ADDRESS` | `[network] port`, `address` |
+| `--public-address` / `-PublicAddress` | `SIXM_PUBLIC_ADDRESS` | The address the join block shows. Default: from the panel, the bind address or the route table; nothing is sent anywhere to find it |
+| | `SIXM_PUBLIC_PORT` | The port the join block shows (a container, when the published port differs) |
+| `--no-update` / `-NoUpdate` | `SIXM_AUTO_UPDATE=0` | No update check before the start |
+| | `SIXM_VERSION` | `latest` (default) or an exact version: the start moves to it |
+| | `SIXM_DOWNLOADS` | Where updates come from. Default `https://downloads.sixm.win/server`; a mirror with the same layout works |
+
+### Auto-update
+
+Before each start the script reads `latest.txt` from the downloads (10 s limit). When a newer
+version is there, or `SIXM_VERSION` names another one, it downloads the archive and its
+`.sha256`, checks both and every file in `SHA256SUMS`, archives `state/` to `backups/`, moves the
+server folder's contents to `<folder>.previous` and puts the new version in the same folder, then
+runs the new start script with the same options. Any failure (no network, a checksum, a locked
+file) keeps the current version and starts it, with one line saying why. A server installed from
+a custom Pterodactyl `DOWNLOAD_URL` never updates itself. The Linux service updates from its
+hourly timer instead (as root, only while nobody is playing), and a container image by its tag (the image is not published yet).
+
+### Status
+
+`status.sh` / `status.ps1` send the server a pinned status query and print one line
+(`up: <name>, 3/16 players, version 0.2.38, TCP port 30122`, exit code 0) or `down: ...` (exit
+code 1). `--port-only` / `-PortOnly` only checks that the port is open: no connection, so no line
+in the server log. A status query from outside works too: `bin/sixm-client --host <address>
+--port <port> --query 1 --tls-pin <pin>`.
 
 ## server.toml
 
@@ -98,6 +137,7 @@ as SHA-256 hashes: `keys = [{ name = "panel", sha256 = "<64 hex>" }]`, and the i
 | `require_character_to_move` | true | Players choose or create a character before they move |
 | `max_characters` | 1 | One persistent character per account |
 | `duplicate_login` | `reject` | A second login of the same account is refused |
+| `script_time_per_call_ms` | `250` | Wall-clock limit for one script call, its database writes included (50 to 1000). Raise it on a slow host if the log shows `time limit exceeded` |
 | `appearance_file` | `runtime-capabilities.json` | What the client runtime supports |
 
 ### `[auth]`
@@ -128,7 +168,8 @@ community servers don't have yet.
 
 `allowed`: the commands players may type (`/spawncar`, `/dv`, `/heal-self`, `/chat`, ...). A
 command a resource registers stays unavailable to players until it is listed here. Admin
-commands are never player commands.
+commands are never player commands. From SixM 0.2.38 players type them in the chat with a slash
+(`/job-start`); a name that is also an operator command stays the operator command.
 
 ### `[grants]`
 
@@ -153,6 +194,19 @@ Grant a new resource only the permissions it needs. Permissions that move money
 
 Overrides keys of a resource's own `config.toml`. Example from the preset:
 `[resource_config."online.races"] vehicles_enabled = false`.
+
+### `mode`, `[resources]`, `[client]` (SixM 0.2.38)
+
+`mode = "<name>"` at the top of the file (or `SIXM_MODE`, or `--server-mode`) layers a server mode
+under this file: `freeroam`, `online`, `roleplay` or `modes/<name>.toml`. `[resources] start` lists
+the resources to start (the others stay stopped). `[client]` holds the options sent to every
+player's game: name tags, keybinds, F8 menu sections, native HUD parts, world features. All three
+are described in [Server modes](../developers/server-modes.md).
+
+### `[development]`
+
+`watch_resources = true` turns on hot reload at start (`resource watch on`): a running resource
+whose files change is restarted. For development servers; an official realm refuses it.
 
 ### `[ui]`
 
@@ -203,6 +257,8 @@ Type these into the server window or the panel console (`help` lists them all):
 | `resource start/stop/restart <id>` | Lifecycle. `restart` reloads the files and manifest |
 | `resource refresh` | Rescan `resources/` and add new folders (stopped) |
 | `resource ensure <id>` | Start, or restart when running. A new folder is found by a rescan |
+| `resource info <id>` | State, version, dependencies, permissions requested, granted and missing, last error |
+| `resource watch on/off/status` | Hot reload: a saved file restarts its resource ([developers](../developers/host-your-server.md)) |
 | `restart schedule <delay> [reason]` | Restart with warnings to players |
 | `gameplay backup` | Back up the gameplay database into `state/backups` |
 | `operator set <sxm_id or name> <role>` | Gives an account a role: owner, admin, developer, moderator or viewer ([Operators](operators.md)) |
@@ -213,6 +269,9 @@ Type these into the server window or the panel console (`help` lists them all):
 Operators also have [in-game commands](ingame-commands.md) such as `/kick`, `/ban` and `/time`,
 which they type in the lobby chat.
 
-`resource refresh` and `resource ensure` need the 0.2.31-hosting.1 server artifacts or later. On an
-official realm they refuse to add new resources while the server runs, because the realm's
-isolation check runs at start.
+`resource refresh` and `resource ensure` need the 0.2.31-hosting.1 server artifacts or later;
+`resource info` and `resource watch` in SixM 0.2.38. On an official realm they refuse to add or
+reload resources while the server runs, because the realm's isolation check runs at start.
+
+The server program also has developer tools that run instead of the server:
+`--new-resource`, `--test-resource` and `--check-resources` ([Create your first resource](../developers/first-resource.md)).

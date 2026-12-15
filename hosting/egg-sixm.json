@@ -1,0 +1,93 @@
+{
+    "_comment": "SixM community server (freeroam). Import in the Pterodactyl admin panel: Nests > Import Egg. See hosting/pterodactyl.md in the SixM documentation (github.com/PlaySixM/docs).",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-14T00:00:00+00:00",
+    "name": "SixM Freeroam",
+    "author": "noreply@sixm.win",
+    "description": "SixM community dedicated server with the freeroam preset (the official SixM Online world as a community realm). When it is up, the console prints what players enter in the SixM launcher (address, port, TLS key); it is also saved in sixm-data/JOIN.txt. Every start installs a newer SixM server when there is one (Auto Update), so a restart is an update. The world and its TLS identity stay in sixm-data/ in the server volume.",
+    "features": null,
+    "docker_images": {
+        "Ubuntu 24.04": "ghcr.io/pelican-eggs/yolks:ubuntu",
+        "Ubuntu 24.04 (parkervcp mirror)": "ghcr.io/parkervcp/yolks:ubuntu"
+    },
+    "file_denylist": [],
+    "startup": "./sixm-server/start.sh --data /home/container/sixm-data --address 0.0.0.0 --port {{SERVER_PORT}} --name \"{{SERVER_NAME}}\" --description \"{{SERVER_DESCRIPTION}}\" --max-players {{MAX_PLAYERS}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"\\\"event\\\":\\\"listen\\\"\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# SixM community server: installs or updates the Linux server artifact in sixm-server/.\n# The data directory (sixm-data/: configuration, resources, database and the TLS identity)\n# is never touched, so a reinstall or a version change keeps the world and its pin.\nset -euo pipefail\ncd \"${INSTALL_DIR:-/mnt/server}\"\nVERSION=\"${SIXM_VERSION:-latest}\"\nBASE=\"${SIXM_DOWNLOADS:-https://downloads.sixm.win/server}\"\nif ! command -v curl > /dev/null; then apt-get update -qq && apt-get install -y -qq curl ca-certificates tar gzip; fi\nif [ \"$VERSION\" = \"latest\" ] && [ -z \"${DOWNLOAD_URL:-}\" ]; then\n  VERSION=$(curl -fsSL --proto '=https,file' \"$BASE/latest.txt\" | tr -d '[:space:]')\n  echo \"Latest SixM server: $VERSION\"\nfi\n[[ \"$VERSION\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo \"SIXM_VERSION must be latest or look like 0.2.37\"; exit 1; }\nNAME=\"sixm-server-${VERSION}-linux-x64\"\nURL=\"${DOWNLOAD_URL:-$BASE/${VERSION}/${NAME}.tar.gz}\"\ncase \"$URL\" in https://*|file://*) ;; *) echo \"DOWNLOAD_URL must be an https:// address\"; exit 1 ;; esac\necho \"Downloading $URL\"\nrm -rf .sixm-download && mkdir .sixm-download\ncurl -fsSL --proto '=https,file' -o \".sixm-download/$NAME.tar.gz\" \"$URL\"\ncurl -fsSL --proto '=https,file' -o \".sixm-download/$NAME.tar.gz.sha256\" \"$URL.sha256\"\nexpected=$(cut -d' ' -f1 \".sixm-download/$NAME.tar.gz.sha256\")\nactual=$(sha256sum \".sixm-download/$NAME.tar.gz\" | cut -d' ' -f1)\n[ -n \"$expected\" ] && [ \"$expected\" = \"$actual\" ] || { echo \"Checksum mismatch: expected $expected, got $actual\"; exit 1; }\ntar -xzf \".sixm-download/$NAME.tar.gz\" -C .sixm-download\n(cd \".sixm-download/$NAME\" && sha256sum --quiet -c SHA256SUMS)\nrm -rf sixm-server.old\n[ -d sixm-server ] && mv sixm-server sixm-server.old\nmv \".sixm-download/$NAME\" sixm-server\nrm -rf .sixm-download sixm-server.old\ncat sixm-server/BUILDINFO\necho \"Installed SixM server $VERSION. Start the server: the console then prints what players enter in the launcher.\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server Name",
+            "description": "Shown in the launcher and in status queries. 1 to 64 characters, no quotes, backslashes, dollar signs or backticks.",
+            "env_variable": "SERVER_NAME",
+            "default_value": "My SixM server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|between:1,64|regex:/^[^\"\\\\$`]+$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Server Description",
+            "description": "Up to 240 characters, no quotes, backslashes, dollar signs or backticks.",
+            "env_variable": "SERVER_DESCRIPTION",
+            "default_value": "SixM community freeroam. Press F8 to spawn a vehicle.",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:240|regex:/^[^\"\\\\$`]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "Players at once (1 to 64).",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "16",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,64",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto Update",
+            "description": "1: every start installs the newest SixM server first (a restart is an update; the previous version and a backup of the world are kept). 0: off, a Reinstall updates.",
+            "env_variable": "SIXM_AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:0,1",
+            "field_type": "text"
+        },
+        {
+            "name": "SixM Version",
+            "description": "\"latest\" (recommended), or an exact version such as 0.2.38 to stay on it. With Auto Update on, every start moves to this version.",
+            "env_variable": "SIXM_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|string|regex:/^(latest|\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.]+)?)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Download URL",
+            "description": "Optional: an https address of a sixm-server-<version>-linux-x64.tar.gz to install instead of the SixM download (its .sha256 next to it). A custom build is never auto-updated.",
+            "env_variable": "DOWNLOAD_URL",
+            "default_value": "",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "nullable|string|starts_with:https://|max:500",
+            "field_type": "text"
+        }
+    ]
+}

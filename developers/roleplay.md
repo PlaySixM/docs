@@ -1,0 +1,116 @@
+# Roleplay
+
+`mode = "roleplay"` makes a roleplay server from the gameplay services (characters, money,
+inventory, shops, properties) and three small resources you can read, change or replace:
+`roleplay.core`, `roleplay.chat` and `roleplay.jobs` (in the [resources](https://github.com/PlaySixM/resources) repository). Races, activities and
+car spawning are not part of it. SixM 0.2.38.
+
+The 0.2.38 server package installs the freeroam preset's resources only. Copy
+`gameplay.lifecycle`, `roleplay.core`, `roleplay.chat` and `roleplay.jobs` from the
+[resources](https://github.com/PlaySixM/resources) repository into `resources/` first. The mode also starts `gameplay.shops` and
+`gameplay.apartments`, which are not in the 0.2.38 server package or the resources repository yet:
+until they are, the server reports them as `resource_failed` and runs the rest
+([Resources a mode needs](server-modes.md#resources-a-mode-needs)).
+
+## What players get
+
+| Command | Does | Resource |
+|---|---|---|
+| (at join) | New accounts get a character; players with characters choose one on the character page (up to 3) | `gameplay.characters` |
+| `/money` | Cash and bank | `roleplay.core` |
+| `/pay <player> <amount>` | A bank transfer, by character name or id (`/pay Bo Diddley 25`) | `roleplay.core` |
+| `/deposit <amount>`, `/withdraw <amount>` | Between cash and bank | `roleplay.core` |
+| `/id` | Your id, for others to `/pay` you | `roleplay.core` |
+| `/use <item>` | Uses an item from your inventory (resources handle it) | `roleplay.core` |
+| plain chat | In character, heard within 20 m: "Ada Lovelace says: ..." | `roleplay.chat` |
+| `/me`, `/do` | Actions and descriptions, within 20 m | `roleplay.chat` |
+| `/ooc`, `/looc` | Out of character: everyone, or within 20 m; shows the account name and staff role | `roleplay.chat` |
+| `/whisper`, `/shout` | 3 m and 50 m | `roleplay.chat` |
+| `/job`, `/jobs` | Your job and grade; every job, grade and salary | `roleplay.jobs` |
+| `/duty` | On or off duty; salary to the bank every 10 minutes on duty | `roleplay.jobs` |
+| `/hire <player> <job> [grade]`, `/promote <player> <grade>`, `/fire <player>` | For a job's bosses and server staff | `roleplay.jobs` |
+| `/buy`, `/inventory`, `/wear` | The general store and your items | `gameplay.shops` |
+| `/apartments`, `/apartment-buy`, ... | Properties | `gameplay.apartments` |
+| `/players`, the Z list | Who is on the server | `online.chat` |
+
+New characters start with $500.00 cash and $2,500.00 in the bank, once. The HUD shows vitals,
+cash, bank and job, needs, voice and location; the bank, inventory and character pages are on.
+The mode also asks every game to show name tags only to staff, within 15 m, and to turn off the
+wanted level and police dispatch ([client options](server-modes.md#client-options-client): sent by
+the server, applied as the game reads them).
+
+## Roles and permissions
+
+- **Staff** are server operators (`operator set <account> admin`, [operators](../hosting/operators.md)):
+  owner, admin, developer, moderator, viewer, with the in-game commands `/kick`, `/ban`, `/mute`,
+  `/announce` and the rest. Their role shows in OOC chat and the player list.
+- **Job grades** come from `roleplay.jobs`: a grade with `boss = true` manages its job. Owners and
+  admins (`staff_roles`) manage every job.
+- **Custom permissions** go in `server.toml` roles. For example, a "hr" role that may hire for
+  every job:
+
+  ```toml
+  [[roles]]
+  name = "hr"
+  permissions = ["roleplay.jobs.manage"]
+  ```
+
+  Resources check them with `msix.players.allowed{session, permission}`.
+
+## Change it
+
+In `gameplay.toml`:
+
+```toml
+mode = "roleplay"
+
+[resource_config."roleplay.core"]
+starting_cash = 100000           # cents: 1,000.00
+starting_bank = 0
+
+[resource_config."roleplay.chat".extra_channels.radio]   # /radio for everyone
+range_m = 0
+format = "[Radio] {name}: {text}"
+
+[player_commands]
+"allowed+" = ["radio"]
+
+[resource_config."roleplay.jobs"]
+pay_interval_s = 900
+jobs = [
+  {id = "police", label = "Police", grades = [{name = "Officer", salary = 45000}, {name = "Chief", salary = 70000, boss = true}]},
+  {id = "news", label = "Weazel News", grades = [{name = "Reporter", salary = 30000, boss = true}]},
+]
+
+[[vitals.spawn_points]]
+name = "spawn.city"
+x = 120.0
+y = -340.0
+z = 12.0
+heading = 90.0
+```
+
+`resource_config` replaces a resource's top-level keys: `jobs = [...]` replaces every job. To keep
+the roleplay mode but swap a part, remove it and add yours:
+
+```toml
+[resources]
+"start-" = ["roleplay.jobs"]
+"start+" = ["acme.jobs"]
+```
+
+## Build on it
+
+| Hook | Use |
+|---|---|
+| Event `roleplay.item.use {session, character_id, item_id, def_id}` | `/use` raised it: handle the items you know, then `msix.resources.call("roleplay.core", "consume", character_id, item_id, 1)` |
+| Event `roleplay.jobs.duty {character_id, session, job, on_duty}` | Someone went on or off duty (radios, dispatch, uniforms) |
+| Event `roleplay.jobs.changed {character_id, job, grade}` | Hired, promoted or fired |
+| Export `roleplay.core.find_player(query)` | `{session, character_id, name}` by name or id |
+| Export `roleplay.core.money(character_id)` | `{cash, bank}` |
+| Export `roleplay.core.format_money(cents)` | `"$1,234.50"` |
+| Export `roleplay.jobs.job_of(character_id)` | `{job, label, grade, grade_name, boss, on_duty}` |
+| Export `roleplay.jobs.on_duty(job)` | Who is on duty for a job (`nil`: every job) |
+
+Declare the dependency (`[dependencies] "roleplay.core" = "^1.0"`) to call its exports. Each
+roleplay resource has a `test.lua` with examples of driving it in tests.

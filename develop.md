@@ -1,11 +1,21 @@
 # Develop a resource
 
-Start with a read-only Lua command. Declare the script, ID, version and required permissions in `resource.toml`, then grant them in the server's `gameplay.toml`. Keep permission checks on the server. Derive the acting player's identity from trusted session context rather than a browser-supplied character ID: for a player command the server inserts the caller's own session as the first argument.
+The [developer guides](developers/README.md) cover the whole loop: scaffold a resource, test it offline, run it with hot reload and share it. This page is the short version.
 
-The SDK's `api/gameplay.json` describes checked server methods and permissions. `api/events.json` lists session and gameplay event fields, and `api/ui.json` lists the methods and events available to in-game UI pages. For example, `msix.world.player_pose({session = session})` takes an admitted session and requires `world.read`. It returns a server pose or nil when the session has no active position. `msix.players.status({session = session})` returns the player's own reported ping and operator role and requires `sixm.players.status`. Decimal entity and generation IDs are opaque strings. The runtime binding on each client separately determines which entities can be displayed and controlled.
+```text
+sixm-server --new-resource acme.taxi --dir resources --ui    # scaffold, with a page
+sixm-server --test-resource resources/acme.taxi              # offline tests (test.lua)
+sixm-server --check-resources resources                      # manifests, dependencies, syntax, grants
+```
 
-A resource sends an event to one player's UI with `msix.ui.send({session = s, name = "online.<name>", data = {...}})`, which requires `sixm.ui.send`. Only names in the `online.` namespace are accepted, and the page must treat every field as untrusted text.
+Then, in the running server's console: `resource refresh`, `resource ensure acme.taxi` and `resource watch on`, which restarts a resource on every save. The tools are part of the server program in every 0.2.38 server package and need no game, account or database.
 
-A UI resource has an entry HTML page, a manifest and locally bundled assets. Use the host's bridge and explicitly request the permissions needed by each method or event. Keep credentials and privileged operations out of page scripts. Test standalone helpers without a live game, then verify the resource in a supported server and host combination. A successful server command alone does not prove the game applied it.
+Declare the scripts, ID, version, dependencies and required permissions in `resource.toml`, then grant them in the server's `gameplay.toml`. Keep permission checks on the server. Derive the acting player's identity from trusted session context rather than a page-supplied character ID: for a player command the server inserts the caller's own session as the first argument, and a page method reads its caller from `msix.ui.call()`.
 
-The [SixM resources](https://github.com/PlaySixM/resources) repository has working examples with offline tests: the lobby chat and player list, freeroam vehicles, personal freeroam actions and a respawn lifecycle.
+The [SDK](https://github.com/PlaySixM/sdk) describes the API. `api/gameplay.json` lists checked server methods and their permissions, `api/events.json` the session and gameplay events, and `api/ui.json` the methods and events available to in-game UI pages. `lua/sixm_test.lua` runs a resource's tests with a plain Lua 5.4 interpreter. The [Lua API reference](developers/api-reference.md) lists every `msix.*` function. Decimal entity and generation IDs are opaque strings. The runtime binding on each client separately determines which entities can be displayed and controlled.
+
+A resource talks to its own UI pages with methods (`msix.ui.register_method`) and events (`msix.ui.emit`): see [UI pages](developers/ui-pages.md). It can list its page folders under `[client] ui` so that the server sends them to players, verified by SHA-256 ([Send your pages to players](developers/client-content.md)); the in-game display of server-sent pages arrives in a later game client. Pages must treat every field as untrusted text and keep credentials and privileged operations out of page scripts. A successful server command alone does not prove the game applied it.
+
+A [server mode](developers/server-modes.md) (`mode = "roleplay"`) picks the resources, commands, interface and world of a whole server in one line.
+
+The [SixM resources](https://github.com/PlaySixM/resources) repository has working examples with tests: a courier job, a shop with a page, a checkpoint race, the roleplay base, the lobby chat and player list, freeroam vehicles, personal freeroam actions and a respawn lifecycle.
