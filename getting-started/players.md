@@ -18,8 +18,13 @@ the account site asks you to. Enter your password only on the official sign-in s
 
 ## 3. Prepare your game
 
-Under **Installations**, let the launcher find your game and its compatibility host, pick the save
-to start from, and prepare a separate Online profile. Your own saves stay untouched.
+First load free roam once in your compatibility host on its own and save. Under
+**Installations**, let the launcher find your game and the host, select the host's release ZIP,
+and choose **Prepare**. The launcher finds your save, copies it into a separate Online profile and
+leaves your own saves untouched. The first Prepare can take a few minutes.
+
+You don't need to forward a port or change your router to join a server. The launcher and the
+game client are Windows only; running them through Proton or Wine has not been tested.
 
 ## 4. Join a server
 
