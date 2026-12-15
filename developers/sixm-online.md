@@ -130,7 +130,7 @@ in game).
 ## Headings and angles
 
 Every heading in the Lua API, in these events and in configuration is in **degrees**, clockwise
-from +Y. In this GTA VI build the game's own natives (`SET_ENTITY_HEADING`, `GET_ENTITY_HEADING`,
+from +Y. In the current game build the game's own natives (`SET_ENTITY_HEADING`, `GET_ENTITY_HEADING`,
 `SET_CAM_PARAMS` rotation) work in **radians**; SixM's game module converts at the native call.
 Do not convert headings in Lua.
 
