@@ -12,3 +12,4 @@ out/
 *.dmp
 .DS_Store
 Thumbs.db
+.sdk/

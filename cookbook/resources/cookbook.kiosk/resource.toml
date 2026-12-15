@@ -1,0 +1,15 @@
+# resource.toml
+[resource]
+id = "cookbook.kiosk"
+version = "1.0.0"
+name = "Kiosk with a page (cookbook)"
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "gameplay.define", "shops.buy", "ui.methods", "ui.events"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.kiosk" = ["commands.register", "gameplay.define", "shops.buy", "ui.methods", "ui.events"]
+
+[client]
+ui = ["ui/kiosk"]   # the server sends the page to players (shown in game by a later client)

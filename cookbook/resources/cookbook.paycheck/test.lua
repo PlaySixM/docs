@@ -1,0 +1,56 @@
+-- Tests: sixm-server --test-resource cookbook/resources/cookbook.paycheck
+local function server(s)
+  local paid = {}
+  s:player({session = "s1", name = "Ada", character_id = "c1"})
+  s:stub("session.character", function(q)
+    if q.session == "s1" then return "c1" end
+    error("no-character: still choosing", 0)
+  end, "sessions.read")
+  s:stub("economy.grant", function(g) paid[#paid + 1] = g; return {transaction_id = "t" .. #paid, replayed = false} end, "economy.admin")
+  return paid
+end
+local MIN = 60 * 1000
+
+test("on duty pays every period, into the bank, with a new key each time", function(s)
+  local paid = server(s)
+  test.eq(s:command("duty", {"s1"}), "On duty. You are paid every 10 minutes.")
+  s:advance(9 * MIN)
+  test.eq(#paid, 0)
+  s:advance(1 * MIN)
+  test.eq(#paid, 1)
+  test.eq(paid[1].amount, 25000)
+  test.eq(paid[1].kind, "bank")
+  s:advance(10 * MIN)
+  test.eq(#paid, 2)
+  test.ok(paid[1].request_key ~= paid[2].request_key, "one key per paycheck")
+  test.eq(s:messages({kind = "notify", to = "s1"})[1].text, "Paycheck: $250.00")
+end)
+
+test("going off duty or leaving stops the pay", function(s)
+  local paid = server(s)
+  s:command("duty", {"s1"})
+  s:advance(10 * MIN)
+  test.eq(s:command("duty", {"s1"}), "Off duty after 1 paychecks.")
+  s:advance(30 * MIN)
+  test.eq(#paid, 1)
+  s:command("duty", {"s1"})
+  s:emit("session.character_deactivated", {session = "s1", character_id = "c1", reason = "disconnect"})
+  s:advance(30 * MIN)
+  test.eq(#paid, 1)
+end)
+
+test("no character, no shift", function(s)
+  server(s)
+  s:player({session = "s2", name = "Bo"})
+  test.eq(s:command("duty", {"s2"}), "Choose a character first.")
+end)
+
+test("a refused payment is logged and the shift goes on", function(s)
+  s:player({session = "s1", name = "Ada", character_id = "c1"})
+  s:stub("session.character", function() return "c1" end, "sessions.read")
+  s:stub("economy.grant", function() error("balance-limit: too rich", 0) end, "economy.admin")
+  s:command("duty", {"s1"})
+  s:advance(10 * MIN)
+  test.ok(s.logs[#s.logs].text:find("balance-limit", 1, true))
+  test.eq(s:command("duty", {"s1"}), "Off duty after 1 paychecks.")
+end)

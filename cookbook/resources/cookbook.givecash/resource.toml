@@ -1,0 +1,14 @@
+# resource.toml
+[resource]
+id = "cookbook.givecash"
+version = "1.0.0"
+name = "Staff cash grants (cookbook)"
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "sixm.players.status", "economy.admin", "store"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.givecash" = ["commands.register", "sixm.players.status", "economy.admin", "store"]
+#   [player_commands]
+#   allowed = [..., "givecash"]

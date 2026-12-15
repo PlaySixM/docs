@@ -1,0 +1,13 @@
+# resource.toml
+[resource]
+id = "cookbook.dispatch"
+version = "1.0.0"
+name = "Dispatch (cookbook)"
+scripts = ["main.lua"]
+permissions = ["commands.register", "sessions.read", "sixm.players.permissions", "players.notify"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.dispatch" = ["commands.register", "sessions.read", "sixm.players.permissions", "players.notify"]
+#   [player_commands]
+#   allowed = [..., "dispatch"]

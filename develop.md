@@ -1,6 +1,6 @@
 # Develop a resource
 
-The [developer guides](developers/README.md) cover the whole loop: scaffold a resource, test it offline, run it with hot reload and share it. This page is the short version.
+The [scripting manual](developers/README.md) covers the whole loop: scaffold a resource, test it offline, run it with hot reload and share it. The [scripting reference](reference/README.md) has every function and the [cookbook](cookbook/README.md) has tested recipes. This page is the short version.
 
 ```text
 sixm-server --new-resource acme.taxi --dir resources --ui    # scaffold, with a page

@@ -140,8 +140,7 @@ roles = true            # operators' role tag next to their name
 
 [client.keybinds]       # key names: F1-F12, A-Z, 0-9, TAB, CAPSLOCK ...
 menu = "F8"
-player_list = "Z"
-chat = "T"
+chat = "Y"
 push_to_talk = "N"
 
 [client.menu]           # the F8 menu's sections, in this order
@@ -162,7 +161,9 @@ and the F8 menu's vehicle actions answer "unsupported" when the mode runs no veh
 whatever the menu shows.
 
 **Status (0.2.38):** the server validates and sends `[client]`. The game applies each option once
-its HUD, menu and keybind code reads it; until then the options have no visible effect.
+its HUD, menu and keybind code reads it; until then the options have no visible effect. The game
+passes only a few keys to SixM: F2 to F12, Y and Page Up. Players choose chat and player-list keys
+in **F8 > Online > Controls** (Y and Page Up by default).
 
 ## Without a mode
 

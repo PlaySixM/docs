@@ -1,0 +1,8 @@
+{
+  "id": "kiosk",
+  "version": "1.0.0",
+  "title": "Kiosk",
+  "entry": "index.html",
+  "permissions": ["app.call:cookbook.kiosk.*", "app.events:cookbook.kiosk.*", "ui.focus"],
+  "sixm": { "kind": "panel", "width": 360, "height": 300, "hotkey": "F6" }
+}

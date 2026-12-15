@@ -9,6 +9,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      # The SDK: the scripting reference must match its catalogue, and the cookbook runs with its test kit.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: PlaySixM/sdk
+          path: .sdk
+          persist-credentials: false
+      - name: Lua 5.4
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
       - name: Test
+        env:
+          SIXM_SDK: .sdk
         run: |
-          node --test test/links.test.mjs
+          node --test test/*.test.mjs

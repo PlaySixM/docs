@@ -1,0 +1,13 @@
+# config.toml
+shop_id = "cookbook.kiosk"
+currency = "USD"
+
+[[items]]
+id = "water"
+label = "Bottle of water"
+price = 120         # cents
+
+[[items]]
+id = "sandwich"
+label = "Sandwich"
+price = 450

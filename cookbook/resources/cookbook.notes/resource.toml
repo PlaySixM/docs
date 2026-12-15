@@ -1,0 +1,13 @@
+# resource.toml
+[resource]
+id = "cookbook.notes"
+version = "1.0.0"
+name = "Notes per character (cookbook)"
+scripts = ["main.lua"]
+permissions = ["commands.register", "sessions.read", "store"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.notes" = ["commands.register", "sessions.read", "store"]
+#   [player_commands]
+#   allowed = [..., "note", "notes", "note-clear"]

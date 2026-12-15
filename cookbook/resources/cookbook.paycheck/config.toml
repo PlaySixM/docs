@@ -1,0 +1,4 @@
+# config.toml
+currency = "USD"
+salary = 25000      # cents per period: $250.00
+period_s = 600      # paid every 10 minutes on duty

@@ -1,25 +1,61 @@
-# SixM for developers
+# Scripting manual
 
 SixM servers run **resources**: folders of Lua scripts with a manifest, the way FiveM servers run
 resources. Server owners pick the resources they want and grant each one the permissions it may
 use. Script authors write resources, test them offline and share them. These pages describe
-SixM 0.2.38.
+SixM 0.2.38. New here? [Getting started for script developers](../getting-started/script-developers.md)
+is the short path.
 
-The [SixM SDK](https://github.com/PlaySixM/sdk) has the API catalogues, Lua editor annotations and the offline test kit
-(`lua/sixm_test.lua`). The [SixM resources](https://github.com/PlaySixM/resources) repository has every example on these pages,
-with tests.
+The [SixM SDK](https://github.com/PlaySixM/sdk) has the API catalogues, Lua editor annotations and
+the offline test kit (`lua/sixm_test.lua`). The [SixM resources](https://github.com/PlaySixM/resources)
+repository has the examples on these pages, with tests. Every function is in the
+[scripting reference](../reference/README.md).
+
+## First steps
 
 | Page | For |
 |---|---|
 | [Create your first resource](first-resource.md) | Scaffold, test, run and hot reload a resource in about ten minutes |
 | [Host your server](host-your-server.md) | A server to develop on: install, data folder, grants, console |
-| [Server modes](server-modes.md) | Freeroam, SixM Online, roleplay or your own kind of server, in one line; everything a mode decides |
-| [Roleplay](roleplay.md) | The roleplay base: characters, jobs and duty, money and `/pay`, `/me` `/do` `/ooc`, staff roles |
-| [Lua API reference](api-reference.md) | Every `msix.*` function, event, console command and the test harness |
+
+## Concepts
+
+| Page | For |
+|---|---|
+| [Resources and resource.toml](resources.md) | What a resource is, the manifest, configuration, files, logging and the sandbox |
+| [Events](events.md) | `msix.on` and `msix.emit`, the server's session and gameplay events |
+| [Exports](exports.md) | Functions other resources call, and dependencies |
+| [Commands and permissions](commands-and-permissions.md) | Console and player commands, resource grants, player roles |
+| [The store](store.md) | Data kept across restarts: keys, values, limits, atomic counters |
+| [Timers](timers.md) | Work later or on a schedule, instead of loops that wait |
+
+## Pages, modes and the roleplay base
+
+| Page | For |
+|---|---|
 | [UI pages that talk to your resource](ui-pages.md) | An HTML page that calls Lua methods and receives events |
 | [Send your pages to players](client-content.md) | `[client] ui`: the server sends your pages to everyone who joins, verified by hash |
+| [Server modes](server-modes.md) | Freeroam, SixM Online, roleplay or your own kind of server, in one line |
+| [Roleplay](roleplay.md) | The roleplay base: characters, jobs and duty, money and `/pay`, `/me` `/do` `/ooc`, staff roles |
+
+## Workflow
+
+| Page | For |
+|---|---|
+| [Testing with --test-resource](testing.md) | Offline tests against a fake server, in the server or in CI |
+| [Hot reload](hot-reload.md) | Save a file, the resource restarts |
 | [Package and share a resource](packaging.md) | Versions, dependencies, permissions and checks before you publish |
 | [Example resources](examples.md) | A courier job, a shop with a page and a checkpoint race, with tests |
+| [Performance and limits](performance.md) | Every budget a resource has, and what to avoid |
+| [Coming from FiveM](from-fivem.md) | FiveM concepts mapped to SixM, and porting tips |
+
+## Reference
+
+| Page | For |
+|---|---|
+| [Scripting reference](../reference/README.md) | One page per `msix.*` namespace: signatures, permissions, errors, an example |
+| [Lua API reference](api-reference.md) | The whole Lua API on one page, with the manifest, console commands and the test harness |
+| [Cookbook](../cookbook/README.md) | Short, tested recipes for common jobs |
 
 ## The developer loop
 
@@ -55,6 +91,8 @@ program, so every server package has them.
 | `ensure`, `restart`, `refresh` | `resource ensure`, `resource refresh`, `resource watch on` |
 | ACE permissions for resources | `permissions` in the manifest, granted by the owner in `gameplay.toml [grants]` |
 | `sv_gametype`, `[gamemode]` resources, `ensure` lines | `mode = "roleplay"` ([server modes](server-modes.md)): a mode starts its resources and sets the rest; `[resources] start` |
+
+The full mapping, with what is not there yet and porting tips, is in [Coming from FiveM](from-fivem.md).
 
 **Not yet:** client-side scripts, and showing server-sent pages in the game. The server side of
 [Send your pages to players](client-content.md) is in 0.2.38; the in-game display arrives in a later

@@ -1,0 +1,14 @@
+# resource.toml
+[resource]
+id = "cookbook.sprint"
+version = "1.0.0"
+name = "Sprint race (cookbook)"
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "sessions.read", "world.read", "store", "ui.events"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.sprint" = ["commands.register", "sessions.read", "world.read", "store", "ui.events"]
+#   [player_commands]
+#   allowed = [..., "sprint", "sprint-best"]

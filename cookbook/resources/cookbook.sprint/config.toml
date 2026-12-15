@@ -1,0 +1,9 @@
+# config.toml
+radius_m = 10           # how close to the finish counts as arrived
+time_limit_s = 300
+check_ms = 250          # how often positions are checked while someone races
+
+[finish]                # replace with a place on your map
+x = 120.0
+y = -340.0
+z = 12.0

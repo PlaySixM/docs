@@ -1,8 +1,16 @@
-# Community server hosting
+# Server manual
 
-SixM community servers run the same freeroam world as the official SixM Online server: the same
-resources, grants, vehicles, world and interface, as `realm = "community"` with their own database.
-These guides describe SixM 0.2.38.
+How to install, configure, run and update a SixM community server. Community servers run the same
+freeroam world as the official SixM Online server: the same resources, grants, vehicles, world and
+interface, as `realm = "community"` with their own database. These guides describe SixM 0.2.38.
+New here? [Getting started for server hosts](../getting-started/server-hosts.md) is the short path.
+
+| Install | Configure | Run |
+|---|---|---|
+| [Linux in one line](linux.md) | [Configuration reference](configuration.md): `server.toml`, `gameplay.toml`, start options, console commands | [Operators and roles](operators.md) |
+| [Windows](windows.md) | [Server modes](../developers/server-modes.md): freeroam, SixM Online, roleplay or your own | [In-game commands](ingame-commands.md) |
+| [Pterodactyl](pterodactyl.md) | [Roleplay base](../developers/roleplay.md) | [Updating and backups](updating.md) |
+| [Docker](docker.md) (not published yet) | [Adding resources](../developers/host-your-server.md#settings-for-resources-gameplaytoml) | [Troubleshooting](troubleshooting.md) |
 
 ## Quick start
 
@@ -34,7 +42,10 @@ sentence that says what to do:
 | [Configuration reference](configuration.md) | Every setting, start option, environment variable and console command |
 | [Operators](operators.md) | Make yourself the owner and add your team (console or website) |
 | [In-game commands](ingame-commands.md) | `/kick`, `/ban`, `/time` and the other commands operators type in the chat |
-| [Developers](../developers/README.md) | Server modes, your own resources, hot reload and the offline test tools |
+| [Updating and backups](updating.md) | Automatic updates on every platform, pinning a version, rolling back |
+| [Troubleshooting](troubleshooting.md) | Start failures, players who cannot join, resources that fail |
+| [Operator roles](../reference/operator-roles.md) | Each role's permissions and in-game commands, generated from the SDK |
+| [Scripting manual](../developers/README.md) | Server modes, your own resources, hot reload and the offline test tools |
 
 ## Server artifacts
 

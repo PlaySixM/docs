@@ -1,0 +1,4 @@
+# config.toml
+staff_roles = ["owner", "admin"]   # operator roles that may use /givecash
+currency = "USD"
+max_dollars = 1000                  # per grant

@@ -1,0 +1,15 @@
+# resource.toml
+[resource]
+id = "cookbook.paycheck"
+version = "1.0.0"
+name = "Paycheck (cookbook)"
+scripts = ["main.lua"]
+config = "config.toml"
+# economy.admin creates money: grant it only to resources you trust.
+permissions = ["commands.register", "sessions.read", "economy.admin", "players.notify"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.paycheck" = ["commands.register", "sessions.read", "economy.admin", "players.notify"]
+#   [player_commands]
+#   allowed = [..., "duty"]

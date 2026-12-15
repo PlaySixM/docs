@@ -1,0 +1,20 @@
+# The grants and player commands of every cookbook resource, in one gameplay.toml section.
+# Copy the lines of the recipes you use into your server's gameplay.toml.
+# sixm-server --check-resources cookbook/resources reads this file to check the grants.
+
+[grants]
+"cookbook.ads" = ["commands.register", "sessions.read", "players.notify", "store"]
+"cookbook.afk" = ["world.read", "players.notify"]
+"cookbook.dispatch" = ["commands.register", "sessions.read", "sixm.players.permissions", "players.notify"]
+"cookbook.givecash" = ["commands.register", "sixm.players.status", "economy.admin", "store"]
+"cookbook.hello" = ["commands.register", "ui.methods", "ui.events"]
+"cookbook.kiosk" = ["commands.register", "gameplay.define", "shops.buy", "ui.methods", "ui.events"]
+"cookbook.levels" = ["store"]
+"cookbook.levelup" = ["commands.register", "sessions.read", "store"]
+"cookbook.notes" = ["commands.register", "sessions.read", "store"]
+"cookbook.paycheck" = ["commands.register", "sessions.read", "economy.admin", "players.notify"]
+"cookbook.sprint" = ["commands.register", "sessions.read", "world.read", "store", "ui.events"]
+"cookbook.welcome" = ["players.notify", "store"]
+
+[player_commands]          # add these names to your server's allowed list
+allowed = ["ad", "dispatch", "givecash", "train", "note", "notes", "note-clear", "duty", "sprint", "sprint-best"]

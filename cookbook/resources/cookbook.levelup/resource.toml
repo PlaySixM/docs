@@ -1,0 +1,16 @@
+# resource.toml
+[resource]
+id = "cookbook.levelup"
+version = "1.0.0"
+name = "Training (cookbook)"
+scripts = ["main.lua"]
+permissions = ["commands.register", "sessions.read", "store"]
+
+[dependencies]                 # started first; the only resources whose exports this one may call
+"cookbook.levels" = "^1.0"
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.levelup" = ["commands.register", "sessions.read", "store"]
+#   [player_commands]
+#   allowed = [..., "train"]

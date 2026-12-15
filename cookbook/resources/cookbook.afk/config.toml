@@ -1,0 +1,3 @@
+# config.toml
+check_s = 15            # how often to look; long intervals are cheap
+warn_after_s = 600      # warn after 10 minutes without moving

@@ -2,7 +2,8 @@
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
 can reach is in the `msix` table. This page lists all of it for SixM 0.2.38. Functions marked
-**0.2.38** are new in that release.
+**0.2.38** are new in that release. The [scripting reference](../reference/README.md) has a page per
+namespace with every function's signature, permission and errors.
 
 - [Values](#values) · [The resource](#the-resource) · [Logging](#logging) · [Events](#events) ·
   [Timers](#timers) · [Commands](#commands) · [Exports](#exports) · [Files and modules](#files-and-modules)
@@ -232,8 +233,11 @@ Amounts are whole numbers in the currency's smallest unit (cents). Errors start 
 
 - An error in an event handler, timer, command or export is logged with the file, line and a stack
   trace, and counted. A resource with 20 errors in 10 seconds is stopped.
-- Each call has a budget of 5,000,000 Lua instructions and 100 ms; loading the scripts, 50,000,000
-  and 1 s. Exceeding it raises `instruction limit exceeded` or `time limit exceeded`.
+- Each call has a budget of 5,000,000 Lua instructions and 250 ms on a SixM server (the server
+  owner sets the time with `[gameplay] script_time_per_call_ms`, 50 to 1000; the time includes
+  database writes); loading the scripts, 50,000,000 instructions and 1 s. Exceeding it raises
+  `instruction limit exceeded` or `time limit exceeded`. Every other limit is in
+  [Performance and limits](performance.md).
 - Each resource has 16 MiB of memory.
 - Removed from the standard library: `io`, `debug`, `package`, `dofile`, `loadfile`, `string.dump`,
   most of `os` (kept: `time`, `clock`, `date`, `difftime`). `load` takes source text only.

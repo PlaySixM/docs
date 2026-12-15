@@ -1,0 +1,14 @@
+# resource.toml
+[resource]
+id = "cookbook.ads"
+version = "1.0.0"
+name = "Adverts with a limit (cookbook)"
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["commands.register", "sessions.read", "players.notify", "store"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.ads" = ["commands.register", "sessions.read", "players.notify", "store"]
+#   [player_commands]
+#   allowed = [..., "ad"]

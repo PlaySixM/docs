@@ -1,0 +1,14 @@
+# resource.toml
+[resource]
+id = "cookbook.hello"
+version = "1.0.0"
+name = "Hello page (cookbook)"
+scripts = ["main.lua"]
+permissions = ["commands.register", "ui.methods", "ui.events"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.hello" = ["commands.register", "ui.methods", "ui.events"]
+
+[client]
+ui = ["ui/hello"]

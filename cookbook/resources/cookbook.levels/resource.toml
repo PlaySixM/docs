@@ -1,0 +1,11 @@
+# resource.toml
+[resource]
+id = "cookbook.levels"
+version = "1.0.0"
+name = "Levels (cookbook)"
+scripts = ["main.lua"]
+permissions = ["store"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.levels" = ["store"]

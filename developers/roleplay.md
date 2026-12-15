@@ -31,7 +31,7 @@ until they are, the server reports them as `resource_failed` and runs the rest
 | `/hire <player> <job> [grade]`, `/promote <player> <grade>`, `/fire <player>` | For a job's bosses and server staff | `roleplay.jobs` |
 | `/buy`, `/inventory`, `/wear` | The general store and your items | `gameplay.shops` |
 | `/apartments`, `/apartment-buy`, ... | Properties | `gameplay.apartments` |
-| `/players`, the Z list | Who is on the server | `online.chat` |
+| `/players`, the Page Up list | Who is on the server | `online.chat` |
 
 New characters start with $500.00 cash and $2,500.00 in the bank, once. The HUD shows vitals,
 cash, bank and job, needs, voice and location; the bank, inventory and character pages are on.

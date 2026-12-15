@@ -1,0 +1,11 @@
+# resource.toml
+[resource]
+id = "cookbook.welcome"
+version = "1.0.0"
+name = "Welcome message (cookbook)"
+scripts = ["main.lua"]
+permissions = ["players.notify", "store"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.welcome" = ["players.notify", "store"]

@@ -1,0 +1,12 @@
+# resource.toml
+[resource]
+id = "cookbook.afk"
+version = "1.0.0"
+name = "Away warning (cookbook)"
+scripts = ["main.lua"]
+config = "config.toml"
+permissions = ["world.read", "players.notify"]
+
+# gameplay.toml:
+#   [grants]
+#   "cookbook.afk" = ["world.read", "players.notify"]
