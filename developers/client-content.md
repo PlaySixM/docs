@@ -72,8 +72,9 @@ document.getElementById('buy').addEventListener('click', async () => {
 });
 ```
 
-`sixm-server --new-resource <id> --ui` in 0.2.40 writes a page that calls one method, without an
-`api.json` and without a `[client] ui` line: add both to send it to players.
+`sixm-server --new-resource <id> --ui` writes a page that calls one method, with its `api.json` and
+the `[client] ui` line in `resource.toml` (0.2.41), so the server sends it to players as generated.
+The 0.2.40 generator wrote neither: add both to a page made with it.
 
 ## What happens when a player joins
 

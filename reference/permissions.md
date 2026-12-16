@@ -43,6 +43,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sixm.online.policy` | [`msix.online.resources`](msix.online.md#msixonlineresources) |
 | `sixm.online.spawn` | [`msix.online.set_spawn`](msix.online.md#msixonlineset_spawn), [`msix.online.clear_spawn`](msix.online.md#msixonlineclear_spawn) |
 | `sixm.players.permissions` | [`msix.players.allowed`](msix.players.md#msixplayersallowed) |
+| `sixm.players.spectate` | [`msix.players.spectate`](msix.players.md#msixplayersspectate) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |
 | `store` | [`msix.store.get`](msix.store.md#msixstoreget), [`msix.store.set`](msix.store.md#msixstoreset), [`msix.store.delete`](msix.store.md#msixstoredelete), [`msix.store.incr`](msix.store.md#msixstoreincr), [`msix.store.set_many`](msix.store.md#msixstoreset_many), [`msix.store.delete_many`](msix.store.md#msixstoredelete_many), [`msix.store.keys`](msix.store.md#msixstorekeys) |

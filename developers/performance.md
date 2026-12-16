@@ -3,7 +3,7 @@
 All resources share the server's main thread. To keep one resource from slowing down everyone,
 every resource has budgets: time and instructions per call, memory, and a share of each server
 update. A resource that goes over a budget gets an error in that call; the server keeps running.
-This page lists the limits and what to avoid. SixM 0.2.40.
+This page lists the limits and what to avoid. SixM 0.2.41.
 
 ## The limits
 

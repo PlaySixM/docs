@@ -23,10 +23,13 @@ resources/acme.taxi/
   main.lua          the server script
   test.lua          offline tests
   README.md
-  ui/taxi/          a page (only with --ui): manifest.json, index.html, app.js, style.css
+  ui/taxi/          a page (only with --ui): manifest.json, api.json, index.html, app.js, style.css
 ```
 
-Without `--ui` you get the same resource without the page.
+With `--ui` (0.2.41), `resource.toml` also lists the page under `[client] ui`, so the server sends it
+to every player who joins (F7 opens it), and `api.json` lists the method the page calls
+(`acme.taxi.hello`): a page can call only the methods listed there. Without `--ui` you get the same
+resource without the page.
 
 ## 2. Read the script
 

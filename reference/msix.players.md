@@ -2,7 +2,7 @@
 
 # msix.players: Players
 
-Check a player's permissions, read their reported ping and operator role, send them a line of text, and read or change their health.
+Check a player's permissions, read their reported ping and operator role, send them a line of text, read or change their health, and let one player spectate another.
 
 Guide: [Commands and permissions](../developers/commands-and-permissions.md) · [All namespaces](README.md) · [Permissions](permissions.md)
 
@@ -30,6 +30,7 @@ end
 | [`msix.players.kill`](#msixplayerskill) | `vitals.manage` |
 | [`msix.players.respawn`](#msixplayersrespawn) | `vitals.manage` |
 | [`msix.players.status`](#msixplayersstatus) | `sixm.players.status` |
+| [`msix.players.spectate`](#msixplayersspectate) | `sixm.players.spectate` |
 | [`msix.players.allowed`](#msixplayersallowed) | `sixm.players.permissions` |
 | [`msix.players.notify`](#msixplayersnotify) | `players.notify` |
 
@@ -151,6 +152,23 @@ Permission: `sixm.players.status`. Status: alpha server contract.
 | Field | Accepts |
 |---|---|
 | `session` | string |
+
+### msix.players.spectate
+
+```lua
+msix.players.spectate{session, target?}
+```
+
+Returns {entity}: the target's world entity as a decimal string ("0" when cleared), or false when either player is not in the world, the target is the player itself, or the two are in different instances. While it lasts, what the player's game streams (players, vehicles) is centred on the target at any distance; the player's own character stays in scope. Moving the camera is up to the game (online.chat's player actions send it the target's position).
+
+Permission: `sixm.players.spectate`. New in SixM 0.2.41. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string (the player who watches) |
+| `target` | string? (the session to follow; omit it to go back to the player's own surroundings) |
+
+Raises: players.spectate expects {session = string, target = string?}.
 
 ### msix.players.allowed
 

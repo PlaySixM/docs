@@ -3,7 +3,7 @@
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.40.
+needed. SixM 0.2.41.
 
 ```text
 sixm-server --test-resource resources/acme.taxi

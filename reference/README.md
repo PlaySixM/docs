@@ -22,7 +22,7 @@ How to read a signature:
 | [`msix.log`](msix.log.md) | Write to the server log, tagged with the resource id. print() is msix.log.info. | 4 |
 | [`msix.time`](msix.time.md) | A monotonic millisecond clock for durations. os.time() and os.date() give the wall clock. | 1 |
 | [`msix.session`](msix.session.md) | A session is a player's connection. It has at most one active character. Map a session to its character before you act for the player. | 8 |
-| [`msix.players`](msix.players.md) | Check a player's permissions, read their reported ping and operator role, send them a line of text, and read or change their health. | 10 |
+| [`msix.players`](msix.players.md) | Check a player's permissions, read their reported ping and operator role, send them a line of text, read or change their health, and let one player spectate another. | 11 |
 | [`msix.world`](msix.world.md) | Read players' authoritative positions and who can see whom, and read or set the time, weather and density every player receives. | 10 |
 | [`msix.vehicles`](msix.vehicles.md) | Server records of vehicles: owners, plates, keys and locks, condition, spawning and seats. What the game shows depends on the client runtime. | 33 |
 | [`msix.instances`](msix.instances.md) | Separate copies of the world (the routing-bucket idea): apartments, solo sessions, an interview room. Players in different instances do not see each other. | 7 |

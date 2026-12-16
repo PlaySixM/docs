@@ -60,8 +60,8 @@ attributes are blocked. Put the code in a `.js` file:
 ```
 
 `sixm-server --check-resources` warns about a page without `api.json` or with inline code.
-`sixm-server --new-resource <id> --ui` writes a page to start from; in 0.2.40 it has no `api.json`
-yet, so add one for the method it calls.
+`sixm-server --new-resource <id> --ui` writes a page to start from, with an `api.json` for the method
+it calls and a `[client] ui` line in `resource.toml` (0.2.41; the 0.2.40 generator wrote neither).
 
 ## 2. Calling the resource
 

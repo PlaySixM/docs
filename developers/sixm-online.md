@@ -2,9 +2,9 @@
 
 SixM Online is the `online` [server mode](server-modes.md): freeroam plus activities and on-foot
 trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a character creator,
-emotes and name tags, and rank and RP. It is made of ordinary Lua resources that ship with the
+emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP. It is made of ordinary Lua resources that ship with the
 server. Your resources can sit beside them, add activity types, and talk to the SixM Online
-interface. SixM 0.2.40.
+interface. SixM 0.2.41.
 
 ## The resources
 
@@ -12,18 +12,19 @@ interface. SixM 0.2.40.
 |---|---|---|
 | `online.progression` | Rank and RP per character (official realm only), the realm check | `online-profile` |
 | `online.activities` | Activity types and instances: lobby, countdown, results, rewards from a ledger | `activities`, `activity-join`, `activity-leave`, `activity-invite` |
-| `online.races` | Checkpoint races on foot (vehicle races are off until the game supports them) | `race` |
+| `online.races` | Checkpoint races on foot (vehicle races are off until the game supports them); a racer far off the route is warned and then leaves (0.2.41) | `race` |
 | `online.sessions` | Public, solo and invite-only sessions (instances) | `online-session`, `session-public`, `session-solo`, `session-invite-only`, `session-invite`, `session-accept` |
-| `online.homes` | An apartment per character and spawning at home | `home`, `home-move`, `home-spawn`, `home-route` |
+| `online.homes` | An apartment per character: you start, and come back after a death, at its door (0.2.41); the inside of measured apartments with guests and a doorbell (0.2.41) | `home`, `home-move`, `home-spawn`, `home-route`, and from 0.2.41 `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`, `home-kick`, `home-measure` |
 | `online.garage` | A personal vehicle: register the car you drive, delivery on join and on request | `pv`, `pv-register`, `pv-request`, `pv-release` |
 | `online.creator` | The character creator: one of the game's own people in one of their outfits, with body shape, body type, body parts and face shape, kept with the character | `creator`, `creator-set`, `creator-reset` |
 | `online.missions` | Co-op missions: a lobby with a ready step, player caps, objectives checked from the server's positions, capped rewards (0.2.40) | `mission` |
 | `online.minigolf` | Minigolf for 2-4 players: the server owns the turns, checks every shot and keeps the scorecard (0.2.40) | `minigolf` |
 | `online.pool` | 8-ball for two players at the game's pool tables: server-run turns and rules (0.2.40) | `pool` |
-| `online.social` | Name tags above other players and emotes everyone nearby sees (0.2.40) | `emote`, `emote-stop` |
+| `online.social` | Name tags above other players and emotes everyone nearby sees (0.2.40); the other players of your session on your map (0.2.41) | `emote`, `emote-stop` |
+| `online.chat` | Lobby chat (a joining player gets the last 20 lines, 0.2.41), the player list, and the player actions of F8 > Online > Players (0.2.41). It runs in the `freeroam` and `roleplay` modes too | `chat`, `players`, `player-list`, `voice-state` |
 
 They are in every server package under `presets/freeroam/resources/` and in `examples\` of the
-launcher's install folder. `online.missions` is also in the
+launcher's install folder. `online.chat` and `online.missions` are also in the
 [resources repository](https://github.com/PlaySixM/resources/tree/main/resources/online.missions) as
 a larger example of a type resource. Each one acts only for the caller: the server inserts the caller's own
 session as the first argument of a player command.
@@ -131,6 +132,13 @@ player's game. The game understands these:
 | `online.objective` | `{text, x?, y?, z?}` | The objective line, and a GPS route when a point is given. `text = ""` clears it |
 | `online.blips` | `{layer, blips = {{id, kind, x, y, z}, ...}}` | Map blips for one layer (up to 32 characters), replacing that layer. `kind`: `home`, `race`, `race_finish`, `player`, `objective`, `objective_minor`, `vehicle`, and from 0.2.40 `mission`, `golf`, `pool` |
 
+From 0.2.41 the pause map shows a name when the pointer is over a SixM blip. The name comes from the
+blip's `kind` and the game's own text (for example Apartment, Races, Work for `mission`, Pool, Mini
+Golf, Player, Personal Vehicle), not from your data: free text is never shown on the map. The
+map's legend has a Free Roam section that lists these kinds. `online.chat`'s player actions add
+three events of their own (`online.player.waypoint`, `online.player.teleport`,
+`online.player.spectate`): see [Player actions](#player-actions-onlinechat).
+
 Use a layer name of your own (`"acme.darts"`) so you never replace another resource's blips. Every
 other `online.*` name is ignored by the game. Treat this as presentation only: the server state is
 what counts, and the game may not show everything yet (blips and markers are still being checked
@@ -157,6 +165,7 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
 - **Lobby and ready.** `mission start <id>` opens a lobby or joins the open one; walking into a
   start area joins an open lobby. The mission starts when everyone is ready (`mission ready`) or
   when the lobby time runs out with at least `min_players` ready.
+- **Leaving the mission area** (0.2.41, `[abandon]`): see [Leaving the route](#leaving-the-route-abandon).
 - **Rewards** are paid only by `online.activities` (`finish` with each player's share). A player's
   share is the mission's reward times min(team, `full_team`) / `full_team`; nothing for a run that
   was too short or a player who took no part. Per account, kept in the store: a cooldown after a
@@ -174,6 +183,123 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
 Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store`, `sixm.ui.send`,
 `commands.register`, `timers`; `online.activities` lists it in `type_resources`.
 
+## Leaving the route (`[abandon]`)
+
+From 0.2.41 `online.races` and `online.missions` take a player out of a race or mission they have
+left behind. While it runs (never in the lobby or the countdown, never after a racer finished), a
+player farther than `foot_off_route_m` from the route (`vehicle_off_route_m` while in a vehicle) is
+off it. For a race the route is the line through the last checkpoint passed and every checkpoint
+still ahead; for a mission, the line from where the stage began through the targets still ahead.
+After `confirm_s` off the route the player gets one notice and a countdown from `grace_s` on the
+objective line; coming back cancels it at once, and the countdown pauses while the player gets
+`returning_m` closer every `returning_s`. At zero, or after `max_off_route_s` off the route in
+all, the player leaves as with Leave Race or Leave Mission: not finished, no reward. The other
+mission members carry on, even below `min_players`. Nothing counts while the player is dead, and
+for `respawn_ignore_s` after a respawn or a jump no vehicle could make (`teleport_m`).
+
+The section is in each resource's `config.toml`; change it per server in
+`[resource_config."online.races"]` or `[resource_config."online.missions"]`:
+
+| Key | `online.races` | `online.missions` | Meaning |
+|---|---|---|---|
+| `enabled` | `true` | `true` | `false`: never |
+| `foot_off_route_m` | 250 | 250 | Farther than this from the route is off it, on foot |
+| `vehicle_off_route_m` | 500 | 500 | The same in a vehicle |
+| `leg_factor` | 0.5 | 0.5 | A leg of L metres allows max(the distance above, L × `leg_factor`) |
+| `confirm_s` | 3 | 5 | Off the route this long before the warning |
+| `grace_s` | 30 | 30 | The warning's countdown |
+| `returning_m`, `returning_s` | 15, 5 | 15, 5 | The countdown pauses while the player gets this much closer in this time |
+| `max_off_route_s` | 180 | 180 | Off the route this long in all ends it even while heading back |
+| `respawn_ignore_s` | 10 | 10 | Nothing counts this long after a respawn or a jump |
+| `teleport_m` | 100 | 100 | A jump this far beyond what a vehicle covers is a respawn or a teleport |
+| `dead_max_s` | 120 | 120 | A death with no respawn event pauses the check at most this long |
+| `check_ms` | 500 | 500 | How often positions are checked |
+
+## Apartments (online.homes)
+
+Every character has an apartment, kept with the character (`characters.data` key `home`); the
+first login gets a starter apartment. F8 > Online > Apartments lists them and moves you.
+
+- **Where you start (0.2.41).** With `home_spawn_default = true` (its config, the default) a
+  character starts at its apartment's door unless its player chose otherwise: Start at Home on or
+  off (F8, `home-spawn on|off`) is the only thing that overrides it. `false` starts everyone at
+  the server spawn unless they turn Start at Home on.
+- **Back home after a death (0.2.41).** `gameplay.toml [combat] respawn_home_first = true` (set by
+  the `online` mode; `respawn_at_home` must stay on) brings a dead character back at its home's
+  door, whatever respawn point is nearer. Never in a race or mission: `online.homes` takes the home
+  spawn away while the character is in an activity and gives it back when it leaves, so the
+  activity's own respawn and the respawn points apply.
+- **Inside an apartment (0.2.41).** An apartment can have an inside (`[homes.interior]` in its
+  config) once someone stood on its `inside` point in game (`measured = true`). The server then
+  puts everyone in the apartment in the owner's own instance (`home:<character>`), so nobody
+  outside sees them. Guests come in by invitation or by ringing the doorbell. No apartment has a
+  measured inside yet, so `home-inside` and `home-invite` answer `unavailable: your apartment has no
+  inside yet` for now.
+- **Export** `home_of(character_id)`: `{id, name, x, y, z, heading, parking?, spawn, inside}`,
+  read-only. `spawn` is true only when the character really starts at home.
+
+| Player command | UI method (F8) | Does |
+|---|---|---|
+| `home` | `online.home.get` | Your home and every apartment |
+| `home-move <id>` | `online.home.move {home_id}` | Move to an apartment (not while you are inside one) |
+| `home-spawn on\|off` | `online.home.spawn {enabled}` | Start at home or at the server spawn |
+| `home-route` | `online.home.route` | GPS route to your door |
+| `home-inside on\|off` | `online.homes.inside {enabled}` | Start inside your apartment (only with an inside) |
+| `home-invite <player session>` | `online.homes.invite {player}` | Let a player into your apartment |
+| `home-knock` | `online.homes.knock` | Ring the doorbell of the apartment you stand at |
+| `home-letin <player session>` | `online.homes.letin {player}` | Let in a player who rang |
+| `home-leave` | `online.homes.leave` | Leave the apartment you are in |
+| `home-kick` | `online.homes.kick` | Ask your guests to leave |
+| `home-measure <id> entrance\|inside\|wardrobe\|parking` | | Surveyors only (`surveyors` in its config): prints a config line for where you stand |
+
+Config: `home_spawn_default`, `try_unmeasured_interiors` (a test server measuring an apartment),
+`invite_ttl_s` (300), `knock_ttl_s` (120), `knock_radius_m` (8), `max_invites` (16), `surveyors`,
+and per apartment `[homes.interior]` (`name`, `label`, `inside`, `wardrobe`, `measured`,
+`zone_radius_m`, `zone_below_m`, `zone_above_m`). Grants: `world.read`, `timers`, `sessions.read`,
+`characters.data`, `sixm.online.spawn`, `sixm.ui.send`, `commands.register`, and from 0.2.41
+`ui.methods`, `instances.read`, `instances.manage`.
+
+## Player actions (online.chat)
+
+From 0.2.41 F8 > Online > Players lists everyone on the server, with **Waypoint to Nearest
+Player** as the first row. Selecting a player opens their page: **Set Waypoint**, **Teleport to
+Player**, **Spectate** and **Block Teleports**. They use the server's own positions, so they work at
+any distance, and only with players of your own session (the same instance).
+
+| UI method | Player command | Does |
+|---|---|---|
+| `online.players.waypoint {player?}` | `player-waypoint` | Sends you `online.player.waypoint {x, y, z, name}` (the GPS waypoint). Without `player`: the nearest other player of your session |
+| `online.players.teleport {player}` | `player-teleport` | Sends you `online.player.teleport {x, y, z, heading, name}`; your game places you (and the car you drive) behind them once the ground has loaded. Ends spectating |
+| `online.players.spectate {player}` | `player-spectate` | Your replication follows them (`msix.players.spectate`) and `online.player.spectate {active, session, entity, name, x, y, z, heading}` arrives every 0.5 s. Not from a vehicle |
+| `online.players.spectate_stop` | `player-spectate-stop` | Stops spectating (`online.player.spectate {active = false, reason}`) |
+| `online.players.block {player, blocked}` | `player-block` | Block Teleports: while you block a player, the server refuses their teleports, spectating, waypoints and locates of you. Kept with your character (by their character id, across rejoins and restarts), at most 200 |
+| `online.players.locate {player?}` | `player-locate` | Positions only, no game effect: `{players = [{session, name, x, y, z, heading}]}` for one player or everyone else in your session. Works during an activity |
+
+`player` is a session from `online.players.list`, whose rows now carry `session` and `blocked`.
+Nobody can name themselves. Waypoints, teleports and spectating are refused while the caller is in
+a race, co-op mission, minigolf or pool game (`online.activities`' events), and a teleport also
+while the other player is in one. Spectating ends when they leave, go to another session, or
+either of you joins an activity. Each answer is `{text, ...}`, the sentence the menu shows.
+
+Settings, in `online.chat`'s `config.toml` (change them per server in
+`[resource_config."online.chat"]`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `lobby_chat` | `true` | `false`: another resource owns the chat line; the player list stays |
+| `locate_players` | `true` | Waypoints by the server and `online.players.locate` |
+| `teleport_to_players` | `true` | Teleport to Player |
+| `spectate_players` | `true` | Spectate |
+| `locate_interval_s` | `1` | One waypoint or locate a second per player |
+| `teleport_cooldown_s` | `20` | Between one player's teleports |
+
+The `freeroam` and `online` modes leave them on; the `roleplay` mode turns all three actions off.
+`online.chat` needs `world.read`, `instances.read`, `vehicles.read`, `sixm.players.spectate`,
+`timers` and `characters.data` besides `sessions.read`, `sixm.ui.send`, `sixm.players.status` and
+`commands.register`; without one of them the action that needs it answers that it cannot. The map's
+player blips come from `online.social`, not from these settings: a server that wants no positions
+shared at all also sets `player_blips = false` there.
+
 ## Minigolf, pool, emotes and name tags
 
 - **`online.minigolf`** (type `minigolf`): 2-4 players take turns on a course. The server owns the
@@ -188,7 +314,11 @@ Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store
 - **`online.social`**: name tags (`nametags` on or off and `nametag_distance` in its config; each
   player can hide them on their own game) and emotes (`emote <id>`, `emote-stop`) that everyone
   near the player sees. The server refuses an unknown emote, a moving player, a player in a vehicle
-  seat and requests over its rate limit.
+  seat and requests over its rate limit. From 0.2.41 every other player of your session is a blip on
+  your map, minimap and compass wherever they are (`online.blips` layer `players`, kind `player`;
+  never players of another session): `player_blips` (on), `player_blips_ms` (1000) and
+  `player_blip_step_m` (2) in its config. It needs `instances.read` granted; without it no player
+  blips are sent.
 
 These three ship with the server package only: their course, table and emote data come from the
 game itself.
@@ -199,7 +329,10 @@ game itself.
 `roleplay` modes: damage between players on, nobody invincible, the wanted level on, and 15 seconds
 of protection after a teleport, a respawn or a join. A player's game reports where its hits
 landed, never an amount; the server checks distance, facing, rate and protection, and applies the
-damage through the vitals service (armour first).
+damage through the vitals service (armour first). From 0.2.41 a hit is judged against the victim's
+recorded position within `rewind_ms` (500; 0 turns it off) that is closest to the attacker, since
+the attacker saw the victim a moment ago, and in the `online` mode a dead character comes back at
+its home's door (`respawn_home_first`, see [Apartments](#apartments-onlinehomes)).
 
 | Resource event | Fields |
 |---|---|

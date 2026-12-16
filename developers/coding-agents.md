@@ -2,7 +2,7 @@
 
 Claude Code, Cursor, GitHub Copilot and Codex write good SixM resources when they work from the
 real API and know the rules a SixM server enforces. This page sets that up and gives prompts that
-work. SixM 0.2.40.
+work. SixM 0.2.41.
 
 ## Set up a project
 

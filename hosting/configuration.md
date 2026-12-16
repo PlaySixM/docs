@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.40 server.
+listed keep their defaults. This page describes the SixM 0.2.41 server.
 
 ## The data directory
 
@@ -182,12 +182,13 @@ here. Grants are read at start. The freeroam preset grants:
 |---|---|
 | `gameplay.characters` | Login and the one-character flow |
 | `online.freeroam` | Personal actions: heal, repair, lock |
+| `online.chat` | Lobby chat, the player list, and from 0.2.41 the player actions (waypoint, teleport, spectate, Block Teleports) |
 | `vehicles.freeroam` | One personal vehicle each, from the full catalogue (F8 or `/spawncar`) |
 | `online.sessions` | Public, solo and invite-only sessions |
-| `online.homes` | Homes (choose an apartment) and the home spawn |
+| `online.homes` | Homes (choose an apartment), the home spawn, and from 0.2.41 the inside of measured apartments with guests |
 | `online.garage` | The personal vehicle: register, delivery on join and on request, blip, free replacement |
 | `online.creator` | The character creator: the look kept with each character |
-| `online.social` | Name tags above other players (on or off, reach) and emotes everyone nearby sees: dance, smoke, drink |
+| `online.social` | Name tags above other players (on or off, reach), the other players of your session on the map (0.2.41), and emotes everyone nearby sees: dance, smoke, drink |
 | `online.activities`, `online.races` | On-foot activities and trials |
 | `online.missions` | Co-op missions: lobby with a ready step, per-mission player caps, rewards with per-account cooldowns and daily caps (`store`) |
 | `online.minigolf`, `online.pool` | Minigolf and 8-ball pool as activities, with small rewards and daily caps |
@@ -234,7 +235,9 @@ whose files change is restarted. For development servers; an official realm refu
 
 `catalogue_file` (`vehicle-catalogue.json`, real game models only), `max_per_owner`,
 `max_spawned` (256), `stream_radius_m` (400), `air_stream_radius_m` (3000), `stream_hz` (4),
-`track_driver_pose` and `driver_wrecks`.
+`track_driver_pose` and `driver_wrecks`. Each catalogue model's `seats` (1 to 16, the driver
+included) is how many players can sit in it: set it to the game model's real seat count. Too many,
+and a player the server seats cannot be shown in the car; too few, and the other seats stay empty.
 
 ### `[combat]`
 
@@ -245,6 +248,12 @@ After every teleport (the join, a respawn, a home door) a player has full health
 damage for `teleport_protection_s` (15 s); the protection ends when they hit someone. Other keys
 set damage, ranges, regeneration (`regen`, up to `regen_cap_percent`), `[combat.wanted]` and
 `[[combat.respawn_points]]`; the preset's `gameplay.toml` has a comment on each.
+
+0.2.41 adds two keys. `rewind_ms` (500, 0 to 1000): a hit is judged against the victim's position
+within this long that is closest to the attacker, since the attacker saw the victim a moment ago
+(0: the current position only). `respawn_home_first` (`false`; `true` in the `online` mode and
+preset): with `respawn_at_home` on, a dead character comes back at its home's door whatever respawn
+point is nearer, except in a race or mission.
 
 ### `[http]`: letting resources call external services
 

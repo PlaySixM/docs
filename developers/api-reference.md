@@ -1,8 +1,8 @@
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.40. Functions marked
-**0.2.38** or **0.2.40** are new in that release. The [scripting reference](../reference/README.md) has a page per
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.41. Functions marked
+**0.2.38**, **0.2.40** or **0.2.41** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
 - [Values](#values) · [The resource](#the-resource) · [Logging](#logging) · [Events](#events) ·
@@ -145,6 +145,7 @@ if msix.has_permission("store") then ... end
 | `players.notify` | `msix.players.notify` |
 | `http.request` | `msix.http.*`, to the URLs the owner allows in `[http]` (**0.2.40**) |
 | `sixm.players.status` | `msix.players.status` |
+| `sixm.players.spectate` | `msix.players.spectate` (**0.2.41**) |
 | `sixm.players.permissions` | `msix.players.allowed` (**0.2.38**) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
@@ -166,6 +167,7 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.players.status{session}` | `sixm.players.status` | `{ping_ms?, role?, voice?}`: the player's reported ping, operator role and proximity voice (`on`, `off`, `talking`; absent without voice chat; `voice` **0.2.40**) |
 | `msix.players.allowed{session, permission}` **0.2.38** | `sixm.players.permissions` | `true` when the player's server roles hold the permission (operators included, custom roles from `server.toml [[roles]]`). `false` for an unknown session |
 | `msix.players.notify{session, text}` | `players.notify` | Sends a line of text (1-1000 bytes) to the player |
+| `msix.players.spectate{session, target?}` **0.2.41** | `sixm.players.spectate` | What the player's game streams follows `target`, another player of the same instance, at any distance; the player's own character stays in scope. Without `target`: back to its own surroundings. `{entity}` (the target's entity, `"0"` when cleared) or `false` (not in the world, itself, another instance). The camera is up to the game: `online.chat` sends it the target's position |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
 
@@ -275,6 +277,19 @@ may act: map the caller's session to its character with `msix.session.character`
 Every function takes one table of named fields: `msix.economy.balance{character_id = id, currency = "USD"}`.
 Amounts are whole numbers in the currency's smallest unit (cents). Errors start with a code:
 `insufficient-funds: ...`, `out-of-stock: ...`. The SDK's `api/gameplay.json` describes each one.
+
+### Vehicle seats
+
+A catalogue model's `seats` is its capacity, the driver's seat included: 4 means seat 0 (the
+driver) and passenger seats 1 to 3. It must be an integer from 1 to 16; a model without it stops
+the server at start. The vehicle service enforces it below every script:
+`msix.vehicles.enter{vehicle_id, generation, character_id, seat}` refuses a seat beyond the model
+(`invalid: seat must be 0-<seats-1> for this model`) and a taken seat (`occupied: the seat is
+taken`); of two players asking for the same free seat at once, one gets it. A seat is freed when
+its player gets out, disconnects, changes instance or dies. Every player in range gets
+`vehicle.state` with `seats` (sessions) and `seat_entities`, one entry per seat, `false` when free.
+`vehicles.freeroam`'s `getin` picks only free seats that exist. From 0.2.41 passengers ride along in
+every game that shows the car.
 
 ## Errors and limits
 

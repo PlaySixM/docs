@@ -2,7 +2,7 @@
 
 The store keeps a resource's data across restarts: a key-value store per resource in the server's
 own database (`state/gameplay.db`). It is the SixM counterpart of FiveM's KVP, with tables as
-values, expiry and atomic counters. Permission `store`. SixM 0.2.40.
+values, expiry and atomic counters. Permission `store`. SixM 0.2.41.
 
 - **Per resource.** No resource can read another's keys, even with the same names.
 - **Per server.** Each server has its own data. Values are server-wide, not per player: put the

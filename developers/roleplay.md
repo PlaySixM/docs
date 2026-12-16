@@ -3,12 +3,12 @@
 `mode = "roleplay"` makes a roleplay server from the gameplay services (characters, money,
 inventory, shops, properties) and three small resources you can read, change or replace:
 `roleplay.core`, `roleplay.chat` and `roleplay.jobs` (in the [resources](https://github.com/PlaySixM/resources) repository). Races, activities and
-car spawning are not part of it. SixM 0.2.40.
+car spawning are not part of it. SixM 0.2.41.
 
 The server package installs the freeroam preset's resources only. Copy
 `gameplay.lifecycle`, `roleplay.core`, `roleplay.chat` and `roleplay.jobs` from the
 [resources](https://github.com/PlaySixM/resources) repository into `resources/` first. The mode also starts `gameplay.shops` and
-`gameplay.apartments`, which are not in the 0.2.40 server package or the resources repository yet:
+`gameplay.apartments`, which are not in the 0.2.41 server package or the resources repository yet:
 until they are, the server reports them as `resource_failed` and runs the rest
 ([Resources a mode needs](server-modes.md#resources-a-mode-needs)).
 

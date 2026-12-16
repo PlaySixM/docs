@@ -19,8 +19,8 @@ the account site asks you to. Enter your password only on the official sign-in s
 ## 3. Prepare your game
 
 First load free roam once in your compatibility host on its own and save. Under
-**Installations**, let the launcher find your game and the host, select the host's release ZIP,
-and choose **Prepare**. The launcher finds your save, copies it into a separate Online profile and
+**Installations**, let the launcher find your game and the host, and choose **Prepare** (from
+v0.2.41 the launcher asks for the host's release ZIP only when it cannot check a file without it). The launcher finds your save, copies it into a separate Online profile and
 leaves your own saves untouched. The first Prepare can take a few minutes.
 
 You don't need to forward a port or change your router to join a server. The launcher and the

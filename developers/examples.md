@@ -13,10 +13,11 @@ repository. Run the tests with `sixm-server --test-resource resources/<id>`. To 
 | [roleplay.core](https://github.com/PlaySixM/resources/tree/main/resources/roleplay.core), [roleplay.chat](https://github.com/PlaySixM/resources/tree/main/resources/roleplay.chat), [roleplay.jobs](https://github.com/PlaySixM/resources/tree/main/resources/roleplay.jobs) | The roleplay mode's base: money and `/pay`, configurable chat channels with ranges, jobs with grades and duty ([Roleplay](roleplay.md)) | 7, 8, 6 |
 | [example.board](https://github.com/PlaySixM/resources/tree/main/resources/example.board) | A message board pages use: methods, events to everyone, paging through the store | none offline |
 | [example.backend](https://github.com/PlaySixM/resources/tree/main/resources/example.backend) | Calling your own backend over HTTPS with `msix.http` (0.2.40): a health check and an account link with a callback per request, the owner's allow list and a secret header the script never sees ([Outbound HTTP](http.md)) | 6 |
-| [online.missions](https://github.com/PlaySixM/resources/tree/main/resources/online.missions) | Co-op missions as an `online.activities` type (0.2.40): a lobby with a ready step, stages checked from the server's positions, each player's share paid through `finish`, cooldowns and daily caps in the store ([SixM Online](sixm-online.md#co-op-missions-onlinemissions)) | 34 |
+| [online.missions](https://github.com/PlaySixM/resources/tree/main/resources/online.missions) | Co-op missions as an `online.activities` type (0.2.40): a lobby with a ready step, stages checked from the server's positions, each player's share paid through `finish`, cooldowns and daily caps in the store, a member far off the route leaving after a warning (0.2.41) ([SixM Online](sixm-online.md#co-op-missions-onlinemissions)) | 39 |
+| [online.chat](https://github.com/PlaySixM/resources/tree/main/resources/online.chat) | Lobby chat, the player list and the player actions (0.2.41): waypoints and teleports from the server's positions, spectate with `msix.players.spectate`, a block list kept with the character, settings that turn each off ([Player actions](sixm-online.md#player-actions-onlinechat)) | 21 |
 
-The resources the SixM Online server runs are larger examples: `online.chat` (lobby chat and player
-list), `vehicles.freeroam` and `online.freeroam` are in the resources repository. `online.races`,
+The resources the SixM Online server runs are larger examples: `online.chat` (lobby chat, player
+list and player actions), `vehicles.freeroam` and `online.freeroam` are in the resources repository. `online.races`,
 `online.activities`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`,
 `online.social`, `online.minigolf`, `online.pool` and `online.progression` are in every server package under `presets/freeroam/resources/` (and in
 `examples\` of the launcher's install folder); [SixM Online](sixm-online.md) describes them.

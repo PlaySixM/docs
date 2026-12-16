@@ -3,8 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.40**, the published release (launcher and server downloads); pages say where an older
-server differs.
+**SixM 0.2.41**; pages say where an older server differs, and
+[Upgrading to 0.2.41](developers/upgrading.md) lists what changed since 0.2.40.
 
 ## Getting started
 
@@ -77,6 +77,30 @@ See the [cookbook index](cookbook/README.md).
 | [A hot-reload workflow](cookbook/hot-reload.md) | Edit, save, see the result |
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
+
+## New in 0.2.41
+
+- **Player actions:** F8 > Online > Players > a player: Set Waypoint and Waypoint to Nearest Player
+  at any distance, Teleport to Player, Spectate and Block Teleports (`online.chat`, on in the
+  freeroam and online modes, off in roleplay). New Lua function `msix.players.spectate`
+  (permission `sixm.players.spectate`). See [Player actions](developers/sixm-online.md#player-actions-onlinechat).
+- **Grants:** `online.chat`, `online.social` (`instances.read`: the other players of your session on
+  the map) and `online.homes` need more permissions. A `gameplay.toml` with its own `[grants]` must
+  add them: [Upgrading to 0.2.41](developers/upgrading.md).
+- **Apartments:** a character starts at its apartment's door and comes back there after a death
+  (`[combat] respawn_home_first`, not in races or missions); the inside of measured apartments with
+  guests and a doorbell, and the player commands `home-inside`, `home-invite`, `home-knock`,
+  `home-letin`, `home-leave`, `home-kick` and `home-measure`.
+- **Races and missions:** `[abandon]` takes a player who stays far from the route out of the race or
+  mission after a warning ([Leaving the route](developers/sixm-online.md#leaving-the-route-abandon)).
+- **Chat and map:** chat history and scrolling, a chat log on the player's PC, wrapped notices; a
+  name on hover for every SixM map blip and a Free Roam section in the map legend.
+- **Vehicles:** passengers, [seat rules](developers/api-reference.md#vehicle-seats) and the car
+  resyncing after refused samples. **Combat:** hits are lag compensated (`[combat] rewind_ms`).
+- **Resources:** `sixm-server --new-resource <id> --ui` writes the page's `api.json` and the
+  `[client] ui` line.
+- **Compatibility hosts:** an untested build of a supported host is allowed with a warning, and
+  Prepare no longer needs the release ZIP ([troubleshooting](troubleshooting.md)).
 
 ## New in 0.2.40
 

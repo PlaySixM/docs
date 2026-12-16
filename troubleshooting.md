@@ -9,10 +9,10 @@
 **Prepare stops at "Isolated SixM profile".** The first Prepare copies your setup and can take a few minutes. If it fails, the launcher shows the reason (from v0.2.40; older launchers show only "Host setup did not finish"). The usual causes:
 
 - No save yet. Load free roam once in the host on its own, save, close it, then Prepare again. A save copied by hand belongs in `data\7952987A` inside the host's folder, with `saves` and `storage` in it.
-- The release ZIP is from another release than your host folder. Select the ZIP of the same release; the launcher names the release it needs.
+- The release ZIP is from another release than your host folder. Select the ZIP of the same release; the launcher names the release it needs. From v0.2.41 Prepare works from the host's installed folder and asks for the ZIP only when a file cannot be found or checked; the message names that file.
 - On launchers before v0.2.40, Windows PowerShell's execution policy can block the setup script. Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` in PowerShell once, then Prepare again.
 
-**The launcher says my host version is not supported.** Every release of a compatibility host changes files SixM works with, so SixM checks each release before the launcher accepts it. Keep or install a supported release until a launcher update adds the new one. The [player guide on sixm.win](https://sixm.win/docs/player-alpha/) lists the supported releases.
+**The launcher says my host version is not supported.** Every release of a compatibility host changes files SixM works with, so SixM checks each release before the launcher accepts it. From v0.2.41 a newer build of a supported host that SixM has not tested yet is allowed with a warning ("SixM hasn't tested ... yet: it should work; tell us if something breaks"); a release SixM marks unsupported is still refused. Keep or install a supported release until a launcher update adds the new one. The [player guide on sixm.win](https://sixm.win/docs/player-alpha/) lists the supported releases.
 
 **Do I need to forward a port?** Not to play. Joining a server needs no router changes; only a server's host opens a port.
 

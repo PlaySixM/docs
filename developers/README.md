@@ -3,8 +3,8 @@
 SixM servers run **resources**: folders of Lua scripts with a manifest, the way FiveM servers run
 resources. Server owners pick the resources they want and grant each one the permissions it may
 use. Script authors write resources, test them offline and share them. These pages describe
-SixM 0.2.40. New here? The [quickstart](quickstart.md) runs a resource on a local server in about
-five minutes; [Getting started for script developers](../getting-started/script-developers.md) is the
+SixM 0.2.41 ([what changed since 0.2.40](upgrading.md)). New here? The [quickstart](quickstart.md) runs a
+resource on a local server in about five minutes; [Getting started for script developers](../getting-started/script-developers.md) is the
 short tour.
 
 The [SixM SDK](https://github.com/PlaySixM/sdk) has the API catalogues, Lua editor annotations and
@@ -39,7 +39,7 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Send your pages to players](client-content.md) | `[client] ui`: the server sends your pages to everyone who joins, verified by hash |
 | [Server modes](server-modes.md) | Freeroam, SixM Online, roleplay or your own kind of server, in one line |
 | [Roleplay](roleplay.md) | The roleplay base: characters, jobs and duty, money and `/pay`, `/me` `/do` `/ooc`, staff roles |
-| [SixM Online](sixm-online.md) | Realms, `msix.online`, paying rewards through `online.activities`, the SixM Online interface |
+| [SixM Online](sixm-online.md) | Realms, `msix.online`, paying rewards through `online.activities`, the SixM Online interface, apartments, player actions |
 
 ## Workflow
 
@@ -51,6 +51,7 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Example resources](examples.md) | A courier job, a shop with a page and a checkpoint race, with tests |
 | [Performance and limits](performance.md) | Every budget a resource has, and what to avoid |
 | [Coming from FiveM](from-fivem.md) | FiveM concepts mapped to SixM, and porting tips |
+| [Upgrading to 0.2.41](upgrading.md) | New grants, player commands and settings since 0.2.40 |
 | [Using a coding agent](coding-agents.md) | Claude Code, Cursor, Copilot and Codex: project files, the rules, ready prompts |
 
 ## Reference

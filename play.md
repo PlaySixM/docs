@@ -22,6 +22,8 @@ Arrow keys and Enter move through the menu, Backspace goes back and F8 closes it
 - **Vehicles.** Spawner > Vehicle Spawner lists the server's vehicles. The server spawns the vehicle, so every player sees it. You have one vehicle at a time: a new one replaces the last. Vehicle > Instant Repair, Lock, Unlock and Delete act on your own vehicle through the server. Repair has a short cooldown.
 - **Server-owned rows.** World > Time & Weather, the population rows, and Player > Wardrobe, Model Changer and Swap Character show N/A. The server owns these, and the row says why when you select it.
 - **Local options.** Everything else acts on your own game only, for example god mode, wanted level, weapons, teleports and visuals. Other players don't see it.
+- **Online > Players** (from v0.2.41). Everyone on the server with their voice and ping. **Waypoint to Nearest Player** is the first row. Select a player for **Set Waypoint** (any distance), **Teleport to Player**, **Spectate** (Backspace stops) and **Block Teleports** (they can no longer teleport to you or spectate you). These work only with players in your own session, not during a race, mission, minigolf or pool game, and a server can turn them off.
+- **Online > Apartments** (SixM Online). Choose your apartment. You join at its door and come back there after a death (not in a race or mission). Start at Home off starts you at the server's spawn instead.
 - **Settings > Voice.** Voice mode, the push-to-talk key or controller buttons, microphone, speakers, both volumes and the open-microphone threshold. Join a server first: before that the page only says to join.
 
 If F8 also triggers another mod's key on your setup, choose another key in **Settings > Hotkeys**.
@@ -30,9 +32,15 @@ If F8 also triggers another mod's key on your setup, choose another key in **Set
 
 Press **Y**, type a message and press **Enter**. Everyone on the server sees it. Messages are up to 120 characters, one a second. A line that starts with `/` is a command: the server answers only you. `/help` lists the commands you may use. Server staff have a tag next to their name: `HOST`, `ADMIN`, `DEV`, `MOD` or `STAFF`.
 
+From v0.2.41 the chat keeps its history: Y shows the last 100 lines, **Page Up** and **Page Down** scroll while it is open, and **Up** recalls your last messages. When you join, you see the last lobby messages sent before you came. Long lines wrap. The chat is also saved on your PC, one file a day, in `%LOCALAPPDATA%\SixM\logs` (`chat-YYYY-MM-DD.log`, the newest 14 days).
+
 ## Player list
 
 Press **Page Up** to see everyone on the server, with their ping, their voice state (talking, on, off or no voice chat) and staff tags.
+
+## Map
+
+From v0.2.41, on SixM Online, the other players of your session are on your map, minimap and compass, wherever they are, and every SixM blip shows its name when you point at it on the pause map, and the map's legend has a Free Roam section.
 
 ## Proximity voice
 
