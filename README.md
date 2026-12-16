@@ -3,8 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.41**; pages say where an older server differs, and
-[Upgrading to 0.2.41](developers/upgrading.md) lists what changed since 0.2.40.
+**SixM 0.2.42**; pages say where an older server differs, and
+[Upgrading to 0.2.42](developers/upgrading.md) lists what changed since 0.2.41 and 0.2.40.
 
 ## Getting started
 
@@ -78,6 +78,40 @@ See the [cookbook index](cookbook/README.md).
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
 
+## New in 0.2.42
+
+A 0.2.41 server updates to 0.2.42 by itself; copy the new SixM Online resources into its data folder
+to get their new features ([Upgrading to 0.2.42](developers/upgrading.md#from-0241-to-0242)).
+
+- **NPC loot:** cash a player picks up from an NPC they killed becomes SixM cash, within limits per
+  pickup, hour and day (`[combat.loot]`); the HUD shows the server's cash.
+- **Pool:** a prompt at every known table, auto-start when two free players stand at one table
+  (`/pool no` to decline), and doors into pool halls players could not walk into (`/pool survey`).
+- **Apartments:** the insides are the game's own safehouses. The Y Hotel suite is measured, so Rico
+  Huxley and Banner can be entered; the other insides wait for `/home survey` (kept in the store:
+  `online.homes` needs the `store` grant).
+- **Races:** six routes run with the flow of traffic, a start gate and a starting grid
+  (`start_grid`), and vehicle races on in the `online` mode and the preset.
+- **Players at speed:** `--fast-motion-mps` (default 60): a player the game moves fast is followed
+  smoothly instead of jumping every 3 s. The player count includes players who are respawning.
+- **Slow game starts:** `--join-wait-ms` (default 2 minutes): a joined player whose game is still
+  loading is no longer dropped after 5 s of silence.
+- **Developers:** `online.activities` export `activity_of`, events `online.pool.near` and
+  `online.race.grid`, SDK annotations for the SixM Online exports (`lua/sixm_online.lua`).
+
+It also contains the 0.2.41 hotfixes (0.2.41.1 to 0.2.41.7):
+
+- **Vehicles:** no speed refusals (jets and boosted cars sync at any speed); a jump is a relocation,
+  in races and missions too; a spawned car stays when its spawner leaves and becomes the car of
+  whoever drives it off; `metadata.air` in the vehicle catalogue; `msix.vehicles.spawn_driven{bound = false}`.
+- **Players:** the server moves a player where their game put them after a teleport (0.2.41.4 clients
+  and newer), so nobody stays behind on other screens.
+- **Operators:** `restart notice` and `restart reason`, `[gameplay] min_client_version`,
+  `--snapshot-hz` (nearby players and cars at 20 Hz), new log lines (`player_relocated`,
+  `vehicle_relocated`, `vehicle_spawned`, `net_stats`).
+- **Apartments:** an interior catalogue (`[[interiors]]`) and the surveyor commands `home-try` and
+  `home-check`.
+
 ## New in 0.2.41
 
 - **Player actions:** F8 > Online > Players > a player: Set Waypoint and Waypoint to Nearest Player
@@ -86,7 +120,7 @@ See the [cookbook index](cookbook/README.md).
   (permission `sixm.players.spectate`). See [Player actions](developers/sixm-online.md#player-actions-onlinechat).
 - **Grants:** `online.chat`, `online.social` (`instances.read`: the other players of your session on
   the map) and `online.homes` need more permissions. A `gameplay.toml` with its own `[grants]` must
-  add them: [Upgrading to 0.2.41](developers/upgrading.md).
+  add them: [Upgrading](developers/upgrading.md#from-0240-to-0241).
 - **Apartments:** a character starts at its apartment's door and comes back there after a death
   (`[combat] respawn_home_first`, not in races or missions); the inside of measured apartments with
   guests and a doorbell, and the player commands `home-inside`, `home-invite`, `home-knock`,

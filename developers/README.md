@@ -3,7 +3,7 @@
 SixM servers run **resources**: folders of Lua scripts with a manifest, the way FiveM servers run
 resources. Server owners pick the resources they want and grant each one the permissions it may
 use. Script authors write resources, test them offline and share them. These pages describe
-SixM 0.2.41 ([what changed since 0.2.40](upgrading.md)). New here? The [quickstart](quickstart.md) runs a
+SixM 0.2.42 ([what changed since 0.2.41 and 0.2.40](upgrading.md)). New here? The [quickstart](quickstart.md) runs a
 resource on a local server in about five minutes; [Getting started for script developers](../getting-started/script-developers.md) is the
 short tour.
 
@@ -51,7 +51,7 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Example resources](examples.md) | A courier job, a shop with a page and a checkpoint race, with tests |
 | [Performance and limits](performance.md) | Every budget a resource has, and what to avoid |
 | [Coming from FiveM](from-fivem.md) | FiveM concepts mapped to SixM, and porting tips |
-| [Upgrading to 0.2.41](upgrading.md) | New grants, player commands and settings since 0.2.40 |
+| [Upgrading to 0.2.42](upgrading.md) | Updating a 0.2.41 server, and the new grants, player commands and settings since 0.2.40 |
 | [Using a coding agent](coding-agents.md) | Claude Code, Cursor, Copilot and Codex: project files, the rules, ready prompts |
 
 ## Reference

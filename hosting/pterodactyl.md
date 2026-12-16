@@ -58,6 +58,13 @@ starts it. A **Restart** is an update. With Auto Update off, **Reinstall** updat
 A server installed before auto-update existed (SixM 0.2.37 and older) needs one **Reinstall** to
 get a server that updates itself.
 
+A 0.2.41 server updates to 0.2.42 at its next **Restart** with Auto Update on, with the egg you
+already have. Import the new [egg-sixm.json](egg-sixm.json) over the old egg anyway (Nests > Import
+Egg, or update the existing egg): hotfix versions after 0.2.42 may carry a fourth number
+(`0.2.42.1`), and an older egg's installer stops on them with `SIXM_VERSION must be latest or look
+like 0.2.37` on an install or **Reinstall**. Servers need no reinstall for it; the world and its pin
+stay.
+
 ## Editing the world
 
 File manager, `sixm-data/`:

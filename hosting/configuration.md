@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.41 server.
+listed keep their defaults. This page describes the SixM 0.2.42 server.
 
 ## The data directory
 
@@ -40,7 +40,11 @@ Other useful flags (pass them after `--` to `start.sh`, or with `-ExtraArgs` on 
 | Flag | Meaning |
 |---|---|
 | `--hz <10-120>` | Simulation rate, default 20 |
-| `--diagnostics-ms <ms>` | Interval of `server_stats` lines, 0 to turn them off |
+| `--snapshot-hz <10-120>` | How often the 16 nearest players and the vehicles within 150 m of each player are sent, default the simulation rate. Everything else in view is sent at 10 Hz. `10` sends everything at 10 Hz, as before 0.2.41.7 |
+| `--diagnostics-ms <ms>` | Interval of `server_stats` lines, 0 to turn them off. From 0.2.41.7 each is followed by a `net_stats` line: snapshot rate, messages, bytes and socket writes per second, status queries per second, the latest tick start (`tick_late_max_ms`) and the longest loop pass (`loop_max_ms`) in the interval |
+| `--min-client-version <release>` | Refuse clients older than this SixM release with "Update required" (0.2.41.7; wins over `min_client_version` in gameplay.toml) |
+| `--join-wait-ms <1000-600000>` | 0.2.42: how long a client that has joined may stay silent before its first message, default 120000 (2 minutes), so a player whose game is still loading keeps their place. A handshake step may take 30 s; a connection that never says hello still closes after 5 s. Earlier servers closed any silent connection after 5 s |
+| `--fast-motion-mps <10-60>` | 0.2.42: how fast a player's own movement may move them on the server, default 60. A player the game moves faster than 10 m/s (a car, bike or boat the server did not spawn, a long fall) is followed smoothly instead of crawling at 10 m/s and jumping 30-85 m every 3 s. `10` keeps the 10 m/s bound of earlier releases. A teleport already takes a player anywhere, so no position becomes reachable that was not before. Clients older than 0.2.42 keep the old bound |
 | `--stop-file .sixm-stop-<32 hex>` | Stop gracefully when this file appears in the data directory (Windows `-StopFile`) |
 
 ## Start settings and environment variables
@@ -140,6 +144,7 @@ as SHA-256 hashes: `keys = [{ name = "panel", sha256 = "<64 hex>" }]`, and the i
 | `duplicate_login` | `reject` | A second login of the same account is refused |
 | `script_time_per_call_ms` | `250` | Wall-clock limit for one script call, its database writes included (50 to 1000). Raise it on a slow host if the log shows `time limit exceeded` |
 | `appearance_file` | `runtime-capabilities.json` | What the client runtime supports |
+| `min_client_version` | none | 0.2.41.7: the oldest SixM release that may join, e.g. `"0.2.41.7"`. Older clients, and 0.2.41 and earlier (they name no release), are refused with "Update required: ... Restart SixM to update."; the launcher shows it before starting the game. Set it only once that release is out |
 
 ### `[auth]`
 
@@ -185,13 +190,13 @@ here. Grants are read at start. The freeroam preset grants:
 | `online.chat` | Lobby chat, the player list, and from 0.2.41 the player actions (waypoint, teleport, spectate, Block Teleports) |
 | `vehicles.freeroam` | One personal vehicle each, from the full catalogue (F8 or `/spawncar`) |
 | `online.sessions` | Public, solo and invite-only sessions |
-| `online.homes` | Homes (choose an apartment), the home spawn, and from 0.2.41 the inside of measured apartments with guests |
+| `online.homes` | Homes (choose an apartment), the home spawn, and from 0.2.41 the inside of measured apartments with guests. From 0.2.42 also `store`: points a surveyor records with `/home survey` are kept across restarts |
 | `online.garage` | The personal vehicle: register, delivery on join and on request, blip, free replacement |
 | `online.creator` | The character creator: the look kept with each character |
 | `online.social` | Name tags above other players (on or off, reach), the other players of your session on the map (0.2.41), and emotes everyone nearby sees: dance, smoke, drink |
-| `online.activities`, `online.races` | On-foot activities and trials |
+| `online.activities`, `online.races` | Activities and races: on foot, and from 0.2.42 in vehicles too (`vehicles_enabled = true`), with a start gate and grid |
 | `online.missions` | Co-op missions: lobby with a ready step, per-mission player caps, rewards with per-account cooldowns and daily caps (`store`) |
-| `online.minigolf`, `online.pool` | Minigolf and 8-ball pool as activities, with small rewards and daily caps |
+| `online.minigolf`, `online.pool` | Minigolf and 8-ball pool as activities, with small rewards and daily caps. From 0.2.42 a pool table shows a prompt to players near it, two free players near one table start a match after a countdown, and some tables have a door |
 | `online.progression` | Inactive on a community realm (no RP or rank) |
 
 Grant a new resource only the permissions it needs. Permissions that move money
@@ -199,8 +204,20 @@ Grant a new resource only the permissions it needs. Permissions that move money
 
 ### `[resource_config."<id>"]`
 
-Overrides keys of a resource's own `config.toml`. Example from the preset:
-`[resource_config."online.races"] vehicles_enabled = false`.
+Overrides keys of a resource's own `config.toml`. Example: `[resource_config."online.races"]
+vehicles_enabled = false` leaves only the foot race (the preset offers vehicle races from 0.2.42).
+
+The 0.2.42 keys of the SixM Online resources, each set in the resource's `config.toml` or here:
+
+| Resource | Key (default) | Meaning |
+|---|---|---|
+| `online.races` | `vehicles_enabled` (`true`) | Offer the vehicle races; `false`: only the foot race |
+| `online.races` | `start_grid` (`true`) | At the countdown each racer within 150 m of the start is placed on a two-wide grid behind the start line, facing the road |
+| `online.races` | per race `start.heading`, `description` | The road's direction at the start line (clockwise degrees from north; default toward checkpoint 1), and a line shown in `race list` |
+| `online.pool` | `auto_start` (`true`), `auto_start_radius_m` (15), `auto_start_countdown_s` (10), `auto_start_cooldown_s` (60), `auto_start_max_speed_mps` (2.5) | Two free players near the same table get a countdown, then a match. Saying no (`/pool no`, walking away) holds it off for the cooldown. Only players still paid today are paired |
+| `online.pool` | `doors` (`true`), `door_radius_m` (60), `unsurveyed_doors` (`true`), `door_label` (`"Pool hall"`), per table `entrance`, `inside`, `interior`, `door_surveyed` | A door into a pool hall that players cannot walk into, used like an apartment door. `unsurveyed_doors = false` offers only doors a surveyor confirmed |
+| `online.pool` | `surveyors` (`[]`) | Account ids or display names that may use `/pool survey` |
+| `online.homes` | `[[interiors]]`, `try_unmeasured_interiors` (`false`), `surveyors` (`[]`) | The apartment insides. 0.2.42 replaces the catalogue with the current game build's own safehouses. The Y Hotel suite is measured, so Rico Huxley and Banner can be entered; the other insides wait for `/home survey <id> inside` (kept in the store), their apartments offering the street door until then. `try_unmeasured_interiors = true` offers them to everyone: test servers only |
 
 ### `mode`, `[resources]`, `[client]` (SixM 0.2.38)
 
@@ -239,6 +256,11 @@ whose files change is restarted. For development servers; an official realm refu
 included) is how many players can sit in it: set it to the game model's real seat count. Too many,
 and a player the server seats cannot be shown in the car; too few, and the other seats stay empty.
 
+From 0.2.41.7 a model's `max_speed_mps` no longer refuses its driver: vehicles sync at any speed,
+and a jump no driving explains is taken as a relocation (logged as `vehicle_relocated`).
+`"metadata": {"air": true}` on a model streams it as an aircraft (within `air_stream_radius_m`, sent
+every tick it moves) whatever its `category`; the package's catalogue sets it on `lazer`.
+
 ### `[combat]`
 
 On in the `freeroam`, `online` and `roleplay` modes and in the preset; off when the section is
@@ -254,6 +276,33 @@ within this long that is closest to the attacker, since the attacker saw the vic
 (0: the current position only). `respawn_home_first` (`false`; `true` in the `online` mode and
 preset): with `respawn_at_home` on, a dead character comes back at its home's door whatever respawn
 point is nearer, except in a race or mission.
+
+#### `[combat.loot]`: cash from NPCs (0.2.42)
+
+Cash a player picks up from an NPC they killed rises in the game's own wallet; the server credits
+that rise to the character's SixM cash (an economy grant with the actor `server:npc-loot`), but only
+within `kill_window_s` of an NPC kill the player's game counted, and `pickups_per_kill` rises per
+kill. An ATM, a saved game, a story character switch or the player's own dropped cash is not loot. It
+is on with these defaults wherever `[combat]` is on, even without the table (the modes and the preset
+write it out):
+
+```toml
+[combat.loot]
+enabled = true          # false: nothing is credited
+require_kill = true     # false: any wallet rise counts (only if the game's kill reading fails)
+kill_window_s = 60
+pickups_per_kill = 1
+max_per_pickup = 2000   # a larger single rise is ignored as trainer money
+max_per_hour = 10000    # counted from the character's npc-loot grants in the ledger: a restart does not reset them
+max_per_day = 50000
+```
+
+A new body, a death, a respawn or a reconnect starts a new wallet baseline. While loot is on, the
+0.2.42 game module keeps the game's own wallet low (story cash above it is not converted into SixM
+money) and the HUD and the F8 wallet show the character's server cash. Clients older than 0.2.42
+are never credited. Each decision is a log line (`npc_loot`, see
+[troubleshooting](troubleshooting.md)). Lower the limits for a tighter economy, or set
+`enabled = false`.
 
 ### `[http]`: letting resources call external services
 
@@ -311,6 +360,8 @@ Type these into the server window or the panel console (`help` lists them all):
 | `resource info <id>` | State, version, dependencies, permissions requested, granted and missing, last error |
 | `resource watch on/off/status` | Hot reload: a saved file restarts its resource ([developers](../developers/host-your-server.md)) |
 | `restart schedule <delay> [reason]` | Restart with warnings to players |
+| `restart notice <minutes, or 90s> [reason]` | 0.2.41.7: tells every player the server restarts, now, 1 minute and 10 seconds before, and at zero. It restarts nothing: you restart the server when it reaches zero (`sudo sixm restart --in 5` does both). `restart notice cancel`, `restart notice status` |
+| `restart reason [text]` | 0.2.41.7: what players are told when the server closes. Without it they read "The server is restarting. Reconnect in a minute." |
 | `gameplay backup` | Back up the gameplay database into `state/backups` |
 | `operator set <sxm_id or name> <role>` | Gives an account a role: owner, admin, developer, moderator or viewer ([Operators](operators.md)) |
 | `operator remove <sxm_id or name>`, `operator list` | Takes a role away, or lists the operators with their roles and sources |
@@ -320,6 +371,19 @@ Type these into the server window or the panel console (`help` lists them all):
 
 Operators also have [in-game commands](ingame-commands.md) such as `/kick`, `/ban` and `/time`,
 which they type in the lobby chat.
+
+From 0.2.41.7, when the server stops (a restart, an update, `systemctl stop`, Ctrl+C) every connected
+player is told why before the connection closes: the `restart notice` or `restart reason` text, or
+the default sentence.
+
+Without a console (a service started without `--console 1`), write commands into
+`operator-commands.txt` in the data directory, one per line (0.2.41.7). The server runs them within a
+second and deletes the file; its replies are `console` lines in the log. Write the file elsewhere
+and move it in, so the server never reads half a line:
+
+```sh
+echo 'restart notice 5 update' > /tmp/cmd && sudo install -o <server user> -m 600 /tmp/cmd <data>/operator-commands.txt
+```
 
 `resource refresh` and `resource ensure` need the 0.2.31-hosting.1 server artifacts or later;
 `resource info` and `resource watch` in SixM 0.2.38. On an official realm they refuse to add or

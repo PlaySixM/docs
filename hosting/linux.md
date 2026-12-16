@@ -104,6 +104,11 @@ playing, it stops the server, backs up `state/` to `sixm-data/backups/` (the new
 kept), installs the new server, keeps the previous one in `/srv/sixm/server.previous`, and starts
 it again. While players are online it waits. `sudo sixm update` does the same at once.
 
+A 0.2.41 server updates to 0.2.42 by itself. Hotfix versions after it may carry a fourth number
+(`0.2.42.1`): 0.2.42 reads them, 0.2.41 does not. A server that stays on 0.2.41 (auto-update off, or
+pinned with `SIXM_VERSION`) gets such a hotfix by running the one-line installer again, which keeps
+the world, the settings and the TLS key.
+
 `/etc/sixm/sixm.env` holds the service settings:
 
 | Setting | Meaning |

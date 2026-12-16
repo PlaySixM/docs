@@ -4,7 +4,7 @@ SixM Online is the `online` [server mode](server-modes.md): freeroam plus activi
 trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a character creator,
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP. It is made of ordinary Lua resources that ship with the
 server. Your resources can sit beside them, add activity types, and talk to the SixM Online
-interface. SixM 0.2.41.
+interface. SixM 0.2.42.
 
 ## The resources
 
@@ -12,14 +12,14 @@ interface. SixM 0.2.41.
 |---|---|---|
 | `online.progression` | Rank and RP per character (official realm only), the realm check | `online-profile` |
 | `online.activities` | Activity types and instances: lobby, countdown, results, rewards from a ledger | `activities`, `activity-join`, `activity-leave`, `activity-invite` |
-| `online.races` | Checkpoint races on foot (vehicle races are off until the game supports them); a racer far off the route is warned and then leaves (0.2.41) | `race` |
+| `online.races` | Checkpoint races on foot and, from 0.2.42, in vehicles: six routes with the flow of traffic, a start gate and a grid; a racer far off the route is warned and then leaves (0.2.41) | `race` |
 | `online.sessions` | Public, solo and invite-only sessions (instances) | `online-session`, `session-public`, `session-solo`, `session-invite-only`, `session-invite`, `session-accept` |
-| `online.homes` | An apartment per character: you start, and come back after a death, at its door (0.2.41); the inside of measured apartments with guests and a doorbell (0.2.41) | `home`, `home-move`, `home-spawn`, `home-route`, and from 0.2.41 `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`, `home-kick`, `home-measure` |
+| `online.homes` | An apartment per character: you start, and come back after a death, at its door (0.2.41); the inside of measured apartments with guests and a doorbell (0.2.41) | `home` (from 0.2.42 `home survey`), `home-move`, `home-spawn`, `home-route`, and from 0.2.41 `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`, `home-kick`, `home-measure` |
 | `online.garage` | A personal vehicle: register the car you drive, delivery on join and on request | `pv`, `pv-register`, `pv-request`, `pv-release` |
 | `online.creator` | The character creator: one of the game's own people in one of their outfits, with body shape, body type, body parts and face shape, kept with the character | `creator`, `creator-set`, `creator-reset` |
 | `online.missions` | Co-op missions: a lobby with a ready step, player caps, objectives checked from the server's positions, capped rewards (0.2.40) | `mission` |
 | `online.minigolf` | Minigolf for 2-4 players: the server owns the turns, checks every shot and keeps the scorecard (0.2.40) | `minigolf` |
-| `online.pool` | 8-ball for two players at the game's pool tables: server-run turns and rules (0.2.40) | `pool` |
+| `online.pool` | 8-ball for two players at the game's pool tables: server-run turns and rules (0.2.40); a prompt at each table, auto-start and pool hall doors (0.2.42) | `pool` (`pool no`, `pool survey`) |
 | `online.social` | Name tags above other players and emotes everyone nearby sees (0.2.40); the other players of your session on your map (0.2.41) | `emote`, `emote-stop` |
 | `online.chat` | Lobby chat (a joining player gets the last 20 lines, 0.2.41), the player list, and the player actions of F8 > Online > Players (0.2.41). It runs in the `freeroam` and `roleplay` modes too | `chat`, `players`, `player-list`, `voice-state` |
 
@@ -111,6 +111,16 @@ To pay players from your own activity:
 | `start(instance_id)` | 0.2.40. A lobby with at least `min_players` goes to its countdown now (a type's own ready step). `create(..., {start_when_full = false})` keeps a full lobby waiting for it |
 | `complete(instance_id, "finished" \| "cancelled")` | Ends the instance; participants still racing get the DNF reward on `finished` |
 | `instance(instance_id)`, `list()` | Snapshots |
+| `activity_of(character_id)` | 0.2.42 (`online.activities` 1.3.0). The instance id of the activity the character is in, or `nil`. Ask it before you offer your own activity to a player |
+
+```lua
+-- 0.2.42: do not pull a player who is in a race or a mission into your activity.
+local ok, busy = pcall(msix.resources.call, "online.activities", "activity_of", character_id)
+if ok and busy then return "you are already in an activity" end
+```
+
+The SDK's [`lua/sixm_online.lua`](https://github.com/PlaySixM/sdk/blob/main/lua/sixm_online.lua)
+annotates these exports and the other SixM Online exports for the editor.
 
 Events from `online.activities` (check `info.source == "online.activities"`):
 `online.activity.lobby`, `online.activity.joined`, `online.activity.left`,
@@ -183,6 +193,26 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
 Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store`, `sixm.ui.send`,
 `commands.register`, `timers`; `online.activities` lists it in `type_resources`.
 
+## Races (online.races, 0.2.42)
+
+Six races, each built from positions driven in game and run with the flow of traffic (a checkpoint
+sits in the lane that goes the race's way): `marina-dash` (foot, 0.3 km), `marina-loop` (0.8 km),
+`north-sprint` (0.9 km), `west-straight` (0.5 km), `marina-northside` (1.4 km) and
+`southern-highway` (1.0 km), all point to point. `race list` shows each with its mode, length and
+`description`. The `online` mode and the preset offer the vehicle races (`vehicles_enabled = true`).
+
+- **Start line.** `start.heading` (clockwise degrees from north) is the road's direction at the start
+  line, by default toward checkpoint 1. `online.race.lobby` carries `start`, `start_aim` (10 m down
+  that heading), `first` (checkpoint 1), `description` and `length_m`; the 0.2.42 game draws a gate
+  across the road at the start, chevrons down the road until just after GO, and checkpoint 1 from
+  the lobby on. `online.race.checkpoint` also carries `from` (the start or the previous checkpoint)
+  and `finish`, so the finish is a gate across the last leg.
+- **Grid.** With `start_grid = true` the first `online.race.countdown` also sends each racer within
+  150 m of the start `online.race.grid {race_id, slot, x, y, z, heading}`: a two-wide grid behind
+  the line (vehicles 5 m back, rows 7 m apart; on foot 2 m and 1.6 m), facing the start heading. The
+  game places the character and its car there like a respawn. A racer farther away is told to come
+  back to the start. Clients older than 0.2.42 are not placed.
+
 ## Leaving the route (`[abandon]`)
 
 From 0.2.41 `online.races` and `online.missions` take a player out of a race or mission they have
@@ -235,6 +265,28 @@ first login gets a starter apartment. F8 > Online > Apartments lists them and mo
   outside sees them. Guests come in by invitation or by ringing the doorbell. No apartment has a
   measured inside yet, so `home-inside` and `home-invite` answer `unavailable: your apartment has no
   inside yet` for now.
+- **Interior catalogue (0.2.41.7, `online.homes` 1.3.0).** `[[interiors]]` in its config lists
+  apartment insides (`id`, `tier`, `label`, `name` (the game's interior) or `hash`, `inside`, optional
+  `wardrobe` and `entity_sets`, `measured`, `zone_radius_m`, `zone_below_m`, `zone_above_m`,
+  `source`). An apartment names one with `interior = "<id>"`; several apartments may share one,
+  each owner in a private instance. A server move into an interior waits up to 30 s for the game to
+  load it. A respawn after a death stays at the street door.
+- **The game's safehouses (0.2.42, `online.homes` 1.4.0).** The catalogue now holds the current game
+  build's own safehouses, each `inside` the standing point behind its front door: `y-hotel-suite`,
+  `vc-heights-apartment`, `vc-heights-landing`, `starlet-motel-room`, `key-lento-house`,
+  `little-cuba-flat`, `sky-residence` and `pegassi-penthouse`. The Y Hotel suite is measured, so
+  Rico Huxley and Banner can be entered; the other insides wait for `/home survey` (until then
+  their apartments offer the street door). A player counts as inside once the door
+  put them within 2.5 m of `inside`. The start-up log has one `homes:` line per apartment (its door,
+  its inside, `OFFERED` or not).
+- **Surveying (0.2.42).** `home survey` prints where you stand; `home survey list` the status of
+  every apartment and interior; `home survey <id> entrance|parking` (an apartment) or
+  `inside|wardrobe` (an interior) records where you stand, at once for everyone on the server and
+  kept in the store (`survey:<id>`, over `config.toml`): an `inside` makes the interior measured, an
+  `entrance` makes the apartment choosable. `home survey <id> clear` forgets, `home survey <id> go`
+  takes you into the interior. Each point is also logged as its `config.toml` line. It needs the
+  `store` grant; without it the points last until a restart. The console's `home-survey` does the
+  same for operators.
 - **Export** `home_of(character_id)`: `{id, name, x, y, z, heading, parking?, spawn, inside}`,
   read-only. `spawn` is true only when the character really starts at home.
 
@@ -250,14 +302,17 @@ first login gets a starter apartment. F8 > Online > Apartments lists them and mo
 | `home-letin <player session>` | `online.homes.letin {player}` | Let in a player who rang |
 | `home-leave` | `online.homes.leave` | Leave the apartment you are in |
 | `home-kick` | `online.homes.kick` | Ask your guests to leave |
-| `home-measure <id> entrance\|inside\|wardrobe\|parking` | | Surveyors only (`surveyors` in its config): prints a config line for where you stand |
+| `home-measure <id> entrance\|inside\|wardrobe\|parking` | | Surveyors only (`surveyors` in its config): prints a config line for where you stand. From 0.2.41.7 `<id>` may be an interior id (for `inside` and `wardrobe`) |
+| `home-try [interior id]` | | Surveyors only (0.2.41.7): go into any interior from where you stand, alone, and out again to that spot. Without an id it lists the catalogue |
+| `home-check` | | Surveyors only (0.2.41.7): your position against the nearest interior (distance, height, in its zone), your instance, inside or not |
 
 Config: `home_spawn_default`, `try_unmeasured_interiors` (a test server measuring an apartment),
+`[[interiors]]` (0.2.41.7), per apartment `entrance_source` (0.2.42),
 `invite_ttl_s` (300), `knock_ttl_s` (120), `knock_radius_m` (8), `max_invites` (16), `surveyors`,
 and per apartment `[homes.interior]` (`name`, `label`, `inside`, `wardrobe`, `measured`,
 `zone_radius_m`, `zone_below_m`, `zone_above_m`). Grants: `world.read`, `timers`, `sessions.read`,
-`characters.data`, `sixm.online.spawn`, `sixm.ui.send`, `commands.register`, and from 0.2.41
-`ui.methods`, `instances.read`, `instances.manage`.
+`characters.data`, `sixm.online.spawn`, `sixm.ui.send`, `commands.register`, from 0.2.41
+`ui.methods`, `instances.read`, `instances.manage`, and from 0.2.42 `store`.
 
 ## Player actions (online.chat)
 
@@ -311,6 +366,18 @@ shared at all also sets `player_blips = false` there.
   the server checks it. Each match is an `online.activities` instance and pays each player once;
   daily and per-pair caps per account. A mission's `custom` stage with `handler = "online.pool"` is
   played as a match.
+- **Pool in 0.2.42.** Every player near a known table gets `online.pool.near {table, name, state,
+  waiting?, auto?}` and their game shows a prompt beside the table; the key joins. Two free players
+  within `auto_start_radius_m` (15) of the same table, in the same session, both paid today and not
+  in another activity (`activity_of`), get a countdown (`auto_start_countdown_s`, 10) and then a
+  match; `pool no`, the F8 "Not Now" (`online.pool.decline`) or walking away holds it off for
+  `auto_start_cooldown_s` (60). `auto_start = false` keeps only the prompt. Tables in rooms players
+  cannot walk into may have a door (`[[tables]] entrance`, `inside`, `interior`), sent as
+  `online.pool_door` to players within `door_radius_m` and used like an apartment door. Doors from
+  map data are candidates (`door_surveyed = false`, offered with `unsurveyed_doors`); `surveyors`
+  confirm them in game with `pool survey <table> entrance|inside` (kept in the store) and try them
+  with `pool survey <table> go`. Operators: `pool-table doors`, `pool-table door <id> entrance|inside
+  <session>|clear`.
 - **`online.social`**: name tags (`nametags` on or off and `nametag_distance` in its config; each
   player can hide them on their own game) and emotes (`emote <id>`, `emote-stop`) that everyone
   near the player sees. The server refuses an unknown emote, a moving player, a player in a vehicle
@@ -333,6 +400,14 @@ damage through the vitals service (armour first). From 0.2.41 a hit is judged ag
 recorded position within `rewind_ms` (500; 0 turns it off) that is closest to the attacker, since
 the attacker saw the victim a moment ago, and in the `online` mode a dead character comes back at
 its home's door (`respawn_home_first`, see [Apartments](#apartments-onlinehomes)).
+
+**NPC loot (0.2.42).** Cash a player picks up from an NPC they killed becomes their character's
+SixM cash: the 0.2.42 game reports its wallet and its NPC kills, and the server grants a wallet rise
+within `[combat.loot] kill_window_s` (60) of a kill, up to `max_per_pickup`, `max_per_hour` and
+`max_per_day` ([configuration](../hosting/configuration.md#combatloot-cash-from-npcs-0242)). It is an
+ordinary economy grant (actor `server:npc-loot`, reason "cash picked up from an NPC"), so it shows in
+the character's ledger; resources need no change. In the `online` mode the HUD and the F8 wallet show
+the character's server cash.
 
 | Resource event | Fields |
 |---|---|

@@ -54,6 +54,19 @@ The server writes one JSON object per line. The `event` field says what happened
 `resource info <id>` shows a resource's state, version, dependencies, permissions requested,
 granted and missing, and its last error. `resource list` shows every resource.
 
+## Vehicles and players
+
+| Log line | Means |
+|---|---|
+| `vehicle_relocated` | A car was moved where its driver's game had it after a jump no driving explains (a teleport, a respawn). `by` is `client` or `server`, `activity` is `true` in a race or mission. Normal; from 0.2.41.7 a car is never refused for speed |
+| `vehicle_spawned`, `vehicle_despawned` | Every spawn and despawn with the model, the reason and the position (0.2.41.7). A missing `vehicle_spawned` after a player's spawn request means the server refused it (see the resource's log line); one that is there means the player's game did not show it |
+| `player_relocated` | The server moved a player where their game put them (a teleport, an apartment door), 0.2.41.7 with a 0.2.41.4 or newer client |
+| `player_relocation_refused` | It did not: `reason` says why (dead, seated in a vehicle, wrong frame) |
+| `net_stats` | Network load after each `server_stats` line (0.2.41.7). A high `loop_max_ms` or `tick_late_max_ms` means the host is too slow or overloaded |
+| `npc_loot` | 0.2.42: one wallet rise and what the server did with it: `outcome` is `credited`, `partly` or `capped` (the hour or day limit), `too-large` (above `max_per_pickup`), `no-kill` (no NPC kill within `kill_window_s`), `no-kill-data` (a client older than 0.2.42), `from-zero`, `duplicate`, `totals-unknown` or `refused` |
+| `npc_loot_reset` | 0.2.42: a new wallet baseline (`why`: death, respawn, body, model, runtime, appearance, creator, client). Normal |
+| `homes:` (at start) | 0.2.42: one line per apartment, its door and inside and whether it is `OFFERED`. An apartment whose interior is not measured offers the street door only |
+
 ## Commands do not work
 
 | Symptom | What to do |

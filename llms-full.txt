@@ -1,4 +1,4 @@
-# SixM scripting: the whole API for coding agents (SixM 0.2.41)
+# SixM scripting: the whole API for coding agents (SixM 0.2.41.7)
 
 SixM servers run resources: Lua 5.4 scripts on the server, like FiveM resources but server side only. This file holds the rules a resource must follow, the core guides and every msix.* function with its permission and errors. If something is not in this file, it does not exist: ask instead of inventing it.
 
@@ -1623,7 +1623,7 @@ SixM Online is the `online` [server mode](server-modes.md): freeroam plus activi
 trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a character creator,
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP. It is made of ordinary Lua resources that ship with the
 server. Your resources can sit beside them, add activity types, and talk to the SixM Online
-interface. SixM 0.2.41.
+interface. SixM 0.2.42.
 
 ## The resources
 
@@ -1631,14 +1631,14 @@ interface. SixM 0.2.41.
 |---|---|---|
 | `online.progression` | Rank and RP per character (official realm only), the realm check | `online-profile` |
 | `online.activities` | Activity types and instances: lobby, countdown, results, rewards from a ledger | `activities`, `activity-join`, `activity-leave`, `activity-invite` |
-| `online.races` | Checkpoint races on foot (vehicle races are off until the game supports them); a racer far off the route is warned and then leaves (0.2.41) | `race` |
+| `online.races` | Checkpoint races on foot and, from 0.2.42, in vehicles: six routes with the flow of traffic, a start gate and a grid; a racer far off the route is warned and then leaves (0.2.41) | `race` |
 | `online.sessions` | Public, solo and invite-only sessions (instances) | `online-session`, `session-public`, `session-solo`, `session-invite-only`, `session-invite`, `session-accept` |
-| `online.homes` | An apartment per character: you start, and come back after a death, at its door (0.2.41); the inside of measured apartments with guests and a doorbell (0.2.41) | `home`, `home-move`, `home-spawn`, `home-route`, and from 0.2.41 `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`, `home-kick`, `home-measure` |
+| `online.homes` | An apartment per character: you start, and come back after a death, at its door (0.2.41); the inside of measured apartments with guests and a doorbell (0.2.41) | `home` (from 0.2.42 `home survey`), `home-move`, `home-spawn`, `home-route`, and from 0.2.41 `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`, `home-kick`, `home-measure` |
 | `online.garage` | A personal vehicle: register the car you drive, delivery on join and on request | `pv`, `pv-register`, `pv-request`, `pv-release` |
 | `online.creator` | The character creator: one of the game's own people in one of their outfits, with body shape, body type, body parts and face shape, kept with the character | `creator`, `creator-set`, `creator-reset` |
 | `online.missions` | Co-op missions: a lobby with a ready step, player caps, objectives checked from the server's positions, capped rewards (0.2.40) | `mission` |
 | `online.minigolf` | Minigolf for 2-4 players: the server owns the turns, checks every shot and keeps the scorecard (0.2.40) | `minigolf` |
-| `online.pool` | 8-ball for two players at the game's pool tables: server-run turns and rules (0.2.40) | `pool` |
+| `online.pool` | 8-ball for two players at the game's pool tables: server-run turns and rules (0.2.40); a prompt at each table, auto-start and pool hall doors (0.2.42) | `pool` (`pool no`, `pool survey`) |
 | `online.social` | Name tags above other players and emotes everyone nearby sees (0.2.40); the other players of your session on your map (0.2.41) | `emote`, `emote-stop` |
 | `online.chat` | Lobby chat (a joining player gets the last 20 lines, 0.2.41), the player list, and the player actions of F8 > Online > Players (0.2.41). It runs in the `freeroam` and `roleplay` modes too | `chat`, `players`, `player-list`, `voice-state` |
 
@@ -1730,6 +1730,16 @@ To pay players from your own activity:
 | `start(instance_id)` | 0.2.40. A lobby with at least `min_players` goes to its countdown now (a type's own ready step). `create(..., {start_when_full = false})` keeps a full lobby waiting for it |
 | `complete(instance_id, "finished" \| "cancelled")` | Ends the instance; participants still racing get the DNF reward on `finished` |
 | `instance(instance_id)`, `list()` | Snapshots |
+| `activity_of(character_id)` | 0.2.42 (`online.activities` 1.3.0). The instance id of the activity the character is in, or `nil`. Ask it before you offer your own activity to a player |
+
+```lua
+-- 0.2.42: do not pull a player who is in a race or a mission into your activity.
+local ok, busy = pcall(msix.resources.call, "online.activities", "activity_of", character_id)
+if ok and busy then return "you are already in an activity" end
+```
+
+The SDK's [`lua/sixm_online.lua`](https://github.com/PlaySixM/sdk/blob/main/lua/sixm_online.lua)
+annotates these exports and the other SixM Online exports for the editor.
 
 Events from `online.activities` (check `info.source == "online.activities"`):
 `online.activity.lobby`, `online.activity.joined`, `online.activity.left`,
@@ -1802,6 +1812,26 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
 Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store`, `sixm.ui.send`,
 `commands.register`, `timers`; `online.activities` lists it in `type_resources`.
 
+## Races (online.races, 0.2.42)
+
+Six races, each built from positions driven in game and run with the flow of traffic (a checkpoint
+sits in the lane that goes the race's way): `marina-dash` (foot, 0.3 km), `marina-loop` (0.8 km),
+`north-sprint` (0.9 km), `west-straight` (0.5 km), `marina-northside` (1.4 km) and
+`southern-highway` (1.0 km), all point to point. `race list` shows each with its mode, length and
+`description`. The `online` mode and the preset offer the vehicle races (`vehicles_enabled = true`).
+
+- **Start line.** `start.heading` (clockwise degrees from north) is the road's direction at the start
+  line, by default toward checkpoint 1. `online.race.lobby` carries `start`, `start_aim` (10 m down
+  that heading), `first` (checkpoint 1), `description` and `length_m`; the 0.2.42 game draws a gate
+  across the road at the start, chevrons down the road until just after GO, and checkpoint 1 from
+  the lobby on. `online.race.checkpoint` also carries `from` (the start or the previous checkpoint)
+  and `finish`, so the finish is a gate across the last leg.
+- **Grid.** With `start_grid = true` the first `online.race.countdown` also sends each racer within
+  150 m of the start `online.race.grid {race_id, slot, x, y, z, heading}`: a two-wide grid behind
+  the line (vehicles 5 m back, rows 7 m apart; on foot 2 m and 1.6 m), facing the start heading. The
+  game places the character and its car there like a respawn. A racer farther away is told to come
+  back to the start. Clients older than 0.2.42 are not placed.
+
 ## Leaving the route (`[abandon]`)
 
 From 0.2.41 `online.races` and `online.missions` take a player out of a race or mission they have
@@ -1854,6 +1884,28 @@ first login gets a starter apartment. F8 > Online > Apartments lists them and mo
   outside sees them. Guests come in by invitation or by ringing the doorbell. No apartment has a
   measured inside yet, so `home-inside` and `home-invite` answer `unavailable: your apartment has no
   inside yet` for now.
+- **Interior catalogue (0.2.41.7, `online.homes` 1.3.0).** `[[interiors]]` in its config lists
+  apartment insides (`id`, `tier`, `label`, `name` (the game's interior) or `hash`, `inside`, optional
+  `wardrobe` and `entity_sets`, `measured`, `zone_radius_m`, `zone_below_m`, `zone_above_m`,
+  `source`). An apartment names one with `interior = "<id>"`; several apartments may share one,
+  each owner in a private instance. A server move into an interior waits up to 30 s for the game to
+  load it. A respawn after a death stays at the street door.
+- **The game's safehouses (0.2.42, `online.homes` 1.4.0).** The catalogue now holds the current game
+  build's own safehouses, each `inside` the standing point behind its front door: `y-hotel-suite`,
+  `vc-heights-apartment`, `vc-heights-landing`, `starlet-motel-room`, `key-lento-house`,
+  `little-cuba-flat`, `sky-residence` and `pegassi-penthouse`. The Y Hotel suite is measured, so
+  Rico Huxley and Banner can be entered; the other insides wait for `/home survey` (until then
+  their apartments offer the street door). A player counts as inside once the door
+  put them within 2.5 m of `inside`. The start-up log has one `homes:` line per apartment (its door,
+  its inside, `OFFERED` or not).
+- **Surveying (0.2.42).** `home survey` prints where you stand; `home survey list` the status of
+  every apartment and interior; `home survey <id> entrance|parking` (an apartment) or
+  `inside|wardrobe` (an interior) records where you stand, at once for everyone on the server and
+  kept in the store (`survey:<id>`, over `config.toml`): an `inside` makes the interior measured, an
+  `entrance` makes the apartment choosable. `home survey <id> clear` forgets, `home survey <id> go`
+  takes you into the interior. Each point is also logged as its `config.toml` line. It needs the
+  `store` grant; without it the points last until a restart. The console's `home-survey` does the
+  same for operators.
 - **Export** `home_of(character_id)`: `{id, name, x, y, z, heading, parking?, spawn, inside}`,
   read-only. `spawn` is true only when the character really starts at home.
 
@@ -1869,14 +1921,17 @@ first login gets a starter apartment. F8 > Online > Apartments lists them and mo
 | `home-letin <player session>` | `online.homes.letin {player}` | Let in a player who rang |
 | `home-leave` | `online.homes.leave` | Leave the apartment you are in |
 | `home-kick` | `online.homes.kick` | Ask your guests to leave |
-| `home-measure <id> entrance\|inside\|wardrobe\|parking` | | Surveyors only (`surveyors` in its config): prints a config line for where you stand |
+| `home-measure <id> entrance\|inside\|wardrobe\|parking` | | Surveyors only (`surveyors` in its config): prints a config line for where you stand. From 0.2.41.7 `<id>` may be an interior id (for `inside` and `wardrobe`) |
+| `home-try [interior id]` | | Surveyors only (0.2.41.7): go into any interior from where you stand, alone, and out again to that spot. Without an id it lists the catalogue |
+| `home-check` | | Surveyors only (0.2.41.7): your position against the nearest interior (distance, height, in its zone), your instance, inside or not |
 
 Config: `home_spawn_default`, `try_unmeasured_interiors` (a test server measuring an apartment),
+`[[interiors]]` (0.2.41.7), per apartment `entrance_source` (0.2.42),
 `invite_ttl_s` (300), `knock_ttl_s` (120), `knock_radius_m` (8), `max_invites` (16), `surveyors`,
 and per apartment `[homes.interior]` (`name`, `label`, `inside`, `wardrobe`, `measured`,
 `zone_radius_m`, `zone_below_m`, `zone_above_m`). Grants: `world.read`, `timers`, `sessions.read`,
-`characters.data`, `sixm.online.spawn`, `sixm.ui.send`, `commands.register`, and from 0.2.41
-`ui.methods`, `instances.read`, `instances.manage`.
+`characters.data`, `sixm.online.spawn`, `sixm.ui.send`, `commands.register`, from 0.2.41
+`ui.methods`, `instances.read`, `instances.manage`, and from 0.2.42 `store`.
 
 ## Player actions (online.chat)
 
@@ -1930,6 +1985,18 @@ shared at all also sets `player_blips = false` there.
   the server checks it. Each match is an `online.activities` instance and pays each player once;
   daily and per-pair caps per account. A mission's `custom` stage with `handler = "online.pool"` is
   played as a match.
+- **Pool in 0.2.42.** Every player near a known table gets `online.pool.near {table, name, state,
+  waiting?, auto?}` and their game shows a prompt beside the table; the key joins. Two free players
+  within `auto_start_radius_m` (15) of the same table, in the same session, both paid today and not
+  in another activity (`activity_of`), get a countdown (`auto_start_countdown_s`, 10) and then a
+  match; `pool no`, the F8 "Not Now" (`online.pool.decline`) or walking away holds it off for
+  `auto_start_cooldown_s` (60). `auto_start = false` keeps only the prompt. Tables in rooms players
+  cannot walk into may have a door (`[[tables]] entrance`, `inside`, `interior`), sent as
+  `online.pool_door` to players within `door_radius_m` and used like an apartment door. Doors from
+  map data are candidates (`door_surveyed = false`, offered with `unsurveyed_doors`); `surveyors`
+  confirm them in game with `pool survey <table> entrance|inside` (kept in the store) and try them
+  with `pool survey <table> go`. Operators: `pool-table doors`, `pool-table door <id> entrance|inside
+  <session>|clear`.
 - **`online.social`**: name tags (`nametags` on or off and `nametag_distance` in its config; each
   player can hide them on their own game) and emotes (`emote <id>`, `emote-stop`) that everyone
   near the player sees. The server refuses an unknown emote, a moving player, a player in a vehicle
@@ -1952,6 +2019,14 @@ damage through the vitals service (armour first). From 0.2.41 a hit is judged ag
 recorded position within `rewind_ms` (500; 0 turns it off) that is closest to the attacker, since
 the attacker saw the victim a moment ago, and in the `online` mode a dead character comes back at
 its home's door (`respawn_home_first`, see [Apartments](#apartments-onlinehomes)).
+
+**NPC loot (0.2.42).** Cash a player picks up from an NPC they killed becomes their character's
+SixM cash: the 0.2.42 game reports its wallet and its NPC kills, and the server grants a wallet rise
+within `[combat.loot] kill_window_s` (60) of a kill, up to `max_per_pickup`, `max_per_hour` and
+`max_per_day` ([configuration](../hosting/configuration.md#combatloot-cash-from-npcs-0242)). It is an
+ordinary economy grant (actor `server:npc-loot`, reason "cash picked up from an NPC"), so it shows in
+the character's ledger; resources need no change. In the `online` mode the HUD and the F8 wallet show
+the character's server cash.
 
 | Resource event | Fields |
 |---|---|
@@ -2409,13 +2484,194 @@ to the API.
 
 Page: developers/upgrading.md
 
-# Upgrading to SixM 0.2.41
+# Upgrading to SixM 0.2.42
 
-What changes for server owners and resource developers between SixM 0.2.40 and 0.2.41. A server set
-up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new grants, player commands and
-settings from the mode; read on if your `gameplay.toml` lists its own.
+What changes for server owners and resource developers between SixM 0.2.40, 0.2.41 and 0.2.42. A
+server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new grants, player
+commands and settings from the mode; read on if your `gameplay.toml` lists its own.
 
-## Grants
+## From 0.2.41 to 0.2.42
+
+0.2.42 brings cash from NPCs, a pool prompt with auto-start and pool hall doors, apartments in the
+current game build's own safehouses, six races with a start gate and grid (vehicle races on), and
+smoother players at speed. It also contains every 0.2.41 hotfix (0.2.41.1 to 0.2.41.7, below).
+
+### Updating a 0.2.41 server
+
+Automatic. 0.2.42 has three numbers, which a 0.2.41 server reads: the Linux installer's hourly timer
+updates it while nobody is playing, Windows and Pterodactyl at the next start. The world
+(`sixm-data`: database, configuration, resources and TLS identity) is kept and backed up first, so
+players join with the same address and key.
+
+| Platform | Update | Once, recommended |
+|---|---|---|
+| [Linux installer](../hosting/linux.md) | Automatic, or `sudo sixm update` (disconnects players) | Nothing |
+| [Pterodactyl](../hosting/pterodactyl.md) | **Restart** with Auto Update on, or **Reinstall** | Import the new [egg](../hosting/egg-sixm.json) over the old one: hotfix versions after 0.2.42 (`0.2.42.1`) have a fourth number, which an older egg's installer refuses |
+| [Windows](../hosting/windows.md) | Restart `start.cmd` | Nothing |
+| [Docker](../hosting/docker.md) | The image is not published yet | |
+
+**Your data folder's resources.** An update replaces the server program, not `sixm-data`. A server
+set up from the preset runs the resources copied into `sixm-data/resources` at setup, so it keeps
+the 0.2.41 versions until you copy the new ones. NPC loot and the smoother movement work at once;
+for the rest:
+
+1. Back up `sixm-data/gameplay.toml` and the four folders below.
+2. Replace `online.activities`, `online.homes`, `online.pool` and `online.races` in
+   `sixm-data/resources/` with the folders of the same name from the new server's
+   `presets/freeroam/resources/`. Copy back any `config.toml` edits of your own.
+3. In `sixm-data/gameplay.toml` add `"store"` to the `"online.homes"` grant, and set
+   `vehicles_enabled = true` under `[resource_config."online.races"]` for vehicle races.
+4. Restart the server. `resource info online.homes` shows `1.4.0` and `store` granted.
+
+The new creator (more people, clothing pieces and tattoos) needs the new `online.creator`, its
+`config.toml`, the appearance catalogue file next to `gameplay.toml` and the creator model list in
+`gameplay.toml` together: a new data folder has them. A new install gets everything.
+
+### Players
+
+Players need the 0.2.42 launcher for the pool prompt, the race start gate and grid, NPC loot and the
+server's cash on the HUD. Older clients still join and play: they miss those, are never credited for
+loot, and keep the old 10 m/s movement bound. `min_client_version = "0.2.42"` (or
+`--min-client-version 0.2.42`) refuses them with "Update required" once the launcher is out. A
+0.2.42 client on a 0.2.41 server sees the 0.2.41 features.
+
+### Grants
+
+| Resource | Add | For |
+|---|---|---|
+| `online.homes` | `store` | Points a surveyor records with `/home survey` are kept across restarts. Without it they last until the next restart |
+
+### Settings
+
+| Where | What changed |
+|---|---|
+| `gameplay.toml [combat.loot]` | New: cash a player picks up from an NPC they killed becomes SixM cash, within `max_per_pickup` (2000), `max_per_hour` (10000) and `max_per_day` (50000). On with these defaults wherever `[combat]` is on, even without the table, so an updated server credits loot at once; `[combat.loot] enabled = false` turns it off. See [configuration](../hosting/configuration.md#combatloot-cash-from-npcs-0242) |
+| `--join-wait-ms <1000-600000>` | New, default 120000: a client that joined may stay silent this long before its first message (a slow game start no longer drops the player). Connections that never say hello still close after 5 s |
+| `--fast-motion-mps <10-60>` | New, default 60: a 0.2.42 player the game moves faster than 10 m/s (a car the server did not spawn, a long fall) is followed smoothly instead of jumping every 3 s. `10` keeps the old bound |
+| `online.races` `vehicles_enabled` | `true` in the `online` mode and the preset (was `false`). A `gameplay.toml` with `[resource_config."online.races"] vehicles_enabled = false` keeps only the foot race |
+| `online.races` `start_grid` | New, `true`: racers near the start are placed on a grid behind the start line at the countdown |
+| `online.races` races | Six races built from positions driven in game, each run with the flow of traffic: `marina-dash` (foot), `marina-loop`, `north-sprint`, `west-straight`, `marina-northside`, `southern-highway`. Per race `start.heading` and `description` are new |
+| `online.pool` | New: `auto_start`, `auto_start_radius_m`, `auto_start_countdown_s`, `auto_start_cooldown_s`, `auto_start_max_speed_mps`; `doors`, `door_radius_m`, `unsurveyed_doors`, `door_label` and per table `entrance`, `inside`, `interior`, `door_surveyed`; `surveyors` |
+| `online.homes` `[[interiors]]` | Replaced (`online.homes` 1.4.0): the insides are now the game's own safehouses (`y-hotel-suite`, `vc-heights-apartment`, `starlet-motel-room`, `key-lento-house` and others). The Y Hotel suite is measured, so Rico Huxley and Banner can be entered; the other insides wait for `/home survey` (their apartments offer the street door until then). `hotel-room` and `sky-flat` are gone. An interior may give its game name hash as `hash` instead of `name`, and `source` / `entrance_source` say where a point came from |
+
+### Player commands
+
+| Command | Who | Does |
+|---|---|---|
+| `pool no` | Everyone | No to the auto-start countdown, and no auto-start for `auto_start_cooldown_s` |
+| `pool survey [<table> entrance\|inside\|clear\|go]` | `online.pool` surveyors | Where you stand against the nearest table and its door; record its entrance or inside where you stand (kept in the store); forget them; go in through its door |
+| `home survey [list \| <id> entrance\|inside\|wardrobe\|parking\|clear\|go]` | `online.homes` surveyors | Where you stand; the status of every apartment and interior; record a point where you stand (at once for everyone, kept in the store); forget; go into an interior |
+
+Both are subcommands of `pool` and `home`, which the `online` mode already allows. `home-measure`,
+`home-try` and `home-check` remain.
+
+### Console
+
+- `pool-table doors` lists the pool hall doors; `pool-table door <id> entrance|inside <session>`
+  records one where that player stands, `pool-table door <id> clear` forgets it.
+- `home-survey list | <id> entrance|inside|wardrobe|parking <session> | <id> clear` does what
+  `/home survey` does, for operators.
+
+### For resource developers
+
+- **`online.activities` 1.3.0** has the export `activity_of(character_id)`: the instance id of the
+  activity the character is in, or `nil`. A type resource asks it before it offers its own activity
+  (`online.pool`'s auto-start never pairs a player who is in a race or mission). Like the other
+  exports it answers resources listed in `type_resources` only. The SDK's `lua/sixm_online.lua`
+  annotates the SixM Online exports.
+- **Events to the game** (from the online resources, for page and client authors):
+  `online.pool.near {table, name, state, waiting?, auto?}` to every player near a known table;
+  `online.pool_door` with the nearest pool hall door; `online.race.grid {race_id, slot, x, y, z,
+  heading}` at the first countdown; `online.race.lobby` also carries `start`, `start_aim`, `first`,
+  `description` and `length_m`; `online.race.checkpoint` carries `from` and `finish`. The page
+  method `online.pool.decline` is the F8 "Not Now".
+- **NPC loot** is credited by the server itself, as an economy grant with the actor
+  `server:npc-loot` and the reason "cash picked up from an NPC", so it shows in the character's
+  ledger like any other grant. Resources need no change. `player.combat` tells the game `loot: true`
+  where it is on.
+- The player count a status query and the launcher show includes players who are dead or
+  respawning (0.2.41 counted them out for a moment).
+
+### Log lines
+
+| `event` | Says |
+|---|---|
+| `npc_loot` | A wallet rise and what the server did with it (`outcome`: `credited`, `partly`, `capped`, `too-large`, `no-kill`, `no-kill-data`, `from-zero`, `duplicate`, `totals-unknown`, `refused`) |
+| `npc_loot_reset` | A new wallet baseline (`why`) |
+
+The start-up log has one `homes:` line per apartment: its door, its inside, and whether it is
+`OFFERED`.
+
+## The 0.2.41 hotfixes in 0.2.42 (0.2.41.1 to 0.2.41.7)
+
+These fixes reached the official SixM Online server as 0.2.41.1 to 0.2.41.7 hotfixes. A community
+server gets them with 0.2.42. Grants are unchanged.
+
+### Settings
+
+| Where | What changed |
+|---|---|
+| `gameplay.toml [gameplay] min_client_version`, `--min-client-version` | New: the oldest SixM release that may join, e.g. `"0.2.41.7"`. Older clients, and 0.2.41 and earlier (they name no release), are refused with "Update required ... Restart SixM to update."; the launcher shows it before starting the game. Off by default |
+| `--snapshot-hz <10-120>` | New: how often the 16 nearest players and the vehicles within 150 m of each player are sent, default the simulation rate (20). Everything else in view stays at 10 Hz. `10` restores the 0.2.41 behaviour |
+| Vehicle catalogue `metadata.air` | New: `"metadata": {"air": true}` streams a model as an aircraft (within `[vehicles] air_stream_radius_m`, sent every tick it moves) whatever its `category`. The package's catalogue sets it on `lazer` |
+| Vehicle catalogue `max_speed_mps` | No longer refuses a driver. See Vehicles below |
+| `vehicles.freeroam` `target_slack_m` | New, 20: extra reach for `getin` when the game names the car the player already sits in |
+| `online.homes` `[[interiors]]` | New (`online.homes` 1.3.0): a catalogue of apartment insides that an apartment names with `interior = "<id>"` (its own `[homes.interior]` still works). Its candidates were replaced in 0.2.42 (above) |
+| Character creator | `ag_beu_player01_m_00`, `ag_beu_player03_m_00` and `ag_beu_player02_f_00` are no longer offered (they cannot run). A character saved with one of them is asked to make a new look |
+
+### Player commands
+
+The `online` mode also allows `home-try` and `home-check` (`online.homes` surveyor tools; they check
+`surveyors` themselves). Add them to your own `[player_commands] allowed` list if you keep one.
+
+### Console
+
+- `restart notice <minutes, or 90s> [reason]` tells every player the server restarts: now, 1 minute
+  and 10 seconds before, and at zero. It restarts nothing; you restart the server at zero (`sudo sixm
+  restart --in 5` does both). `restart notice cancel|status`, `restart reason <text>`.
+- When the server stops, every connected player is told why (the notice, the reason, or "The server
+  is restarting. Reconnect in a minute.").
+- A server without a console reads commands from `operator-commands.txt` in the data folder, one per
+  line, within a second, and deletes it ([configuration](../hosting/configuration.md#console-commands)).
+- `sixm announce`, `sixm restart --in N [--reason ...]` and `sixm update --in N` on the Linux installer.
+
+### Vehicles
+
+- **No speed refusals.** A driver's samples are never refused for speed, in the open world or in a
+  race or mission. A jump no driving explains (a teleport, a respawn, a stall) moves the car there
+  as a relocation instead of freezing it. The 0.2.41 rule that refused a car's jump of more than
+  300 m in a race or mission is gone: a race resource that relied on it must check positions itself.
+- **Smoother at speed.** A vehicle over 30 m/s goes out every tick it moved, and the players riding a
+  vehicle you see stay in your view at any distance.
+- **Cars outlive their spawner.** `msix.vehicles.spawn_driven{..., bound = false}` keeps a car when
+  its character stops playing (another player may drive on); it still goes once it stood empty for
+  `idle_despawn_s`. `vehicles.freeroam` uses it: a car another player drives off with is marked
+  `metadata.taken_by` and is no longer its spawner's, so their next `spawncar` or `dv` leaves it.
+  `online.freeroam`'s `lock-car`, `unlock-car` and `repair-car` act only on your own car.
+- **Clearer answers.** The `spawncar` cooldown says how many seconds are left; `getin` naming a car
+  that moved off says how far it is.
+- **Planes and helicopters** can be spawned from F8 > Vehicle Spawner (0.2.41.7 launcher).
+
+### Players
+
+A player whose game puts them more than 30 m from where the server has them (a teleport, F8 Teleport
+to Player, an apartment door) is moved there by the server, so others see them at the destination
+and they see the players there. It needs a 0.2.41.4 or newer client; it is refused while the player
+is dead or seated in a server vehicle, for a gap under 20 m, or within 3 s of the last one.
+
+### Log lines
+
+| `event` | Says |
+|---|---|
+| `player_relocated` | The server moved a player where their game put them (`jump_m`, `instance`) |
+| `player_relocation_refused` | It did not (`reason`) |
+| `vehicle_relocated` | A car was moved where its driver's game had it (`jump_m`, `by` = `client` or `server`, `activity` = in a race or mission, `refused`) |
+| `vehicle_spawned`, `vehicle_despawned` | Every spawn and despawn (`vehicle_id`, `model`, `reason`, position) |
+| `net_stats` | After each `server_stats`: snapshot rate, messages, bytes and socket writes per second, status queries per second, `tick_late_max_ms`, `loop_max_ms` |
+
+## From 0.2.40 to 0.2.41
+
+### Grants
 
 The built-in modes and the online preset grant more to three resources. A `gameplay.toml` with its
 own `[grants]` for them must add these, or the new features answer that they cannot:
@@ -2434,13 +2690,13 @@ own `[grants]` for them must add these, or the new features answer that they can
                  "vehicles.read", "sixm.players.spectate", "timers", "characters.data"]
 ```
 
-## Player commands
+### Player commands
 
 The `online` mode allows `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`,
 `home-kick` and `home-measure` (`online.homes`). Add them to your own `[player_commands] allowed`
 list if you keep one. The player actions are F8 methods and need no entry there.
 
-## Settings
+### Settings
 
 | Where | What changed |
 |---|---|
@@ -2452,7 +2708,7 @@ list if you keep one. The player actions are F8 methods and need no entry there.
 | `online.social` `player_blips` | New, on: the other players of your session on the map |
 | Vehicle catalogue `seats` | Not new, now documented: the capacity, driver included, 1 to 16 ([Vehicle seats](api-reference.md#vehicle-seats)) |
 
-## For resource developers
+### For resource developers
 
 - **`msix.players.spectate{session, target?}`** (permission `sixm.players.spectate`): what one
   player's game streams follows another player of the same instance. See the
@@ -2470,7 +2726,7 @@ list if you keep one. The player actions are F8 methods and need no entry there.
   stops sending them loses the seat after 15 s (60 s while the car may still be loading). In a race
   or mission the server refuses a car's jump of more than 300 m.
 
-## For players (the 0.2.41 launcher)
+### For players (the 0.2.41 launcher)
 
 - **Chat:** Y shows the chat history (the last 100 lines and your last 30 messages, Up recalls
   them); Page Up and Page Down scroll it; a new player sees the last 20 lobby lines; long lines and
@@ -2778,6 +3034,23 @@ its player gets out, disconnects, changes instance or dies. Every player in rang
 `vehicle.state` with `seats` (sessions) and `seat_entities`, one entry per seat, `false` when free.
 `vehicles.freeroam`'s `getin` picks only free seats that exist. From 0.2.41 passengers ride along in
 every game that shows the car.
+
+### Vehicle speed, jumps and aircraft (0.2.41.7)
+
+The server no longer refuses a driver's samples for speed: every catalogue model may go as fast as
+its driver's game takes it. A jump no driving explains (a teleport, a respawn, a stall) moves the car
+there as a relocation, in races and missions too (0.2.41 refused a jump of more than 300 m there),
+and the server logs `vehicle_relocated`. A resource that must keep a car on a route checks positions
+itself, as `online.races`' `[abandon]` does.
+
+A model in the `plane` or `helicopter` category, or with `"metadata": {"air": true}` in the
+catalogue (the server package sets it on `lazer`), is seen within `[vehicles] air_stream_radius_m`
+(3000 m) and sent every tick it moves.
+
+`msix.vehicles.spawn_driven{..., bound = false}` spawns a car that is not removed when its character
+stops playing, so another player can drive on; it still goes once it stood empty for
+`idle_despawn_s`. Without `bound`, or on an older server, the car goes `[vehicles] owner_grace_s`
+after its character stops playing.
 
 ## Errors and limits
 
@@ -4032,7 +4305,7 @@ end
 msix.vehicles.models()
 ```
 
-Returns model id -> {label, category, seats, metadata, support, restricted, tags, asset?, key?, max_speed_mps?}.
+Returns model id -> {label, category, seats, metadata, support, restricted, tags, asset?, key?, max_speed_mps?}. metadata.air = true streams a model of another category as an aircraft (0.2.41.7). From 0.2.41.7 the server never refuses a driven vehicle for its speed.
 
 Permission: `vehicles.read`. Status: alpha server contract.
 
@@ -4514,10 +4787,10 @@ Permission: `vehicles.read`. Status: alpha server contract.
 ### msix.vehicles.spawn_driven
 
 ```lua
-msix.vehicles.spawn_driven{character_id, model, location, idle_despawn_s?, replace?, generation}
+msix.vehicles.spawn_driven{character_id, model, location, idle_despawn_s?, replace?, generation, bound?}
 ```
 
-Returns {vehicle_id, generation}: a temporary car bound to the character with the character in seat 0; replace retires an empty car of the same character and resource in the same call.
+Returns {vehicle_id, generation}: a temporary car with the character in seat 0, bound to the character unless bound = false (a bound car goes [vehicles] owner_grace_s after its character stops playing); replace retires an empty car of the same character and resource in the same call.
 
 Permission: `vehicles.manage`. Status: alpha server contract.
 
@@ -4529,6 +4802,7 @@ Permission: `vehicles.manage`. Status: alpha server contract.
 | `idle_despawn_s` | integer 0-86400? |
 | `replace` | vehicle id? |
 | `generation` | decimal string (with replace) |
+| `bound` | boolean? (0.2.41.7; default true): false keeps the car when its character stops playing, so another player may drive on; it still goes once it stood empty for idle_despawn_s. Older servers ignore it |
 
 ## Errors
 

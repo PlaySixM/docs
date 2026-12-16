@@ -7,6 +7,13 @@ resources and TLS identity) stays, so players keep the same join details.
 
 `https://downloads.sixm.win/server/latest.txt` names the newest version.
 
+**From 0.2.41 to 0.2.42:** automatic, like every update before it: a 0.2.41 server reads `0.2.42`
+and updates itself (Linux: within the hour while nobody plays; Windows and Pterodactyl: at the next
+start). Players need the 0.2.42 launcher for the new pool prompt, the race start grid and NPC loot;
+older clients still join. Pterodactyl hosts should import the new [egg](egg-sixm.json) once: hotfix
+versions such as `0.2.42.1` carry a fourth number, which eggs imported before 0.2.42 refuse on a
+reinstall. See [Upgrading to 0.2.42](../developers/upgrading.md#from-0241-to-0242).
+
 ## When each platform updates
 
 | Platform | When | Turn it off | Stay on one version |
@@ -39,7 +46,8 @@ version and starts it, with one line in the log that says why.
 - Check that nobody is playing: `players` in the console, or `sixm status` on Linux. An update
   restarts the server and disconnects everyone.
 - Announce a restart with warnings instead of pulling the plug: `restart schedule 10m Update`
-  in the console.
+  in the console, or from 0.2.41.7 `restart notice 10 Update` (it only warns; you restart at zero).
+  On Linux `sudo sixm update --in 10` warns and then updates.
 
 ## Roll back
 

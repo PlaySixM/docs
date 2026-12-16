@@ -291,6 +291,23 @@ its player gets out, disconnects, changes instance or dies. Every player in rang
 `vehicles.freeroam`'s `getin` picks only free seats that exist. From 0.2.41 passengers ride along in
 every game that shows the car.
 
+### Vehicle speed, jumps and aircraft (0.2.41.7)
+
+The server no longer refuses a driver's samples for speed: every catalogue model may go as fast as
+its driver's game takes it. A jump no driving explains (a teleport, a respawn, a stall) moves the car
+there as a relocation, in races and missions too (0.2.41 refused a jump of more than 300 m there),
+and the server logs `vehicle_relocated`. A resource that must keep a car on a route checks positions
+itself, as `online.races`' `[abandon]` does.
+
+A model in the `plane` or `helicopter` category, or with `"metadata": {"air": true}` in the
+catalogue (the server package sets it on `lazer`), is seen within `[vehicles] air_stream_radius_m`
+(3000 m) and sent every tick it moves.
+
+`msix.vehicles.spawn_driven{..., bound = false}` spawns a car that is not removed when its character
+stops playing, so another player can drive on; it still goes once it stood empty for
+`idle_despawn_s`. Without `bound`, or on an older server, the car goes `[vehicles] owner_grace_s`
+after its character stops playing.
+
 ## Errors and limits
 
 - An error in an event handler, timer, command or export is logged with the file, line and a stack

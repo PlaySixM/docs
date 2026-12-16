@@ -64,7 +64,7 @@ end
 msix.vehicles.models()
 ```
 
-Returns model id -> {label, category, seats, metadata, support, restricted, tags, asset?, key?, max_speed_mps?}.
+Returns model id -> {label, category, seats, metadata, support, restricted, tags, asset?, key?, max_speed_mps?}. metadata.air = true streams a model of another category as an aircraft (0.2.41.7). From 0.2.41.7 the server never refuses a driven vehicle for its speed.
 
 Permission: `vehicles.read`. Status: alpha server contract.
 
@@ -546,10 +546,10 @@ Permission: `vehicles.read`. Status: alpha server contract.
 ### msix.vehicles.spawn_driven
 
 ```lua
-msix.vehicles.spawn_driven{character_id, model, location, idle_despawn_s?, replace?, generation}
+msix.vehicles.spawn_driven{character_id, model, location, idle_despawn_s?, replace?, generation, bound?}
 ```
 
-Returns {vehicle_id, generation}: a temporary car bound to the character with the character in seat 0; replace retires an empty car of the same character and resource in the same call.
+Returns {vehicle_id, generation}: a temporary car with the character in seat 0, bound to the character unless bound = false (a bound car goes [vehicles] owner_grace_s after its character stops playing); replace retires an empty car of the same character and resource in the same call.
 
 Permission: `vehicles.manage`. Status: alpha server contract.
 
@@ -561,6 +561,7 @@ Permission: `vehicles.manage`. Status: alpha server contract.
 | `idle_despawn_s` | integer 0-86400? |
 | `replace` | vehicle id? |
 | `generation` | decimal string (with replace) |
+| `bound` | boolean? (0.2.41.7; default true): false keeps the car when its character stops playing, so another player may drive on; it still goes once it stood empty for idle_despawn_s. Older servers ignore it |
 
 ## Errors
 

@@ -1,6 +1,6 @@
 # SixM scripting
 
-> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.41.
+> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.41.7.
 
 Use only functions, fields, events and permissions these pages list. The SDK (https://github.com/PlaySixM/sdk) has the same API as JSON (api/*.json) and as editor annotations (lua/sixm.lua).
 
@@ -33,7 +33,7 @@ Use only functions, fields, events and permissions these pages list. The SDK (ht
 - [Package and share a resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/packaging.md): Versions, dependencies and checks before you share
 - [Performance and limits](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/performance.md): Every budget and limit a resource has
 - [Coming from FiveM](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/from-fivem.md): FiveM concepts mapped to SixM
-- [Upgrading to SixM 0.2.41](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.41: grants, player commands and settings
+- [Upgrading to SixM 0.2.42](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.41.7 and 0.2.41: updating, grants, player commands and settings
 - [Example resources](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/examples.md): Example resources with tests
 - [Cookbook](https://raw.githubusercontent.com/PlaySixM/docs/main/cookbook/README.md): Short tested recipes
 
