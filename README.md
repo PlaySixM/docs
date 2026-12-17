@@ -167,8 +167,13 @@ creator `online.creator`, `msix.online`, the quickstart and coding-agent files) 
 - [Install and join](install.md) · [Play SixM Online: controls, chat, voice and the F8 menu](play.md) ·
   [troubleshoot the launcher and sessions](troubleshooting.md)
 - [A private development server](server.md) · [Develop a resource: the short version](develop.md)
+- [Lua API specification](developers/lua-api-spec.md): the resource contract and the compatibility policy
 
 The website versions are at [sixm.win/docs](https://sixm.win/docs/). Check these pages with
 `node --test test/*.test.mjs` (Node.js 20 or later): it checks every relative link and anchor, that the
 cookbook pages show the code that is tested, and, when an SDK checkout is next to this one, that
 the scripting reference, `llms.txt` and `llms-full.txt` match it.
+
+## Licence
+
+Published under the [SixM Community License](LICENSE): free to use, change and share for SixM, not for other platforms. The SixM name and logo are for the official project ([TRADEMARK.md](TRADEMARK.md)); contributions follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [CLA](CLA.md).
