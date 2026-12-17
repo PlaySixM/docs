@@ -43,5 +43,7 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `http.response` | server (info.source == "host"; resources can emit an event with this name, so check it) | `id`, `resource` |
 | `sixm.combat.hit` | server combat (gameplay.toml [combat]); after each accepted hit between players | `attacker_session`, `victim_session`, `attacker`, `victim`, `kind`, `damage`, `killed` |
 | `sixm.wanted.changed` | server combat (gameplay.toml [combat] wanted level) | `session`, `character_id`, `level`, `was`, `source`, `origin_session`, `reason` |
+| `sixm.menu.blocked` | server (gameplay.toml [menu]): a player tried an F8 menu feature the policy blocks; at most once per player and feature every 2 s (0.2.43) | `session`, `character_id`, `feature`, `method`, `source` |
+| `sixm.wallet.rise` | server ([economy] game_wallet and NPC loot): a rise of a player's game wallet that the NPC-loot rules did not credit (no kill, too large, no kill data); a robbery resource counts it as its take (0.2.43) | `session`, `character_id`, `rise`, `outcome` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.

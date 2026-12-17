@@ -152,6 +152,7 @@ as SHA-256 hashes: `keys = [{ name = "panel", sha256 = "<64 hex>" }]`, and the i
 |---|---|---|
 | `issuer` | `https://auth.sixm.win` | The SixM account service that signs join tokens |
 | `require_online_status` | true | Check that the account is not banned or locked |
+| `online_status_unavailable` | `admit` | 0.2.43: when this machine cannot reach the account service, `admit` a login on its verified join token (signature, this server's key, expiry, one use) or `refuse` it. Absent: `admit` on community servers (0.2.42 refused), `refuse` on an official realm, which cannot use `admit`. Each such login is logged as `login_unchecked`, and the doctor reports the failing check |
 
 ### `[online]`
 
@@ -237,6 +238,20 @@ whose files change is restarted. For development servers; an official realm refu
 `profile` (`online`), `resources` (the in-game interface parts: `hud`, `notifications`,
 `freeroam`, `chat`) and `hud_modules`.
 
+### `[presence]` (SixM 0.2.43)
+
+Whether players' Discord shows your server while they play. Without this section it is on: "Playing
+on <server name>", the player count, the time since they joined and a Get SixM button. The wording
+is SixM's; a server can turn it off but not write its own text.
+
+```toml
+[presence]
+enabled = false    # players' Discord shows nothing for your server
+```
+
+Players can turn it off for themselves in the launcher (Settings > Privacy and diagnostics >
+Discord status).
+
 ### `[vitals]`
 
 `runtime_respawn` (true: the game respawns the player), `respawn_health`,
@@ -247,6 +262,12 @@ whose files change is restarted. For development servers; an official realm refu
 `start_hour`, `start_minute`, `time_scale`, `time_frozen`, `weather`, `weather_cycle`, and
 `[world.density]` `traffic` / `pedestrians` (0.6 in the preset: lighter than single player).
 `[world.capabilities]` lists what the client runtime can apply.
+
+`open_places` (0.2.43; `true` in the preset, `false` by default): the story decides which places of
+the map are open (shops, apartments, offices with insides), so players at different points of the
+story would see a different world. With `open_places = true` every player's game opens the same
+places while they are on your server, and closes the ones it opened when they leave, so their story
+is as it was. A few story places stay as the story has them.
 
 ### `[vehicles]`
 
@@ -304,6 +325,75 @@ are never credited. Each decision is a log line (`npc_loot`, see
 [troubleshooting](troubleshooting.md)). Lower the limits for a tighter economy, or set
 `enabled = false`.
 
+#### PvP protection and weapon checks (0.2.43)
+
+```toml
+[combat]
+pvp_protection = true           # each player's own switch in F8 > Online (no damage to or from players); false removes it
+pvp_protection_default = false  # true: on for every character the first time it joins
+pvp_protection_cooldown_s = 30  # between two changes of a player's switch (0-3600)
+pvp_protection_combat_s = 15    # no switching it on this long after a hit between players, or while wanted (0-3600)
+weapon_checks = "log"           # hits checked against the shooter's weapon state: "log" (weapon_check lines) or "off"
+aim_cone_deg = 45               # 5-180: a firearm hit within this of a fresh aim direction
+```
+
+`pvp_protection` is on by default wherever `[combat]` is on. The menu policy's `pvp_protection`
+feature can block it per player. See [SixM Online](../developers/sixm-online.md#pvp-protection-0243).
+
+### `[weapons]` (SixM 0.2.43, experimental)
+
+Other players see what a player holds, aims, fires and reloads. On by default for 0.2.43 clients.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | `false`: no weapon state is exchanged |
+| `allowed` | `"any"` | Or a list of weapon hashes (`["0x1B06D571"]`): the others are shown holstered |
+| `deny` | `[]` | Weapon hashes always shown holstered (logged as `weapon_denied`) |
+| `max_shots_per_second` | `20` | Shots above it are not shown (logged as `weapon_fire_rate`) |
+| `[weapons.pellets]` | 1 | Projectiles per shot by weapon hash, for the hit check (shotguns) |
+
+### `[economy]` (SixM 0.2.43)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `game_wallet` | `"off"` | `"read"`: games report their own wallet and bank app balance (`msix.players.game_wallet`); `"mirror"`: the game's pocket cash also shows the character's server cash; `"sync"` (the `online` mode and the preset): the mirror, and the game's own spends are charged to the character's cash. Experimental. [The game's wallet](../developers/game-wallet.md) |
+| `game_wallet_cap` | `20000` | The most the pocket shows, 1-20000 dollars |
+| `game_bank` | `"off"` | `"read"` reports the bank app balance without `game_wallet`. `"mirror"` is refused |
+
+### `[menu]` (SixM 0.2.43)
+
+Who may open the F8 menu and which of its features work here ([Menu policy](../developers/menu-policy.md)).
+Absent: everyone, every feature.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `mode` | `"everyone"` | `"everyone"`, `"roles"` (players holding one of `roles`) or `"off"` |
+| `roles` | none | Role names for `mode = "roles"`: operator roles (with their inheritance) and `server.toml [[roles]]` |
+| `[menu.features]` `<feature>` | `true` | `true` / `"allow"`, `false` / `"deny"`, or a list of roles. Features: `teleport`, `vehicle_spawn`, `vehicle_tools`, `god_mode`, `never_wanted`, `weapons`, `noclip`, `freecam`, `sandbox`, `visuals`, `player_list`, `spectate`, `appearance`, `pvp_protection` |
+
+The server refuses the actions it serves for a blocked feature (vehicle spawns, repair, heal,
+teleport to a player, spectate, the player list, look saves) and the typed commands behind them. A
+bad value stops the server with the key.
+
+### `[population]` (SixM 0.2.43, experimental)
+
+The shared world: pedestrians, traffic, parked cars, police and NPC sites the server decides and
+every player sees the same. Off by default; every key, with examples, is on
+[Shared world](../developers/shared-world.md).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Turns the population on |
+| `classes` | `["pedestrians"]` | Any of `"pedestrians"`, `"traffic"`, `"parked"` |
+| `models` | none | Pedestrian and driver models, `"<16 hex digits>[:outfits]"`. Required with pedestrians or traffic (or `[online] ambient_ped_models`) |
+| `peds_per_area`, `spawn_min_m`, `spawn_max_m`, `owner_radius_m`, `despawn_after_s` | 12, 25, 90, 90, 10 | Pedestrians |
+| `cars_per_area`, `parked_per_area`, `car_spawn_min_m`, `car_spawn_max_m`, `cruise_min_mps`, `cruise_max_mps`, `driving_style`, `car_despawn_after_s` | 16, 24, 60, 180, 9, 15, 786603, 10 | Traffic and parked cars |
+| `car_models`, `car_looks`, `road_spots`, `parked_spots`, `spots`, `seed` | empty | Car models (16 hex digits; empty: the catalogue's ground cars), paints, fixed spots, a fixed random seed |
+| `[population.police]` | `enabled = false` | `ped_models`, `vehicle_models`, `units_per_star` (1), `max_units` (4), `peds_per_unit` (2), `spawn_min_m` (70), `spawn_max_m` (160), `spawn_every_s` (2) |
+| `[[population.sites]]` | none | `name`, `instance`, `x`, `y`, `z`, `radius_m` (120), `despawn_after_s` (20), `max_extras` (32), `ambient_models`, and `[[population.sites.npcs]]` (`model`, `outfit`, `x`, `y`, `z`, `heading`, `behaviour`) |
+
+An unknown key or a value out of range stops the server with the key's name.
+
 ### `[http]`: letting resources call external services
 
 Resources reach nothing outside the server until you allow it. Grant `http.request` in `[grants]`
@@ -341,7 +431,9 @@ Resource developers: [Outbound HTTP](../developers/http.md).
 
 `default_instance` (`world`). `catalogue_file` and `reportable_base_models` for character
 looks: the catalogue lists only appearance fields the client supports, and the server refuses
-unknown ones.
+unknown ones. `client_catalogue_etag` (0.2.42.1, default: the catalogue's own) is the etag game
+clients are told: a catalogue that only adds people keeps `"8a5a65a38008785d"`, which every client
+since 0.2.38 accepts.
 
 ## Console commands
 

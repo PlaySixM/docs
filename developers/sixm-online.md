@@ -2,9 +2,11 @@
 
 SixM Online is the `online` [server mode](server-modes.md): freeroam plus activities and on-foot
 trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a character creator,
-emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP. It is made of ordinary Lua resources that ship with the
-server. Your resources can sit beside them, add activity types, and talk to the SixM Online
-interface. SixM 0.2.42.
+emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
+also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
+robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.43
+([what changed](upgrading.md#from-0242-to-0243)).
 
 ## The resources
 
@@ -12,10 +14,16 @@ interface. SixM 0.2.42.
 |---|---|---|
 | `online.progression` | Rank and RP per character (official realm only), the realm check | `online-profile` |
 | `online.activities` | Activity types and instances: lobby, countdown, results, rewards from a ledger | `activities`, `activity-join`, `activity-leave`, `activity-invite` |
-| `online.races` | Checkpoint races on foot and, from 0.2.42, in vehicles: six routes with the flow of traffic, a start gate and a grid; a racer far off the route is warned and then leaves (0.2.41) | `race` |
+| `online.races` | Checkpoint races on foot and, from 0.2.42, in vehicles: six routes with the flow of traffic, a start gate and a grid; a racer far off the route is warned and then leaves (0.2.41); joined on purpose, 2+ racers in their own cars, F8 > Online > Races (0.2.43) | `race` |
 | `online.sessions` | Public, solo and invite-only sessions (instances) | `online-session`, `session-public`, `session-solo`, `session-invite-only`, `session-invite`, `session-accept` |
 | `online.homes` | An apartment per character: you start, and come back after a death, at its door (0.2.41); the inside of measured apartments with guests and a doorbell (0.2.41) | `home` (from 0.2.42 `home survey`), `home-move`, `home-spawn`, `home-route`, and from 0.2.41 `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`, `home-kick`, `home-measure` |
-| `online.garage` | A personal vehicle: register the car you drive, delivery on join and on request | `pv`, `pv-register`, `pv-request`, `pv-release` |
+| `online.garage` | A garage of personal vehicles (2.0.0, 0.2.43): register the car you drive, one active car delivered on join and on request, the rest kept, parking at your home's garage | `pv`, `pv-register`, `pv-request`, `pv-release`, `pv-list`, `pv-select` |
+| `online.property` | The Homes page: buy, sell back, set as home, GPS route (0.2.43, Experimental) | `homes` |
+| `online.furniture` | Furnish your own home; everyone you let in sees the same room (0.2.43, Experimental) | `furnish` |
+| `online.bank` | Staff money: give and take cash or bank (0.2.43) | `money`, `money-give`, `money-take` |
+| `online.street` | Street races between two drivers in free roam, with optional bets, street rep and car meets (0.2.43, Experimental) | `streetrace` |
+| `online.jobs.taxi` | Taxi fares in your own car, and rides other players call (0.2.43, Experimental) | `taxi` |
+| `online.robberies` | The game's own store and bank robberies made shared; off in its config (0.2.43, Experimental) | `rob`, `rob-site` |
 | `online.creator` | The character creator: one of the game's own people in one of their outfits, with body shape, body type, body parts and face shape, kept with the character | `creator`, `creator-set`, `creator-reset` |
 | `online.missions` | Co-op missions: a lobby with a ready step, player caps, objectives checked from the server's positions, capped rewards (0.2.40) | `mission` |
 | `online.minigolf` | Minigolf for 2-4 players: the server owns the turns, checks every shot and keeps the scorecard (0.2.40) | `minigolf` |
@@ -195,6 +203,29 @@ Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store
 
 ## Races (online.races, 0.2.42)
 
+**Joining (0.2.43).** A player joins a race only on purpose; a race no longer starts by itself for
+someone driving through its start:
+
+- `/race join <id>`, or **F8 > Online > Races**: every race with players joined and needed, the
+  distance to its start, its state (Open, Waiting, Racing, Joined), Join Race, Leave Race and Set
+  Waypoint to Start (page methods `online.races.list`, `join {race_id}`, `leave`, `route {race_id}`).
+- **The start circle.** Every start has a circle (`[auto_join] radius_m`, 10 m) the game draws with
+  the race's name (`online.race.areas` at login). A driver in their own car (standing still, for a
+  foot race) who stays in it slower than `stop_mps` (2 m/s) for `hold_s` (5 s) joins its lobby: the
+  objective line counts down, then reads "Waiting for players (1/2)". Driving out beyond `leave_m`
+  (15 m) before the start leaves the lobby. Rolling through joins nothing; passengers and players on
+  foot at a vehicle race never join; after a race a player leaves the circle once before it joins
+  them again. Anyone else in a start area gets a chat hint (`start_hint`).
+
+**Starting (0.2.43).** A race needs `min_racers` (2), and in a vehicle race each drives their own car
+(`separate_cars`): a passenger or a racer on foot is taken out at the countdown with the reason, and
+too few cancels the race for everyone ("Race cancelled: need at least 2 racers in separate cars").
+`grid_lead_s` (5) before the lobby ends, every racer, wherever they are, is placed with their car on
+the start grid (`online.race.grid`: two wide, rows 8 m apart, facing the start heading) and held
+there until GO. A racer not at the start line `start_timeout_s` (45) after GO, or with no progress
+toward the next checkpoint for `[idle] idle_s` (90), leaves the race; a race left with fewer than 2
+racers ends at once. `race leave` works in every state.
+
 Six races, each built from positions driven in game and run with the flow of traffic (a checkpoint
 sits in the lane that goes the race's way): `marina-dash` (foot, 0.3 km), `marina-loop` (0.8 km),
 `north-sprint` (0.9 km), `west-straight` (0.5 km), `marina-northside` (1.4 km) and
@@ -207,11 +238,11 @@ sits in the lane that goes the race's way): `marina-dash` (foot, 0.3 km), `marin
   across the road at the start, chevrons down the road until just after GO, and checkpoint 1 from
   the lobby on. `online.race.checkpoint` also carries `from` (the start or the previous checkpoint)
   and `finish`, so the finish is a gate across the last leg.
-- **Grid.** With `start_grid = true` the first `online.race.countdown` also sends each racer within
-  150 m of the start `online.race.grid {race_id, slot, x, y, z, heading}`: a two-wide grid behind
-  the line (vehicles 5 m back, rows 7 m apart; on foot 2 m and 1.6 m), facing the start heading. The
-  game places the character and its car there like a respawn. A racer farther away is told to come
-  back to the start. Clients older than 0.2.42 are not placed.
+- **Grid.** With `start_grid = true` each racer gets `online.race.grid {race_id, slot, x, y, z,
+  heading}` before GO (0.2.43: `grid_lead_s` before the lobby ends, wherever they are): a two-wide
+  grid behind the line (vehicles 6 m back, rows 8 m apart, 2 m either side; on foot 2 m and 1.6 m),
+  facing the start heading. The game places the character and its car there like a respawn.
+  Clients older than 0.2.42 are not placed.
 
 ## Leaving the route (`[abandon]`)
 
@@ -417,6 +448,104 @@ the character's server cash.
 Both come from the server (`info.source == "host"`). The player's own game is told who killed them
 and how long their spawn protection lasts. Stars are shared only with the players in the same
 vehicle.
+
+**Raising a wanted level (0.2.43).** `msix.combat.raise_wanted{session, level, label?}` (permission
+`sixm.wanted`) gives a playing player at least `level` (1-5) as a shared level labelled `label` (the
+game shows "Wanted: you are with <label>"). It never lowers a level and never spreads to passengers;
+it is lost like any shared level (`sixm.wanted.changed` level 0, reason `escaped`). `false` when
+`[combat]` is off or the player is not playing. `online.robberies` uses it for everyone inside a
+place being robbed.
+
+**The game's wallet (0.2.43).** In the `online` mode the game's pocket cash is the character's SixM
+cash both ways (`[economy] game_wallet = "sync"`): a server payment shows in the pocket, and what the
+game itself takes (a repair, a shop) is charged to the character. NPC loot is still credited by the
+rules above. See [The game's wallet](game-wallet.md).
+
+## PvP protection (0.2.43)
+
+A player's own switch, **F8 > Online > PvP Protection** (page method
+`online.freeroam.pvp_protection {enabled}`). While it is on, the player takes no damage from other
+players and deals none; the world's damage (falls, fire, NPCs, traffic, police, drowning) is
+unchanged. Damage a player's own game deals through another player's copy (running them over, a
+punch, an explosion) is undone by the game module.
+
+| `[combat]` key | Default | |
+|---|---|---|
+| `pvp_protection` | `true` | `false` takes the switch away |
+| `pvp_protection_default` | `false` | `true`: on for every character the first time it joins |
+| `pvp_protection_cooldown_s` | `30` | between two changes of a player's switch |
+| `pvp_protection_combat_s` | `15` | no switching it on this long after a hit between players |
+
+Switching on is refused while wanted or within `pvp_protection_combat_s` of a fight; switching off is
+never refused. A character keeps its switch across reconnects for the server's run. The F8 menu
+policy's `pvp_protection` feature blocks it per player ([Menu policy](menu-policy.md)). The game
+gets `player.pvp_protection {enabled, available, why?}`; the log line is `pvp_protection`.
+
+## Homes for sale and furniture (0.2.43)
+
+> **Experimental.** Tested offline and headless, not yet played in game.
+
+Chat `/homes` or **F8 > Online > Homes** opens the Homes page: listings, your homes, buy (cash first,
+then the bank), sell back (60%), set as home, a GPS route and the settings (start at home, start
+inside, home notices). Inside your own home, H (or `/furnish`) opens the furniture editor. The
+garage keeps several cars; driving your personal vehicle onto your home's garage point parks it and
+takes you inside. The whole system, its configuration, its Lua exports and how to turn it on in
+another mode are in [Homes, garages and money](property.md).
+
+| Page method | Does |
+|---|---|
+| `online.property.overview` | Cash, homes owned, your home, the types, notices on |
+| `online.property.listings {page, type, show, sort}` | A page of cards |
+| `online.property.mine {page}` / `.detail {id}` | Your homes; a home's page |
+| `online.property.buy` / `sell` / `pin` / `route {id}` | Buy, sell back, set as home, GPS route |
+| `online.property.settings {spawn_at_home?, spawn_inside?, toasts?}` | The settings |
+| `online.furniture.session`, `.catalogue {category, search, page}`, `.pieces {page}` | The editor's state, the catalogue, your pieces |
+| `online.furniture.place {piece, variant, x, y, z, rz}`, `.move`, `.restyle`, `.remove`, `.undo`, `.redo`, `.done` | Change the room (owner only, inside the home) |
+
+## Street races and the taxi job (0.2.43)
+
+> **Experimental.** Tested offline and headless, not yet played in game.
+
+- **Street races (`online.street`).** Drive next to another player's car and type `/streetrace` (or
+  `/streetrace <name> [<stake>]`); they answer `/streetrace accept` or `/streetrace no`. The server
+  picks a finish on a road about 1.3 km ahead, counts down where both stand and judges the race from
+  the server's positions only (a teleport or a jump loses or voids it). Bets take each racer's own
+  cash into `online.activities`' escrow (rank 5+, at most `pair_daily` paid races per pair of
+  accounts a day); street rep tiers; car meets are off by default.
+- **Taxi (`online.jobs.taxi`).** `/taxi start` in a car with at least two seats: fares come to you,
+  each a one-player activity paid by `online.activities` (capped per hour and day). `/taxi call
+  [<most $>]` on foot calls a ride from a player on duty; the fare is held in escrow and paid by the
+  distance driven.
+
+Both are activity types of `online.activities` (`type_resources`) and may hold stakes
+(`stake_resources`). Events: `online.street.challenge`, `countdown`, `started`, `result`;
+`online.taxi.fare`, `paid`, `ended`.
+
+## Robberies (online.robberies)
+
+> **Experimental, off by default.** Not yet played in game; turn it on with
+> `[resource_config."online.robberies"] enabled = true`.
+
+The game's own robberies (convenience stores, gas stations, liquor stores, jewellery stores, banks)
+made shared. Whoever robs runs it in their own game; the server keeps one robbery per place and makes
+it everyone's.
+
+- **Places are learned.** No place ships: when a player's game reports a robbery site no place names,
+  the server learns it where it has that player (never a position the client sends), of
+  `default_kind` (`store`, or `site_kinds["<hash>"]`). Optional `[[places]]` override them (`id`,
+  `name`, `kind`, `x, y, z`, `radius_m`, `site` for shared clerks, `robbery_site`).
+- **Start and crew.** A player's own crime inside a place (their wanted level rises) or the game's
+  robbery report starts it. Everyone of the session inside within `join_window_s` (20) is the crew;
+  everyone inside gets the kind's wanted level (`msix.combat.raise_wanted`), and a place's shared
+  clerks (`[[population.sites]]`, [Shared world](shared-world.md#npc-sites)) put their hands up.
+- **Take and escape.** What the crew's games pick up inside (game-wallet rises NPC loot does not
+  explain, `sixm.wallet.rise`), up to the kind's `max_take` ($1,500 store to $25,000 bank). Split
+  evenly between the crew members who get outside `escape_radius_m` (150) with their stars lost;
+  death, `/rob leave`, leaving or a teleport forfeits a cut. Paid once with request keys, at most
+  `daily_cap` ($60,000) per account a day. A restart ends running robberies unpaid.
+- **Events:** `online.robbery.started`, `online.robbery.ended` (`robbery_id, place, kind, site,
+  robbery_site, sessions, x, y, z`) for resources; `online.robbery.state` and `online.robbery.ended`
+  to players.
 
 ## Creator looks (msix.looks)
 

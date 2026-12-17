@@ -14,7 +14,7 @@ import {findSdk} from "./gen-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const RAW = "https://raw.githubusercontent.com/PlaySixM/docs/main/";
-const VERSION = "0.2.41.7";
+const VERSION = "0.2.43";
 
 // [section, [[path, summary]]]: the pages llms.txt lists, in order. llms-full.txt includes the
 // pages marked full.
@@ -34,7 +34,12 @@ const SECTIONS = [
     ["developers/timers.md", "Timers instead of loops that wait", true],
     ["developers/ui-pages.md", "Pages that call Lua methods and receive events", true],
     ["developers/http.md", "Outbound HTTP to your own backend (msix.http), the owner's allow list", true],
-    ["developers/sixm-online.md", "SixM Online: realms, msix.online, rewards through online.activities, apartments, player actions", true],
+    ["developers/sixm-online.md", "SixM Online: realms, msix.online, rewards through online.activities, apartments, races, PvP protection, robberies, player actions", true],
+    ["developers/frameworks.md", "Frameworks: ESX and QBCore mapped to SixM, the built-in base, building your own framework", true],
+    ["developers/property.md", "Homes for sale, garages, furniture and staff money in any mode (experimental)"],
+    ["developers/menu-policy.md", "The F8 menu's policy: [menu], msix.menu, sixm.menu.blocked", true],
+    ["developers/game-wallet.md", "The game's own wallet: read, mirror or sync it with SixM cash ([economy])", true],
+    ["developers/shared-world.md", "Shared pedestrians, traffic, police, NPC sites (msix.npcs), weapons and paint (experimental)", true],
     ["developers/server-modes.md", "Server modes: freeroam, online, roleplay, your own"],
     ["developers/roleplay.md", "The roleplay base"],
     ["developers/client-content.md", "Send a resource's pages to players: api.json and no inline scripts", true],
@@ -45,7 +50,9 @@ const SECTIONS = [
     ["developers/packaging.md", "Versions, dependencies and checks before you share"],
     ["developers/performance.md", "Every budget and limit a resource has", true],
     ["developers/from-fivem.md", "FiveM concepts mapped to SixM"],
-    ["developers/upgrading.md", "What changed in 0.2.41.7 and 0.2.41: updating, grants, player commands and settings", true],
+    ["developers/upgrading.md", "What changed in 0.2.43, 0.2.42 and 0.2.41: updating, breaking changes, grants, player commands and settings", true],
+    ["developers/lua-api-spec.md", "The resource contract and the compatibility policy"],
+    ["developers/client-and-tools.md", "For tool authors: key binding files, client capabilities, log lines"],
     ["developers/examples.md", "Example resources with tests"],
     ["cookbook/README.md", "Short tested recipes"],
   ]],

@@ -4,7 +4,7 @@ A **mode** says what kind of server this is: freeroam, SixM Online, roleplay, or
 It decides which resources run, which commands players have, the interface and HUD, spawn and
 respawn, the world, and options every player's game receives (name tags, keybinds, F8 menu, world
 features). Everything a mode decides can be changed in `gameplay.toml`, and a mode is plain TOML,
-so you can write your own. SixM 0.2.41.
+so you can write your own. SixM 0.2.43.
 
 ## Pick a mode: one line
 
@@ -37,7 +37,7 @@ examples of changes. The same folder has the built-in modes as files, to read or
 | Mode | Resources it starts | For |
 |---|---|---|
 | `freeroam` | `gameplay.characters`, `gameplay.lifecycle`, `vehicles.freeroam`, `online.freeroam`, `online.chat` | Drive and explore: one character, your own car from F8, lobby chat, the player list and its player actions (waypoint, teleport, spectate) |
-| `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.missions`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` | SixM Online: activities, trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, the character creator, emotes and name tags, a respawn at your home's door (`[combat] respawn_home_first`, 0.2.41) (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
+| `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.missions`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` and, from 0.2.43, `online.property`, `online.furniture`, `online.bank`, `online.street`, `online.jobs.taxi`, `online.robberies` (off in its config) | SixM Online: activities, trials, co-op missions, minigolf, pool, sessions, homes for sale, a garage, furniture, staff money, street races, a taxi job, the character creator, emotes and name tags, a respawn at your home's door (`[combat] respawn_home_first`, 0.2.41), the game's pocket cash kept as SixM cash (`[economy] game_wallet = "sync"`, 0.2.43) (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
 | `roleplay` | `gameplay.characters`, `gameplay.lifecycle`, `gameplay.shops`, `gameplay.apartments`, `online.chat` (player list only, no player actions), `roleplay.core`, `roleplay.chat`, `roleplay.jobs` | Roleplay: characters chosen at join, jobs and duty, money and `/pay`, shops, apartments, `/me` `/do` `/ooc`. See [Roleplay](roleplay.md) |
 
 Resources that are installed but not in the mode stay **stopped**: a server can ship every resource

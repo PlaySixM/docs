@@ -1,4 +1,4 @@
-# SixM scripting: the whole API for coding agents (SixM 0.2.41.7)
+# SixM scripting: the whole API for coding agents (SixM 0.2.43)
 
 SixM servers run resources: Lua 5.4 scripts on the server, like FiveM resources but server side only. This file holds the rules a resource must follow, the core guides and every msix.* function with its permission and errors. If something is not in this file, it does not exist: ask instead of inventing it.
 
@@ -1621,9 +1621,11 @@ Page: developers/sixm-online.md
 
 SixM Online is the `online` [server mode](server-modes.md): freeroam plus activities and on-foot
 trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a character creator,
-emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP. It is made of ordinary Lua resources that ship with the
-server. Your resources can sit beside them, add activity types, and talk to the SixM Online
-interface. SixM 0.2.42.
+emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
+also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
+robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.43
+([what changed](upgrading.md#from-0242-to-0243)).
 
 ## The resources
 
@@ -1631,10 +1633,16 @@ interface. SixM 0.2.42.
 |---|---|---|
 | `online.progression` | Rank and RP per character (official realm only), the realm check | `online-profile` |
 | `online.activities` | Activity types and instances: lobby, countdown, results, rewards from a ledger | `activities`, `activity-join`, `activity-leave`, `activity-invite` |
-| `online.races` | Checkpoint races on foot and, from 0.2.42, in vehicles: six routes with the flow of traffic, a start gate and a grid; a racer far off the route is warned and then leaves (0.2.41) | `race` |
+| `online.races` | Checkpoint races on foot and, from 0.2.42, in vehicles: six routes with the flow of traffic, a start gate and a grid; a racer far off the route is warned and then leaves (0.2.41); joined on purpose, 2+ racers in their own cars, F8 > Online > Races (0.2.43) | `race` |
 | `online.sessions` | Public, solo and invite-only sessions (instances) | `online-session`, `session-public`, `session-solo`, `session-invite-only`, `session-invite`, `session-accept` |
 | `online.homes` | An apartment per character: you start, and come back after a death, at its door (0.2.41); the inside of measured apartments with guests and a doorbell (0.2.41) | `home` (from 0.2.42 `home survey`), `home-move`, `home-spawn`, `home-route`, and from 0.2.41 `home-inside`, `home-invite`, `home-knock`, `home-letin`, `home-leave`, `home-kick`, `home-measure` |
-| `online.garage` | A personal vehicle: register the car you drive, delivery on join and on request | `pv`, `pv-register`, `pv-request`, `pv-release` |
+| `online.garage` | A garage of personal vehicles (2.0.0, 0.2.43): register the car you drive, one active car delivered on join and on request, the rest kept, parking at your home's garage | `pv`, `pv-register`, `pv-request`, `pv-release`, `pv-list`, `pv-select` |
+| `online.property` | The Homes page: buy, sell back, set as home, GPS route (0.2.43, Experimental) | `homes` |
+| `online.furniture` | Furnish your own home; everyone you let in sees the same room (0.2.43, Experimental) | `furnish` |
+| `online.bank` | Staff money: give and take cash or bank (0.2.43) | `money`, `money-give`, `money-take` |
+| `online.street` | Street races between two drivers in free roam, with optional bets, street rep and car meets (0.2.43, Experimental) | `streetrace` |
+| `online.jobs.taxi` | Taxi fares in your own car, and rides other players call (0.2.43, Experimental) | `taxi` |
+| `online.robberies` | The game's own store and bank robberies made shared; off in its config (0.2.43, Experimental) | `rob`, `rob-site` |
 | `online.creator` | The character creator: one of the game's own people in one of their outfits, with body shape, body type, body parts and face shape, kept with the character | `creator`, `creator-set`, `creator-reset` |
 | `online.missions` | Co-op missions: a lobby with a ready step, player caps, objectives checked from the server's positions, capped rewards (0.2.40) | `mission` |
 | `online.minigolf` | Minigolf for 2-4 players: the server owns the turns, checks every shot and keeps the scorecard (0.2.40) | `minigolf` |
@@ -1814,6 +1822,29 @@ Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store
 
 ## Races (online.races, 0.2.42)
 
+**Joining (0.2.43).** A player joins a race only on purpose; a race no longer starts by itself for
+someone driving through its start:
+
+- `/race join <id>`, or **F8 > Online > Races**: every race with players joined and needed, the
+  distance to its start, its state (Open, Waiting, Racing, Joined), Join Race, Leave Race and Set
+  Waypoint to Start (page methods `online.races.list`, `join {race_id}`, `leave`, `route {race_id}`).
+- **The start circle.** Every start has a circle (`[auto_join] radius_m`, 10 m) the game draws with
+  the race's name (`online.race.areas` at login). A driver in their own car (standing still, for a
+  foot race) who stays in it slower than `stop_mps` (2 m/s) for `hold_s` (5 s) joins its lobby: the
+  objective line counts down, then reads "Waiting for players (1/2)". Driving out beyond `leave_m`
+  (15 m) before the start leaves the lobby. Rolling through joins nothing; passengers and players on
+  foot at a vehicle race never join; after a race a player leaves the circle once before it joins
+  them again. Anyone else in a start area gets a chat hint (`start_hint`).
+
+**Starting (0.2.43).** A race needs `min_racers` (2), and in a vehicle race each drives their own car
+(`separate_cars`): a passenger or a racer on foot is taken out at the countdown with the reason, and
+too few cancels the race for everyone ("Race cancelled: need at least 2 racers in separate cars").
+`grid_lead_s` (5) before the lobby ends, every racer, wherever they are, is placed with their car on
+the start grid (`online.race.grid`: two wide, rows 8 m apart, facing the start heading) and held
+there until GO. A racer not at the start line `start_timeout_s` (45) after GO, or with no progress
+toward the next checkpoint for `[idle] idle_s` (90), leaves the race; a race left with fewer than 2
+racers ends at once. `race leave` works in every state.
+
 Six races, each built from positions driven in game and run with the flow of traffic (a checkpoint
 sits in the lane that goes the race's way): `marina-dash` (foot, 0.3 km), `marina-loop` (0.8 km),
 `north-sprint` (0.9 km), `west-straight` (0.5 km), `marina-northside` (1.4 km) and
@@ -1826,11 +1857,11 @@ sits in the lane that goes the race's way): `marina-dash` (foot, 0.3 km), `marin
   across the road at the start, chevrons down the road until just after GO, and checkpoint 1 from
   the lobby on. `online.race.checkpoint` also carries `from` (the start or the previous checkpoint)
   and `finish`, so the finish is a gate across the last leg.
-- **Grid.** With `start_grid = true` the first `online.race.countdown` also sends each racer within
-  150 m of the start `online.race.grid {race_id, slot, x, y, z, heading}`: a two-wide grid behind
-  the line (vehicles 5 m back, rows 7 m apart; on foot 2 m and 1.6 m), facing the start heading. The
-  game places the character and its car there like a respawn. A racer farther away is told to come
-  back to the start. Clients older than 0.2.42 are not placed.
+- **Grid.** With `start_grid = true` each racer gets `online.race.grid {race_id, slot, x, y, z,
+  heading}` before GO (0.2.43: `grid_lead_s` before the lobby ends, wherever they are): a two-wide
+  grid behind the line (vehicles 6 m back, rows 8 m apart, 2 m either side; on foot 2 m and 1.6 m),
+  facing the start heading. The game places the character and its car there like a respawn.
+  Clients older than 0.2.42 are not placed.
 
 ## Leaving the route (`[abandon]`)
 
@@ -2037,6 +2068,104 @@ Both come from the server (`info.source == "host"`). The player's own game is to
 and how long their spawn protection lasts. Stars are shared only with the players in the same
 vehicle.
 
+**Raising a wanted level (0.2.43).** `msix.combat.raise_wanted{session, level, label?}` (permission
+`sixm.wanted`) gives a playing player at least `level` (1-5) as a shared level labelled `label` (the
+game shows "Wanted: you are with <label>"). It never lowers a level and never spreads to passengers;
+it is lost like any shared level (`sixm.wanted.changed` level 0, reason `escaped`). `false` when
+`[combat]` is off or the player is not playing. `online.robberies` uses it for everyone inside a
+place being robbed.
+
+**The game's wallet (0.2.43).** In the `online` mode the game's pocket cash is the character's SixM
+cash both ways (`[economy] game_wallet = "sync"`): a server payment shows in the pocket, and what the
+game itself takes (a repair, a shop) is charged to the character. NPC loot is still credited by the
+rules above. See [The game's wallet](game-wallet.md).
+
+## PvP protection (0.2.43)
+
+A player's own switch, **F8 > Online > PvP Protection** (page method
+`online.freeroam.pvp_protection {enabled}`). While it is on, the player takes no damage from other
+players and deals none; the world's damage (falls, fire, NPCs, traffic, police, drowning) is
+unchanged. Damage a player's own game deals through another player's copy (running them over, a
+punch, an explosion) is undone by the game module.
+
+| `[combat]` key | Default | |
+|---|---|---|
+| `pvp_protection` | `true` | `false` takes the switch away |
+| `pvp_protection_default` | `false` | `true`: on for every character the first time it joins |
+| `pvp_protection_cooldown_s` | `30` | between two changes of a player's switch |
+| `pvp_protection_combat_s` | `15` | no switching it on this long after a hit between players |
+
+Switching on is refused while wanted or within `pvp_protection_combat_s` of a fight; switching off is
+never refused. A character keeps its switch across reconnects for the server's run. The F8 menu
+policy's `pvp_protection` feature blocks it per player ([Menu policy](menu-policy.md)). The game
+gets `player.pvp_protection {enabled, available, why?}`; the log line is `pvp_protection`.
+
+## Homes for sale and furniture (0.2.43)
+
+> **Experimental.** Tested offline and headless, not yet played in game.
+
+Chat `/homes` or **F8 > Online > Homes** opens the Homes page: listings, your homes, buy (cash first,
+then the bank), sell back (60%), set as home, a GPS route and the settings (start at home, start
+inside, home notices). Inside your own home, H (or `/furnish`) opens the furniture editor. The
+garage keeps several cars; driving your personal vehicle onto your home's garage point parks it and
+takes you inside. The whole system, its configuration, its Lua exports and how to turn it on in
+another mode are in [Homes, garages and money](property.md).
+
+| Page method | Does |
+|---|---|
+| `online.property.overview` | Cash, homes owned, your home, the types, notices on |
+| `online.property.listings {page, type, show, sort}` | A page of cards |
+| `online.property.mine {page}` / `.detail {id}` | Your homes; a home's page |
+| `online.property.buy` / `sell` / `pin` / `route {id}` | Buy, sell back, set as home, GPS route |
+| `online.property.settings {spawn_at_home?, spawn_inside?, toasts?}` | The settings |
+| `online.furniture.session`, `.catalogue {category, search, page}`, `.pieces {page}` | The editor's state, the catalogue, your pieces |
+| `online.furniture.place {piece, variant, x, y, z, rz}`, `.move`, `.restyle`, `.remove`, `.undo`, `.redo`, `.done` | Change the room (owner only, inside the home) |
+
+## Street races and the taxi job (0.2.43)
+
+> **Experimental.** Tested offline and headless, not yet played in game.
+
+- **Street races (`online.street`).** Drive next to another player's car and type `/streetrace` (or
+  `/streetrace <name> [<stake>]`); they answer `/streetrace accept` or `/streetrace no`. The server
+  picks a finish on a road about 1.3 km ahead, counts down where both stand and judges the race from
+  the server's positions only (a teleport or a jump loses or voids it). Bets take each racer's own
+  cash into `online.activities`' escrow (rank 5+, at most `pair_daily` paid races per pair of
+  accounts a day); street rep tiers; car meets are off by default.
+- **Taxi (`online.jobs.taxi`).** `/taxi start` in a car with at least two seats: fares come to you,
+  each a one-player activity paid by `online.activities` (capped per hour and day). `/taxi call
+  [<most $>]` on foot calls a ride from a player on duty; the fare is held in escrow and paid by the
+  distance driven.
+
+Both are activity types of `online.activities` (`type_resources`) and may hold stakes
+(`stake_resources`). Events: `online.street.challenge`, `countdown`, `started`, `result`;
+`online.taxi.fare`, `paid`, `ended`.
+
+## Robberies (online.robberies)
+
+> **Experimental, off by default.** Not yet played in game; turn it on with
+> `[resource_config."online.robberies"] enabled = true`.
+
+The game's own robberies (convenience stores, gas stations, liquor stores, jewellery stores, banks)
+made shared. Whoever robs runs it in their own game; the server keeps one robbery per place and makes
+it everyone's.
+
+- **Places are learned.** No place ships: when a player's game reports a robbery site no place names,
+  the server learns it where it has that player (never a position the client sends), of
+  `default_kind` (`store`, or `site_kinds["<hash>"]`). Optional `[[places]]` override them (`id`,
+  `name`, `kind`, `x, y, z`, `radius_m`, `site` for shared clerks, `robbery_site`).
+- **Start and crew.** A player's own crime inside a place (their wanted level rises) or the game's
+  robbery report starts it. Everyone of the session inside within `join_window_s` (20) is the crew;
+  everyone inside gets the kind's wanted level (`msix.combat.raise_wanted`), and a place's shared
+  clerks (`[[population.sites]]`, [Shared world](shared-world.md#npc-sites)) put their hands up.
+- **Take and escape.** What the crew's games pick up inside (game-wallet rises NPC loot does not
+  explain, `sixm.wallet.rise`), up to the kind's `max_take` ($1,500 store to $25,000 bank). Split
+  evenly between the crew members who get outside `escape_radius_m` (150) with their stars lost;
+  death, `/rob leave`, leaving or a teleport forfeits a cut. Paid once with request keys, at most
+  `daily_cap` ($60,000) per account a day. A restart ends running robberies unpaid.
+- **Events:** `online.robbery.started`, `online.robbery.ended` (`robbery_id, place, kind, site,
+  robbery_site, sessions, x, y, z`) for resources; `online.robbery.state` and `online.robbery.ended`
+  to players.
+
 ## Creator looks (msix.looks)
 
 `msix.looks.people` and `msix.looks.expect` (permission `sixm.looks`) tell the server which models
@@ -2046,6 +2175,719 @@ never need them. A look record is `{v = 2, model, outfit?, shape, since, changed
 `fat` and `muscle` and, when set, `type`, `parts` and `face`, and `outfit` is one of that person's
 own outfits (8 hex digits). `online.creator.set` and `creator-set` take them all; the export
 `look_of(character_id)` returns the saved look.
+
+---
+
+Page: developers/frameworks.md
+
+# Frameworks: ESX, QBCore and SixM
+
+Coming from FiveM, the first question is usually: **is there an ESX or QBCore for SixM, a roleplay
+framework, core resources?** The short answer:
+
+- **SixM has a built-in roleplay base.** The server itself provides what ESX and QBCore spend most
+  of their code on: characters, money accounts with a ledger, items, shops, properties, vehicles,
+  jobs, permissions and pages. `mode = "roleplay"` turns it into a working roleplay server with three
+  small resources you can read and replace ([Roleplay](roleplay.md)).
+- **There is no ESX or QBCore port, and FiveM scripts do not run as they are.** SixM resources run on
+  the server only (no client scripts yet), call the `msix.*` API instead of game natives, and keep
+  data in the server's services and store instead of MySQL ([Coming from FiveM](from-fivem.md)).
+- **Your own framework is a thin resource.** Because the hard parts are services, a framework on
+  SixM is a few hundred lines that shape them into the API your other resources call. The
+  [resource template](https://github.com/PlaySixM/resource-template) has a tested skeleton,
+  `acme.core`, and a resource built on it. This page shows how it works and maps every ESX and
+  QBCore concept to SixM.
+
+This page describes SixM 0.2.43. Labels: **Implemented** (tested, on every server),
+**Experimental** (works in tests, not yet played in game), **Planned** (designed, not built).
+
+## What SixM gives you today
+
+| Layer | What | Status |
+|---|---|---|
+| **Server services** (always on, transactional, with request keys) | Characters and their data (`msix.characters`, `msix.session`), money accounts per character and per owner (`msix.economy`: cash and bank, currencies, ledger), items (`msix.inventory`: containers, stacks, equip), shops (`msix.shops`), properties (`msix.property`: buy, rent, access, storage), vehicles (`msix.vehicles`: owned records, keys, seats), instances (`msix.instances`: FiveM's routing buckets), vitals, world, a key-value store per resource (`msix.store`) | Implemented |
+| **Character selection** | `gameplay.characters`, in every server package: new accounts get a character, others choose one (up to 3) | Implemented |
+| **Roleplay resources** (`mode = "roleplay"`) | `roleplay.core`: starting money, `/money`, `/pay`, `/deposit`, `/withdraw`, `/id`, `/use` and its item hook; `roleplay.jobs`: jobs with grades, duty and salaries, `/hire`, `/promote`, `/fire`; `roleplay.chat`: `/me`, `/do`, `/ooc`, ranges | Implemented |
+| **SixM Online resources** you can start in any mode | `online.bank` (staff money), `online.homes`, `online.property`, `online.garage`, `online.furniture` ([Homes, garages and money](property.md)); `online.activities` (rewards paid once, escrow for bets); `online.creator` (character looks) | Implemented; homes, garages and furniture Experimental (0.2.43) |
+| **Platform** | Permissions per resource, operators and server roles (`msix.players.allowed`), exports and events with dependencies, player commands, pages sent to players (`[client] ui`), the F8 menu's policy (`msix.menu`), outbound HTTP, hot reload, offline tests | Implemented |
+| **Shared world** | Pedestrians, traffic, police and NPC sites the same for everyone (`[population]`, `msix.npcs`), weapon and paint sync | Experimental ([Shared world](shared-world.md)) |
+| **Inventory v2** | Slots, weight, metadata, hotbar, trunks, stashes, drops, hooks, a drag-and-drop page | Planned ([below](#planned-inventory-v2)) |
+| **Client-side scripts** | Lua on the player's game | Not yet |
+
+## ESX and QBCore, mapped to SixM
+
+| ESX / QBCore | SixM | Notes |
+|---|---|---|
+| `ESX.GetPlayerFromId(src)`, `QBCore.Functions.GetPlayer(src)` | `msix.session.character{session}`, then your framework's `get_player` export | The session comes from the connection: `args[1]` of a player command, `msix.ui.call().session` in a page method |
+| `exports['qb-core']:GetCoreObject()`, `ESX = exports['es_extended']:getSharedObject()` | `msix.resources.call("acme.core", "get_player", session)` | List `"acme.core" = "^0.1"` under `[dependencies]` ([Exports](exports.md)) |
+| `esx:playerLoaded`, `QBCore:Server:PlayerLoaded` | `session.character_activated {session, character_id, name, resumed}` | Your framework loads its player and emits its own event |
+| `playerDropped`, `QBCore:Server:OnPlayerUnload` | `session.character_deactivated`, `session.closed` | A short disconnection is `session.suspended`, then `resumed = true` |
+| Multicharacter (`esx_multicharacter`, `qb-multicharacter`) | `gameplay.characters`, or your own with `msix.session.create_character` / `select_character` | |
+| `xPlayer.getMoney()`, `Player.Functions.GetMoney('cash')` | `msix.economy.balance{character_id, currency, kind = "cash"}` | Amounts are whole cents |
+| `xPlayer.addMoney`, `Player.Functions.AddMoney('bank', n)` | `msix.economy.grant{..., kind = "bank", amount, request_key}` | Creates money; `economy.admin`. A retry with the same key applies once |
+| `xPlayer.removeMoney`, `RemoveMoney` | `msix.economy.take{...}` | Raises `insufficient-funds:` |
+| Paying another player | `msix.economy.transfer{from_character, to_character, ...}` | One transaction, `economy.transfer` |
+| Accounts (`money`, `bank`, `black_money`) | Account kinds `cash` and `bank`, and other currencies (`msix.economy.currencies`) | |
+| `esx_society`, job and gang accounts | Owner accounts: `owner = {kind = "job", id = "police"}` in the economy calls | |
+| `xPlayer.getInventory`, `Player.Functions.AddItem` | `msix.inventory.items`, `add`, `remove`, `move`, `equip` | Item definitions with `msix.inventory.define_item` |
+| `ESX.RegisterUsableItem`, `QBCore.Functions.CreateUseableItem` | `roleplay.item.use` event from `/use`, then `roleplay.core`'s `consume` export | Or your own command or page method |
+| `xPlayer.setJob`, `PlayerData.job` (grades, `onduty`) | `roleplay.jobs` (`job_of`, `on_duty`, events `roleplay.jobs.changed`, `roleplay.jobs.duty`), or your own jobs kept with `msix.characters.data` | |
+| QBCore gangs | Your own groups in `msix.characters.data`, or server roles | |
+| `PlayerData.metadata` (hunger, thirst, stress) | `msix.characters.data.*` (any table, 64 KiB) or `msix.characters.set_attribute` / `add_attribute` (numbers) | |
+| Admin groups, `IsPlayerAceAllowed`, `QBCore.Functions.HasPermission` | Operators (`owner`, `admin`, ...), `server.toml [[roles]]`, `msix.players.allowed{session, permission}` | [Commands and permissions](commands-and-permissions.md) |
+| `ESX.RegisterServerCallback`, `QBCore.Functions.CreateCallback` | A page method (`msix.ui.register_method`): the page calls it and gets the answer | [UI pages](ui-pages.md) |
+| `TriggerClientEvent('esx:showNotification')`, `QBCore:Notify` | `msix.players.notify{session, text}`, or `msix.ui.emit` to your own page | |
+| Server to NUI (`SendNUIMessage`), menus (`esx_menu_default`, `qb-menu`, `ox_lib`) | Pages under `[client] ui`, events with `msix.ui.emit` | [Send your pages to players](client-content.md) |
+| `oxmysql`, `MySQL.Async` | `msix.store.*` (per resource, TTL, atomic counters), `msix.characters.data.*` (per character) | No SQL: money and items are already in the services |
+| `esx_skin`, `qb-clothing`, appearance resources | `online.creator`, `msix.looks`, `msix.characters.outfits.*` | |
+| `esx_vehicleshop`, `qb-garages` | `msix.vehicles` (owned records, keys, seats, spawn), `online.garage` | |
+| `qb-houses`, `esx_property` | `msix.property`, or `online.homes` + `online.property` | |
+| Routing buckets | `msix.instances` | |
+| Police and wanted level | The server's shared wanted level (`[combat]`, `sixm.wanted.changed`), `msix.combat.raise_wanted` | Shared police: Experimental |
+| Admin menu (noclip, god mode) | The F8 menu, limited per role with `[menu]` and `msix.menu.set_policy` | [Menu policy](menu-policy.md) |
+
+## Build your own framework
+
+Start from the [resource template](https://github.com/PlaySixM/resource-template)
+(`resources/acme.core` and `resources/acme.paycheck`), or from the SDK's `tools/new-project`.
+
+### Structure
+
+```text
+resources/
+  acme.core/              the framework: the player object, money, jobs, groups, the API
+    resource.toml         permissions it needs; version 0.1.0 (semver: dependents ask for "^0.1")
+    config.toml           jobs, grades, starting money, the resources allowed to move money
+    main.lua              events in, exports and events out
+    test.lua              offline tests
+    ui/hud/               optional: a page every player gets ([client] ui), fed with msix.ui.emit
+  acme.paycheck/          resources built on it: [dependencies] "acme.core" = "^0.1"
+  acme.police/
+gameplay.toml             the grants and player commands a server needs
+```
+
+One framework resource holds the money and character permissions; everything else asks it through
+exports. That keeps the dangerous permissions (`economy.admin`) in one place the server owner can
+review.
+
+### The player object
+
+Load it when a character starts playing and drop it when it stops. Keep what the framework adds
+(job, grade, metadata) with the character; never keep money in it.
+
+```lua
+local players = {}   -- session -> player
+
+msix.on("session.character_activated", function(e)
+  local data = msix.characters.data.get({character_id = e.character_id, key = "player"}) or {}
+  players[e.session] = {session = e.session, character_id = e.character_id, name = e.name,
+                        job = data.job or "unemployed", grade = data.grade or 0, metadata = data.metadata or {}}
+  msix.emit("acme.core.player_loaded", players[e.session])     -- other resources get a copy
+end)
+
+msix.on("session.character_deactivated", function(e) players[e.session] = nil end)
+```
+
+`msix.characters.data` is per character and per resource (another resource cannot read your keys),
+at most 64 KiB a value. For data that is not per character (a leaderboard, a job's stash code) use
+`msix.store`. Write when something changes, not on a timer.
+
+### Money
+
+Never store a balance in Lua or in the store. Wrap the economy so other resources get a simple
+call, and keep the request keys:
+
+```lua
+msix.exports.define("add_money", function(r)
+  msix.economy.grant({character_id = r.character_id, currency = "USD", kind = r.kind, amount = r.amount,
+                      reason = r.reason, request_key = "acme.core:" .. r.request_key})
+  return true
+end, {allow = msix.config.money_resources})   -- only these resources may pay anyone
+```
+
+- Amounts are whole cents (`math.tointeger`); check them in the export, not only in the caller.
+- Every money call carries a `request_key` that names the operation and the character
+  (`"paycheck:" .. character_id .. ":" .. period`). A retry, a crash or a restart applies it once.
+- On a SixM Online server, pay rewards through `online.activities` instead
+  ([SixM Online](sixm-online.md#rewards-go-through-onlineactivities)).
+
+### Exports and events
+
+- **Exports** are your framework's API: `get_player`, `get_players`, `set_job`, `has_permission`.
+  They return copies (Lua tables are copied between resources). Restrict the ones that move value
+  with `{allow = {...}}`.
+- **Events** you emit start with your resource id (`acme.core.player_loaded`,
+  `acme.core.job_changed`). A listener checks `info.source` so another resource cannot fake them:
+
+  ```lua
+  msix.on("acme.core.job_changed", function(p, info)
+    if info.source ~= "acme.core" then return end
+    -- ...
+  end)
+  ```
+
+- **Versions:** bump `version` in `resource.toml` with semver; dependents ask for a range (`"^0.1"`)
+  and `--check-resources` refuses a missing or wrong one.
+
+### Pages: HUD, menus, phone
+
+A page is HTML, CSS and a `.js` file in your resource (`[client] ui = ["ui/hud"]`). The server sends
+it to every player and checks it by SHA-256. The page calls your methods (`msix.ui.register_method`,
+listed in its `api.json`) and listens to your events (`msix.ui.emit`). See
+[UI pages](ui-pages.md) and [Send your pages to players](client-content.md).
+
+### Permissions, groups and the F8 menu
+
+- **Your resource's permissions:** list exactly what you call in `resource.toml`; the owner grants
+  them in `gameplay.toml [grants]`.
+- **Players' groups:** use server roles. `server.toml [[roles]] name = "police", permissions =
+  ["acme.police.armory"]`, then `msix.players.allowed{session, permission = "acme.police.armory"}`.
+  Operators (`owner`, `admin`, ...) hold every permission.
+- **The F8 menu:** a framework decides who gets noclip, god mode or teleports. Put the server's
+  rules in `[menu]` and give a player roles for them from Lua:
+  `msix.menu.set_policy(session, {roles = {"police"}})` ([Menu policy](menu-policy.md)).
+
+### Test it
+
+Every resource has a `test.lua` that runs offline against a fake server:
+`sixm-server --test-resource resources/acme.core`, or `lua5.4 sdk/lua/sixm_test.lua resources/acme.core`
+in CI. Stub the services your framework calls (`s:stub("economy.grant", fn, "economy.admin")`),
+and test the resources built on it with a fake framework (`s:dependency("acme.core", {exports = {...}})`).
+Test the normal case, each refusal, time (`s:advance(ms)`) and that money moves once.
+[Testing](testing.md) has the whole kit.
+
+## Or start from the built-in base
+
+`mode = "roleplay"` is a framework already: `roleplay.core`, `roleplay.jobs` and `roleplay.chat` on
+top of the services. Change it from `gameplay.toml`, swap one part for yours
+(`"start-" = ["roleplay.jobs"]`, `"start+" = ["acme.jobs"]`), or build on its exports
+(`roleplay.core.money`, `roleplay.jobs.job_of`, `roleplay.core.consume`). Add the property system
+from SixM Online with one block ([Homes, garages and money](property.md)).
+
+## Planned: inventory v2
+
+> **Planned, not built.** The design is done; nothing here is in a release yet, and names may change.
+
+SixM keeps its own inventory service (every change one database transaction, request keys for
+retries) and grows it into a full roleplay inventory with the shape FiveM players know from
+ox_inventory:
+
+- numbered slots, weight, metadata per item (durability, serial numbers, ammo), stacking by item and
+  metadata; the first slots as a hotbar;
+- containers for everything: the player, backpacks, trunks, gloveboxes, stashes, drops on the
+  ground, evidence, shops and crafting benches, with access checked on every action (distance,
+  vehicle lock, instance, job);
+- atomic moves, splits, swaps and gives between containers in one transaction, so no duplication
+  from retries or two players at once;
+- hooks a resource can use to refuse an action, events after it, and an item catalogue in config;
+- a drag-and-drop page with a hotbar, then weapons and money as items, ground drops and crafting.
+
+Until then, use `msix.inventory.*` (v1) and the `/use` hook, or keep items of your own in
+`msix.characters.data`.
+
+## See also
+
+- [Coming from FiveM](from-fivem.md): every FiveM concept and porting tips
+- [Roleplay](roleplay.md): the built-in base and its commands
+- [Scripting reference](../reference/README.md): every `msix.*` function
+- [Example resources](examples.md) and the [cookbook](../cookbook/README.md)
+
+---
+
+Page: developers/menu-policy.md
+
+# F8 menu policy
+
+**SixM 0.2.43.** The SixM Menu (F8) is the menu every SixM player has. A server decides who may open
+it and which of its features work there: in `gameplay.toml`, and per player from Lua. A roleplay
+server can keep the menu for staff only, switch noclip and god mode off for players, or turn the
+menu off completely.
+
+Nothing changes for a server without a `[menu]` table: everyone has every feature, as before.
+SixM Online keeps its menu.
+
+## Configuration
+
+```toml
+[menu]
+mode = "everyone"                 # "everyone" (default), "roles" or "off"
+roles = ["admin", "moderator"]    # mode = "roles": who may open it
+
+[menu.features]                   # each: true / "allow" (default), false / "deny", or the roles that keep it
+teleport = ["admin", "moderator"]
+vehicle_spawn = true
+god_mode = ["admin"]
+never_wanted = false
+noclip = ["admin"]
+spectate = ["admin"]
+appearance = false                # your framework has its own character creator
+```
+
+| `mode` | Who opens F8 |
+|---|---|
+| `everyone` | Every player. `[menu.features]` still applies |
+| `roles` | Players holding one of `roles`. For anyone else F8 shows one short notice, "The menu is turned off on this server", then does nothing |
+| `off` | Nobody, owners included. A resource can still open it for one player (`msix.menu.set_policy`) |
+
+A `[menu.features]` table without `[menu]` keys is fine: the mode is then `everyone`. A bad value
+stops the server with the key's name.
+
+### Features
+
+| Feature | In the menu | The server also refuses |
+|---|---|---|
+| `teleport` | Teleport (the waypoint, places, saved locations, coordinates), its hotkeys, Online > Players > Teleport to Player | `online.players.teleport`, `player-teleport` |
+| `vehicle_spawn` | The vehicle spawner, spawn by model, saved vehicles; delete, lock and unlock of the spawned car | `online.freeroam.spawn`, `.delete`, `.lock`, `.unlock`; `spawncar`, `dv`, `lock-car`, `unlock-car` |
+| `vehicle_tools` | The Vehicle page: repair, protection, performance, mods and paint, jump, auto drive; their hotkeys | `online.freeroam.repair`, `repair-car` |
+| `god_mode` | Player > God Mode and Health & Abilities | `online.freeroam.heal`, `heal-self` |
+| `never_wanted` | Player > Wanted Level and Heat | |
+| `weapons` | Weapons: give weapons, ammo, loadouts | |
+| `noclip` | Player > Movement (noclip, run speed, super jump, freeze); the noclip hotkey | |
+| `freecam` | Creator & Freecam; its hotkey | |
+| `sandbox` | Ped spawner, bodyguards, spawn by hash, the Spooner and the sandbox toys | |
+| `visuals` | Visuals: ESP, radar, info panel, markers, crosshair | |
+| `player_list` | Online > Players and the waypoints to players | `online.players.list`, `online.players.waypoint`; `player-list`, `player-waypoint` |
+| `spectate` | Online > Players > a player > Spectate | `online.players.spectate`, `player-spectate` (stopping never) |
+| `appearance` | Online > Character (SixM's character creator) | `online.creator.set`, `.reset`; `creator-set`, `creator-reset` (reading a look never) |
+| `pvp_protection` | Online > PvP Protection: no damage to or from other players ([SixM Online](sixm-online.md#pvp-protection-0243)) | `online.freeroam.pvp_protection`; a protection that was on is switched off |
+
+Time and weather, traffic, money and the wardrobe are always the server's in SixM; they are not
+features here.
+
+### Roles
+
+A role name is 1-32 of `a-z 0-9 _ -`. A player holds:
+
+- their operator role (`owner`, `admin`, `developer`, `moderator`, `viewer`;
+  [operators](../hosting/operators.md)) and every role it inherits: an owner is also an admin, a
+  moderator and a viewer; an admin a moderator and a viewer; a developer a viewer;
+- their roles from `server.toml [[roles]]` and the roles those inherit;
+- roles a resource gives them for the menu (`msix.menu.set_policy{roles = ...}`).
+
+Role changes (an operator added on the website, `operator set` in the console) reach the player's
+game within a second.
+
+## What players see
+
+A blocked feature's rows show a **LOCKED** badge, greyed, with "Disabled on this server." as their
+description; pressing one says "Teleport: Disabled on this server". A toggle that was on (god mode
+switched on in single player) is switched off when the policy arrives. A blocked hotkey does
+nothing and says the same. When the policy changes while the menu is open, the page updates at
+once; when the menu is turned off while open, it closes.
+
+The policy only applies while the player is on your server. In single player and on servers
+without `[menu]`, F8 is the full menu.
+
+## Lua
+
+Permissions: `sixm.menu.read` for `get_policy`, `sixm.menu.manage` for `set_policy`. Request them in
+`resource.toml` and grant them in `gameplay.toml [grants]`. Reference: [msix.menu](../reference/msix.menu.md).
+
+| Function | Returns |
+|---|---|
+| `msix.menu.get_policy(session)` | `{session, enabled, mode, features = {teleport = true, ...}, roles = {...}, overridden}`, or `nil` when the session is not playing |
+| `msix.menu.set_policy(session, {enabled = bool, roles = {...}, features = {name = bool}})` | The new policy (`get_policy`'s shape). The player's game is told at once |
+| `msix.menu.set_policy(session, nil)` | Clears this resource's word: the configuration applies again |
+
+`set_policy`'s word wins over the configuration for that player: `enabled` opens or closes the menu,
+each listed feature is switched on or off, and `roles` are held for the configuration's rules.
+Unset fields keep the configuration's. It lasts until it is cleared or the player leaves (a lost
+connection keeps it for the reconnect). An unknown key or feature, or a value that is not `true` /
+`false`, raises an error.
+
+```lua
+-- A framework makes someone an admin: the configuration's admin rules now apply to them.
+msix.menu.set_policy(session, {roles = {"admin"}})
+
+-- On duty: noclip and god mode for this officer only.
+msix.menu.set_policy(session, {roles = {"police"}, features = {noclip = true, god_mode = true}})
+
+-- A player in a cutscene or in jail: no menu at all.
+msix.menu.set_policy(session, {enabled = false})
+```
+
+### Event `sixm.menu.blocked`
+
+`{session, character_id?, feature, method, source}` when a player tries a blocked feature. `source`
+is `"server"` when the server refused one of the actions above (`method` is the UI method or
+command), `"menu"` when the menu reports a press of a locked row or hotkey (`method` is empty). At
+most one per player and feature every 2 s.
+
+```lua
+msix.on("sixm.menu.blocked", function(e)
+  if e.source == "server" then msix.log.warn(e.session .. " tried " .. e.method) end
+end)
+```
+
+The [resources](https://github.com/PlaySixM/resources) repository has `example.menu_policy`, a
+complete resource: framework admins, a duty toggle and blocked attempts. The test kit has
+`s:menu{...}` for the `[menu]` table, `s:player{roles = {...}}`, `s:menu_policy(session)` and
+`s:menu_set(session, t)` ([Testing](testing.md)).
+
+## What the server enforces, and what it cannot
+
+The server refuses every action it serves itself when the feature is blocked for that player: the
+UI methods in the table above, whoever sends them (the menu, a page, a modified game), and the
+typed commands behind them. A modified game gets no vehicle, heal, repair, teleport to a player,
+spectate, player list or look change from a blocked feature.
+
+What the menu does on the player's own game (god mode, noclip, never wanted, weapons, ESP, the
+sandbox, teleporting to a map place) never reaches the server: the menu hides it, but a modified
+game or another mod menu could still do it. The server's own checks stay, whatever the policy:
+other players' hits are decided by the server, wanted levels are shared by the server, and a jump
+of position is treated as a teleport (`[combat] teleport_detect_m`). For roleplay servers that must
+be sure, watch `sixm.menu.blocked` and keep your own server-side checks (positions from
+`msix.world.player_pose`).
+
+---
+
+Page: developers/game-wallet.md
+
+# The game's wallet
+
+**SixM 0.2.43.** A character's money is the server's: `msix.economy.*`, shown to the player with the
+`wallet.changed` UI event. The game has money of its own too: the pocket cash its HUD shows, and
+its bank app. A server can read both from each player's game, make the game's pocket cash show the
+character's server cash, or keep the two in step both ways.
+
+```toml
+[economy]
+game_wallet = "sync"       # "off" (default), "read", "mirror" or "sync" (the online mode and preset use "sync")
+game_wallet_cap = 20000    # mirror and sync: the most the pocket shows, 1-20000 dollars
+game_bank = "off"          # "read": report the bank app balance even with game_wallet = "off"; "mirror" is refused
+```
+
+| `game_wallet` | The game |
+|---|---|
+| `off` | Nothing (as before 0.2.43) |
+| `read` | Reports its pocket cash and bank app balance about once a second while they change, and every 30 s |
+| `mirror` | Reports them, and sets its pocket cash to the character's server cash |
+| `sync` | The mirror, and the game's own spends are charged to the character's cash ([below](#sync)) |
+
+Players need the 0.2.43 launcher. Older games ignore the setting; older servers never send it.
+
+## Reading it from Lua
+
+`msix.players.game_wallet(session)` (permission `sixm.players.wallet`) returns the last report:
+`{cash, bank, observed_ms, mode, cap, mirror}`, or `nil` without a report or with
+`game_wallet = "off"`. Reference: [msix.players](../reference/msix.players.md).
+
+- `cash`: the game's pocket wallet in dollars, as the game counts it. Absent when it could not be
+  read.
+- `bank`: the story character's bank app balance in dollars. Absent when it could not be read.
+- `observed_ms`: when the server received it (Unix ms). `mirror`: the mirror's state: `on`,
+  `capped` (the server's cash is above the cap), `no-wallet` (the player's body has no wallet of its
+  own), `unsupported` (the game build's code is not the expected one, or the game undid three
+  writes), `restored`, `read`, `off`.
+
+**The player's game sends it, so it is advisory: never pay out from it.** Use the server's economy
+for money; use this to show, compare or log.
+
+## The mirror
+
+While the player is alive in the world, SixM's game module sets the pocket wallet to the
+character's server cash through the game's own inventory code, checks the result and lets the HUD
+show its own "wallet updated" message. Writes wait until the wallet has not changed for 1.5 s.
+
+- **The cap.** The game's pocket holds at most $20,000. Above `game_wallet_cap` the wallet shows the
+  cap and the state reads `capped`; the rest stays on the server (show it on your HUD from
+  `msix.economy` or `wallet.changed`). A lower cap leaves room for NPC loot: a full pocket cannot
+  rise, so a pickup cannot be seen.
+- **Never $0.** The game deletes an emptied cash item, and then nothing can raise the wallet again:
+  an empty server balance shows $1.
+- **Leaving.** When the mirror ends (the player leaves, or the server switches it off), the wallet
+  is put back to what the game's own changes left: the story save keeps no server money.
+- **In-game purchases with `mirror`.** A purchase in a game shop takes money from the game's wallet
+  only; the server is not charged, and the mirror tops the wallet back up. Use `sync` to charge it.
+- **NPC loot.** The NPC-loot float (`[combat.loot]`) is off while mirroring; loot is still credited.
+
+## Sync
+
+`game_wallet = "sync"` makes the game's pocket cash the character's SixM cash, both ways. It is on
+in the `online` mode and the Online preset; a community server turns it on with the line above
+(`game_wallet_cap` applies). The bank app is never touched: the pocket mirrors the character's
+**cash** only, never the bank.
+
+- **Down.** Every change of the character's cash on the server (an activity's pay, `/money-give`, a
+  purchase, a deposit or withdrawal, a robbery's cut) reaches the game, and the pocket is set to it
+  (above the cap: the cap).
+- **Spends.** What the game itself takes from the pocket (a garage repair, a shop, an NPC who asks
+  for a dollar) is counted by the game module as one running total per game run, and the server
+  charges the difference to the character's cash: each dollar once (request key
+  `game-spend:<character>:<run>:<total>`), never below 0. A spend above the cash there is is charged
+  in part and the real cash is pushed back to the game. After a server restart nothing is charged
+  twice. Log line `game_wallet_spend {session, character_id, spent, charged_cents, short}`.
+- **Rises.** Through the NPC-loot rules as before: NPC loot is credited within `[combat.loot]`'s
+  limits, a till or vault during a robbery goes to its take (the event `sixm.wallet.rise`, paid as
+  cash when the crew gets away), and any other rise is taken back out by the mirror's next write.
+- **A SixM body.** A creator look's body has no pocket of its own; with sync the game module pays
+  the character's cash into it through the game's own credit, so the game's own scripts can take
+  money from it. With no SixM cash the pocket stays empty.
+- **Trust.** A spend is what the player's game says it spent: a modified game can under-report its
+  own purchases (it can never add money: rises go through the loot rules). Never pay out from the
+  game's wallet.
+
+> **Experimental.** Sync is tested against the server's own rules and with a headless game client;
+> whether every in-game spend (garage repairs, NPC interactions) is counted has not been checked in
+> game yet.
+
+### No double credit with NPC loot
+
+The server credits a rise of the game's wallet as NPC loot ([SixM Online](sixm-online.md)). While
+mirroring, the wallet the game reports is **the game's wallet minus everything SixM itself wrote
+into it**, so a mirror write never moves the reported number; only the game's own changes do. A
+pickup is credited once (a recent kill, the limits), a rise the server does not credit (an ATM, a
+trainer) is taken back out by the next write, and spending money SixM put there credits nothing.
+
+### `sixm.wallet.rise`
+
+`{session, character_id, rise, outcome}` when a rise of the game wallet was not credited as NPC
+loot (`outcome`: `no-kill`, `too-large`, `no-kill-data`). `online.robberies` counts it as a robbery's
+take while the player is inside the place. Treat it as a hint the player's game gave, never as
+money to pay out without your own limits.
+
+## The bank app
+
+The bank app can be **read**, not mirrored: `bank` in the report is the story character's balance.
+Writing it by hand makes the game refuse its own bank transactions until the save is loaded again,
+and a deposit can only go up, so `game_bank = "mirror"` stops the server with that reason. Keep the
+bank balance on the server (`msix.economy`; `wallet.changed` carries `bank`) and show it in your
+own page; read `bank` from `msix.players.game_wallet` if you want to compare or import a story
+balance once.
+
+---
+
+Page: developers/shared-world.md
+
+# Shared world
+
+**SixM 0.2.43.** Until 0.2.42 every player's game ran its own pedestrians, traffic, parked cars and
+police: two players at the same corner saw different people and different cars. 0.2.43 brings the
+first parts of one shared world, the way FiveM's OneSync works: the
+server decides what exists, one player's game runs each thing, and everyone else sees a copy of it.
+
+> **Experimental.** Everything on this page passes the server's tests and headless runs with
+> several game clients, but none of it has been played in game by two players yet. The population
+> parts are **off by default**; turn them on on a test server first. Weapon sync and car paint are on
+> for every 0.2.43 player.
+
+## What is shared
+
+| What | Switch | Default | Status |
+|---|---|---|---|
+| Pedestrians: same model, clothes and walk for everyone | `[population] enabled`, `classes = ["pedestrians"]` | Off | Experimental |
+| Traffic: NPC cars with drivers, same model and paint, carjacking everyone sees | `classes` adds `"traffic"` | Off | Experimental |
+| Parked cars at the kerb | `classes` adds `"parked"` | Off | Experimental |
+| Police for a wanted player, on foot or in cars, seen by everyone | `[population.police] enabled` | Off | Experimental |
+| NPC sites: fixed NPCs at banks, shops, bases, with a Lua API | `[[population.sites]]` | None | Experimental |
+| Weapons: others see what a player holds, aims, fires and reloads | `[weapons] enabled` | On | Experimental |
+| Car paint: one look per SixM car for everyone | always, with 0.2.43 clients | On | Experimental |
+| Robberies of the game's own stores and banks, shared by everyone inside | `online.robberies` `enabled` | Off | Experimental ([SixM Online](sixm-online.md#robberies-onlinerobberies)) |
+
+Clock, weather, density and the open places (`[world] open_places`) were already the server's.
+
+## How it works
+
+- **The server decides.** It keeps a registry of every shared entity: its model, outfit or paint,
+  driver and what it is doing. Every server process starts a fresh world.
+- **One owner per entity.** The nearest eligible player's game runs each one (its AI, its path) and
+  reports its position several times a second; every other player within range gets a copy that
+  follows the owner. When the owner moves away (more than 250 m, or 120 m and clearly worse than
+  another player), goes silent for 750 ms or leaves, the next nearest player's game takes it over in
+  place. A player who gets into a shared car or hits it takes it over at once. With nobody near,
+  pedestrians go and parked cars wait.
+- **Budgets.** A player's game runs at most 12 pedestrians, and shows at most 32 SixM cars, the
+  nearest first. NPCs are sent at 5 Hz, cars at 10 Hz, parked cars only when they change.
+- **Instances.** Homes (`home:*` instances) have no population; every other instance has its own.
+- **Older clients.** Each part is a protocol capability a 0.2.43 client asks for. A client without
+  it is never sent server NPCs or cars and keeps its own, as before, so 0.2.42 players can join a
+  server with population on; they just do not see the shared people
+  ([for tool authors](client-and-tools.md)).
+
+## Pedestrians
+
+```toml
+[population]
+enabled = true
+classes = ["pedestrians"]          # absent: pedestrians only
+models = ["2D0764B63AE0CB7E", "2A183FEB65E84A8C:4"]   # "<16 hex digits>[:outfits]"; required
+peds_per_area = 12                 # 0-24, per area around players
+spawn_min_m = 25                   # 5-200; spawned out of view, this far from players at least
+spawn_max_m = 90                   # 10-250
+owner_radius_m = 90                # 20-250
+despawn_after_s = 10               # 1-600: nobody near this long, they go
+# seed = 1234                      # a fixed random seed (tests); 0 or absent: from the clock
+# spots = ["120.5 -340.2 12.0"]    # fixed spawn points (demos, tests), server frame
+```
+
+`models` is the list the server picks from, each with the number of outfits it may choose among
+(without a count, the character creator catalogue's outfits for the model). The Online preset lists
+eight creator adults. Without `models` the server falls back to `[online] ambient_ped_models`; with
+neither, `enabled = true` stops the server with "[population] enabled requires [population]
+models".
+
+Games that take part show no pedestrians of their own while population is on. The pedestrians are
+invincible in this version.
+
+## Traffic and parked cars
+
+```toml
+[population]
+enabled = true
+classes = ["pedestrians", "traffic", "parked"]
+cars_per_area = 16                 # 0-32
+parked_per_area = 24               # 0-48
+car_spawn_min_m = 60               # 20-300
+car_spawn_max_m = 180              # 40-400
+cruise_min_mps = 9                 # 2-40: each car's cruise speed is picked in this range
+cruise_max_mps = 15                # 2-60
+driving_style = 786603             # the game's driving style flags
+car_despawn_after_s = 10           # 1-600
+car_models = []                    # 16 hex digit model keys; empty: the vehicle catalogue's ground cars
+car_looks = []                     # vehicle looks ("SLOT:ITEM,..."); empty: each game keeps its own paint
+road_spots = []                    # "x y z heading", added to the spots learned from players' driving
+parked_spots = []                  # "x y z heading", added to the spots learned where players stop
+```
+
+The server picks each car's model, paint, driver (from `[population] models` and an outfit) and
+cruise speed. Road spots are learned where players drive and kerb spots where they stop after
+driving, so traffic appears where players have been. Parked cars stay put (dormant) until a player
+gets in.
+
+- **Getting in.** The player who enters or jacks a shared car becomes its owner at once; every
+  other player sees the entering, the jacking and the ride. A jacked NPC driver gets out and flees
+  for everyone.
+- **Paint.** A car's first owner reports the paint its game gave it, and that paint wins for
+  everyone ([Vehicle paint](#vehicle-paint)).
+- **Rollback.** `classes = ["pedestrians"]` (or `enabled = false`).
+
+## Police
+
+```toml
+[population.police]
+enabled = false
+ped_models = ["s_m_x_vc_policedispatch_00", "s_f_x_vc_policedispatch_00"]   # creator model names or 16 hex digits
+vehicle_models = []           # vehicle catalogue names of police cars; empty: officers come on foot
+units_per_star = 1            # 1-4 units per wanted star...
+max_units = 4                 # 1-8 ...at most this many per wanted player
+peds_per_unit = 2             # 1-4
+spawn_min_m = 70              # 20-300
+spawn_max_m = 160             # 30-400
+spawn_every_s = 2             # 0.5-60
+```
+
+Needs `[population] enabled = true`. While a player's wanted level (the server's shared level,
+`[combat]`) is above 0, the server sends police units near that player. The wanted player's game
+runs them (they chase that player) and everyone else sees them. With `vehicle_models`, a player
+whose game runs server cars gets units in a car: an officer drives, the others ride along. The
+game's own random police are off in every game while population is on. Officers are NPCs:
+`msix.npcs.set_state` works on them too.
+
+## NPC sites
+
+A site is a named place with fixed NPCs (bank tellers and guards, a shop clerk, soldiers at a base)
+that exist while any player is within its radius, the same for everyone, and go a while after the
+last player left.
+
+```toml
+[[population.sites]]
+name = "bank_downtown"             # unique, 1-64 bytes
+instance = "world"                 # default
+x = 120.5                          # the centre, server frame (stand there in game and type /where)
+y = -340.2
+z = 12.0
+radius_m = 80                      # 10-1000: a player this close activates it
+despawn_after_s = 30               # 1-3600
+max_extras = 32                    # 0-64: NPCs resources may add while it is active
+# ambient_models = ["s_m_x_aa_navycombat_00"]   # pedestrians spawned inside the radius use these (a military zone)
+
+[[population.sites.npcs]]          # at most 48 per site
+model = "s_f_x_aa_banktellermid_00"   # creator model name or 16 hex digits
+outfit = "random"                  # or a number
+x = 118.0
+y = -338.5
+z = 12.0
+heading = 90.0                     # degrees, clockwise from +Y
+behaviour = "stand"                # "stand", "guard", "wander", "wander:<m>" or "scenario:<hash>"
+```
+
+The Online preset ships two commented-out placeholder sites (a bank and a military base): no real
+coordinates are known yet.
+
+### `msix.npcs` (Lua)
+
+Permission `sixm.npcs`. Without `[population] enabled = true` every call raises
+`population is off`. Reference: [msix.npcs](../reference/msix.npcs.md).
+
+| Function | Does |
+|---|---|
+| `msix.npcs.sites()` | `{{name, instance, x, y, z, radius, active, npcs = {id, ...}}, ...}`: every site, whether a player is near, its NPC ids |
+| `msix.npcs.list{site = "bank_downtown"}` | `{{entity, site, model, outfit, behaviour, state, x, y, z, heading, owner}, ...}`; no `site`: every site NPC |
+| `msix.npcs.set_state{entity = id, state = "hands_up"}` | `normal`, `hands_up`, `cower`, `flee` or `dead`; every game applies it |
+| `msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}` | Adds an NPC at an active site (within its radius + 50 m); returns its entity id. It goes when the site deactivates |
+| `msix.npcs.remove{entity = id}` | Removes a site NPC now (a fixed one returns when the site activates again) |
+
+```lua
+-- A holdup: the tellers put their hands up and the guards cower, for every player.
+msix.on("acme.heist.started", function(e, info)
+  if info.source ~= "acme.heist" then return end
+  for _, npc in ipairs(msix.npcs.list{site = "bank_downtown"}) do
+    msix.npcs.set_state{entity = npc.entity, state = npc.behaviour == "guard" and "cower" or "hands_up"}
+  end
+end)
+```
+
+Entity ids are the ids every player's game knows, so a page or event can name one. Tests stub the
+functions: `s:stub("npcs.list", function(q) return {...} end, "sixm.npcs")`.
+
+## Weapons
+
+Other players see the weapon a player holds, where they aim, their shots and reloads. A 0.2.43
+client sends its weapon state with its movement; the server checks it and forwards it.
+
+```toml
+[weapons]
+enabled = true                # default
+allowed = "any"               # or a list of weapon hashes: the others are shown holstered
+deny = []                     # weapon hashes always shown holstered (logged as weapon_denied)
+max_shots_per_second = 20     # shots above it are not shown (logged as weapon_fire_rate)
+# [weapons.pellets]           # projectiles per shot, for the hit check (shotguns); default 1
+# "0x12345678" = 8
+
+[combat]
+weapon_checks = "log"         # each hit is checked against the shooter's weapon state: "log" writes weapon_check
+                              # lines, "off" skips it ("enforce" is not available yet and logs a warning)
+aim_cone_deg = 45             # 5-180: a firearm hit within this of a fresh aim direction
+```
+
+A player under spawn or teleport protection is shown holstered. Some weapons may still show
+holstered on other players' games until a later game-module update.
+
+## Vehicle paint
+
+Every player's game makes its own copy of a SixM car, and until 0.2.42 each game picked the car's
+paint on its own. From 0.2.43 the server keeps one **look** per car and every 0.2.43 game puts it on:
+
+- A look is `PRESET;SLOT:ITEM,SLOT:ITEM,...` (an optional kit preset, then up to 64 mod-item slots, 8
+  hex digits each). `online.garage` saves personal vehicles' looks in this form.
+- It comes from the car record's `metadata.look` (a resource may set it when it spawns a car;
+  a personal vehicle's saved paint), otherwise from the first report of the driver's game. After that
+  only the driver changes it (a paint shop, a mod menu), at most once every 2 s.
+- Kit presets (a police or taxi version) are not applied yet: they show only in the game that
+  applied them.
+
+## Roll it back
+
+Everything here can be switched off in `gameplay.toml` without a reinstall: `[population]
+enabled = false`, `[population.police] enabled = false`, `[weapons] enabled = false`. Restart the
+server after a change. A 0.2.43 server with population off behaves like 0.2.42 for pedestrians,
+traffic and police.
+
+## What is planned
+
+- Pedestrians that react, fight and get hurt; scenarios for everyone.
+- Native police dispatch for crews (several suspects), world events.
+- Kit presets for shared cars; aircraft that bank and roll for others.
 
 ---
 
@@ -2112,6 +2954,7 @@ reaches your Lua. The server still sends such a page and prints a `content_warni
 Your Lua side registers the same method name with `msix.ui.register_method`. A complete page:
 
 ```html
+
 <script src="/_msix/msix-ui.js"></script>
 <button id="buy">Buy</button>
 <script src="shop.js"></script>
@@ -2218,7 +3061,7 @@ Page: developers/testing.md
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.41.
+needed. SixM 0.2.43.
 
 ```text
 sixm-server --test-resource resources/acme.taxi
@@ -2276,6 +3119,7 @@ resource's scripts run when the case first needs them: a command, an event, a pa
 | `s:dependency(id, {exports = {name = fn}})` | Provides a declared dependency and its exports |
 | `s:config{key = value}` | Overrides keys of `config.toml` |
 | `s:deny(permission)` | A server that did not grant it |
+| `s:menu{mode, roles, features}` **0.2.43** | The server's `[menu]` table for `msix.menu.*`; `s:player{roles = {...}}` gives a player roles, `s:menu_policy(session)` and `s:menu_set(session, t)` call `msix.menu.*` as the resource would. `s:player{game_wallet = {...}}` is what `msix.players.game_wallet` returns. Stub `msix.npcs.*` and `msix.combat.raise_wanted` with `s:stub` |
 | `s:player{session, name, character_id?, account_id?}` | A player who is online (any time) |
 
 **Drive:**
@@ -2484,11 +3328,164 @@ to the API.
 
 Page: developers/upgrading.md
 
-# Upgrading to SixM 0.2.42
+# Upgrading to SixM 0.2.43
 
-What changes for server owners and resource developers between SixM 0.2.40, 0.2.41 and 0.2.42. A
-server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new grants, player
-commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+What changes for server owners and resource developers between SixM 0.2.40, 0.2.41, 0.2.42 and
+0.2.43. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
+grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.42 to 0.2.43
+
+0.2.43 is a big update: homes for sale, a garage of cars, furniture and staff money; the game's
+pocket cash kept in step with SixM cash; PvP protection; races you join on purpose with at least two
+cars and a starting grid; street races and a taxi job; the F8 menu's policy for each server; weapons
+and car paint everyone sees; and, off by default, the first parts of a shared world (pedestrians,
+traffic, parked cars, police, NPC sites) and shared robberies. Community servers that cannot reach
+the account service no longer refuse every login.
+
+**Labels.** Implemented: tested and on. Experimental: tested offline and headless, not yet played
+in game; they are marked below and on their pages.
+
+### Updating a 0.2.42 server
+
+Automatic. 0.2.43 has three numbers: the Linux installer's hourly timer updates it while nobody is
+playing, Windows and Pterodactyl at the next start. The world (`sixm-data`: database, configuration,
+resources and TLS identity) is kept and backed up first.
+
+| Platform | Update | Once, recommended |
+|---|---|---|
+| [Linux installer](../hosting/linux.md) | Automatic, or `sudo sixm update` (disconnects players) | Nothing |
+| [Pterodactyl](../hosting/pterodactyl.md) | **Restart** with Auto Update on, or **Reinstall** | Nothing (the 0.2.42 egg takes four-number versions) |
+| [Windows](../hosting/windows.md) | Restart `start.cmd` | Nothing |
+| [Docker](../hosting/docker.md) | The image is not published yet | |
+
+**Your data folder's resources and `gameplay.toml`.** An update replaces the server program, not
+`sixm-data`. A server set up from the preset keeps its 0.2.42 resources and settings until you copy
+the new ones. The account-check fix, PvP protection, weapon sync and car paint work at once; for the
+rest:
+
+1. Back up `sixm-data/gameplay.toml` and `sixm-data/resources/`.
+2. From the new server's `presets/freeroam/resources/`, copy into `sixm-data/resources/`:
+   - the changed ones, replacing yours: `online.activities` (1.4.0), `online.chat` (1.4.0),
+     `online.garage` (2.0.0), `online.homes` (1.6.0), `online.progression` and `online.races`;
+   - the new ones: `online.property`, `online.furniture`, `online.bank`, `online.street`,
+     `online.jobs.taxi` and `online.robberies`.
+
+   Copy back any `config.toml` edits of your own.
+3. Compare `sixm-data/gameplay.toml` with the new `presets/freeroam/gameplay.toml.in` and add what
+   you want: the start list, the [grants](#grants), the [player commands](#player-commands) and
+   the [settings](#settings) below. The quickest way to everything is a new data folder.
+4. Restart the server. `resource list` shows the new resources started; `resource info online.homes`
+   shows `1.6.0`.
+
+### Breaking changes
+
+| What | Before | 0.2.43 | Keep the old way |
+|---|---|---|---|
+| **Joining a race** | Walking or driving into a start area joined its lobby; one racer could race alone | Only on purpose: `/race join <id>`, F8 > Online > Races, or stopping in a start's circle for 5 s. A race needs 2 racers, each driving their own car in a vehicle race; a lone or shared-car racer is taken out at the countdown | `min_racers` and `separate_cars` in `[resource_config."online.races"]` (below 2 only with a test resource); `[auto_join] enabled = false` turns the circle off. `start_join` is gone |
+| **The game's pocket cash** (`online` mode and preset) | The game's own wallet; the HUD panel showed server cash | `[economy] game_wallet = "sync"`: the pocket shows the character's SixM cash, and the game's own spends (a repair, a shop, an NPC) are charged to it. Experimental | `[economy] game_wallet = "off"` in `gameplay.toml` |
+| **PvP protection** | Not there | On wherever `[combat]` is on (`pvp_protection = true` by default): each player may switch it on in F8 | `[combat] pvp_protection = false` |
+| **Account check on community servers** | A server that could not reach the account service refused every SixM login | It admits a login on its verified join token (signature, this server's key, expiry, one use) and logs `login_unchecked` | `[auth] online_status_unavailable = "refuse"` |
+| **`[population]` models** | (new) | `[population] enabled = true` needs `[population] models` (or `[online] ambient_ped_models`); without either the server stops with the reason | Leave `[population]` off |
+| **`online.activities` grant** | | 1.4.0 needs `store` (it keeps the escrow decisions of bets and rides) | Add `"store"` to its grant |
+
+### Players
+
+Players need the 0.2.43 launcher for the shared world, weapon and paint sync, PvP protection, the
+races menu and start circles, the homes and furniture pages and the wallet sync. Older clients still
+join and play: they keep their own pedestrians and traffic, see others' weapons holstered and cars in
+their own paint, and miss the new menus. `min_client_version = "0.2.43"` (or
+`--min-client-version 0.2.43`) refuses them with "Update required" once the launcher is out.
+
+### Grants
+
+| Resource | Grant | For |
+|---|---|---|
+| `online.activities` | add `store` | Bets' and rides' escrow decisions |
+| `online.property` | `economy.read`, `economy.admin`, `sessions.read`, `store`, `sixm.ui.send`, `ui.methods`, `ui.events`, `commands.register`, `timers` | Homes for sale |
+| `online.furniture` | `economy.read`, `economy.admin`, `sessions.read`, `store`, `sixm.ui.send`, `ui.methods`, `ui.events`, `commands.register` | Furniture |
+| `online.bank` | `economy.read`, `economy.admin`, `sessions.read`, `sixm.players.status`, `sixm.players.permissions`, `store`, `sixm.ui.send`, `commands.register`, `ui.methods` | Staff money |
+| `online.street`, `online.jobs.taxi` | `sessions.read`, `instances.read`, `world.read`, `vehicles.read`, `store`, `sixm.ui.send`, `commands.register`, `timers` | Street races, the taxi job |
+| `online.robberies` | `economy.read`, `economy.admin`, `sessions.read`, `instances.read`, `world.read`, `vehicles.read`, `store`, `sixm.ui.send`, `commands.register`, `timers`, `sixm.npcs`, `sixm.wanted`, `sixm.players.status` | Shared robberies (off in its config) |
+
+New permissions for your own resources: `sixm.menu.read`, `sixm.menu.manage`, `sixm.players.wallet`,
+`sixm.wanted`, `sixm.npcs` ([permissions](../reference/permissions.md)). On an official realm,
+`online.progression`'s `currency_resources` must list every resource that holds `economy.admin`
+(its 0.2.43 config lists `online.property`, `online.furniture`, `online.bank` and
+`online.robberies`); `grant_sources` adds `online.robberies`.
+
+### Settings
+
+| Where | What changed |
+|---|---|
+| `[economy]` | New: `game_wallet` (`off`, `read`, `mirror`, `sync`; `sync` in the `online` mode and preset), `game_wallet_cap` (20000), `game_bank` (`off`, `read`). [The game's wallet](game-wallet.md) |
+| `[menu]`, `[menu.features]` | New: who may open the F8 menu and which features work. Absent: everyone, everything. [Menu policy](menu-policy.md) |
+| `[combat]` | New: `pvp_protection` (true), `pvp_protection_default` (false), `pvp_protection_cooldown_s` (30), `pvp_protection_combat_s` (15); `weapon_checks` (`log`), `aim_cone_deg` (45) |
+| `[weapons]` | New: `enabled` (true), `allowed` (`"any"`), `deny`, `max_shots_per_second` (20), `[weapons.pellets]`. Experimental. [Shared world](shared-world.md#weapons) |
+| `[population]`, `[population.police]`, `[[population.sites]]` | New, off: shared pedestrians, traffic and parked cars, police, NPC sites. Experimental. [Shared world](shared-world.md) |
+| `[world] open_places` | New: every player's game opens the same places (shops, apartments, offices) while on your server. `true` in the Online preset, `false` by default |
+| `[auth] online_status_unavailable` | New: `admit` (community default) or `refuse` (the official realm's) when the account service cannot be reached |
+| `[presence]` | New: `enabled = false` keeps your server off players' Discord status (on by default) |
+| `online.races` | `start_join` is gone; new `start_hint`, `min_racers` (2), `separate_cars` (true), `grid_lead_s` (5), `start_timeout_s` (45), `lobby_ms` 30000, `[auto_join]` (`enabled`, `radius_m` 10, `leave_m` 15, `stop_mps` 2, `hold_s` 5), `[idle]` (`idle_s` 90). Every race's `min_players` is 2 |
+| `online.activities` | New: `max_stake`, `stake_resources`, `[limits] created_daily`, `received_daily` (0 = off) |
+| `online.robberies` | New, `enabled = false`: one line turns it on, places are learned from the game. Experimental |
+| `online.property`, `online.garage`, `online.bank`, `online.furniture` | New and changed keys: [Homes, garages and money](property.md#config) |
+
+### Player commands
+
+New in the `online` mode: `homes`, `furnish`, `money-give`, `money-take`, `money`, `pv-list`,
+`pv-select`, `streetrace`, `taxi`, `rob`, `rob-site` (the game's robbery report). Add them to your own
+`[player_commands] allowed` list if you keep one. `race` has new subcommands (`ui-list`, `ui-join`,
+`ui-leave`, `ui-route`) for the F8 Races menu.
+
+### Hosting
+
+- **The doctor checks the account service.** `sixm doctor` (Linux), `doctor.ps1` / `doctor.cmd`
+  (Windows) and `doctor.sh` test HTTPS to `auth.sixm.win` from the server's machine and read the
+  running server's `sixm-data/state/account-status.json`. Players see why a login was refused
+  (`SIXM-AUTH-1006`, `SIXM-AUTH-1007`) instead of "The server refused the account login"
+  ([troubleshooting](../hosting/troubleshooting.md#players-cannot-join)).
+- Nothing changes in the installer or the egg.
+
+### For resource developers
+
+- **New Lua functions** (all in the SDK and the [reference](../reference/README.md)):
+  `msix.menu.get_policy`, `msix.menu.set_policy` ([Menu policy](menu-policy.md)),
+  `msix.players.game_wallet` ([The game's wallet](game-wallet.md)), `msix.combat.raise_wanted`, and,
+  experimental, `msix.npcs.sites`, `list`, `set_state`, `spawn`, `remove` ([Shared world](shared-world.md#npc-sites)).
+- **New events:** `sixm.menu.blocked {session, character_id?, feature, method, source}`,
+  `sixm.wallet.rise {session, character_id, rise, outcome}`; from `online.robberies`:
+  `online.robbery.started`, `online.robbery.ended`; from `online.homes`: `online.home.moved`,
+  `online.home.entered`, `online.home.left`; `online.garage.parked`.
+- **New page methods:** `online.freeroam.pvp_protection {enabled}`; `online.races.list`, `join`,
+  `leave`, `route`; `online.property.*`, `online.furniture.*`, `online.garage.list`, `select`.
+- **`online.activities` 1.4.0:** escrow exports (`stake`, `settle_pot`, `settle_split`, `refund`,
+  `forfeit_stake`) for `stake_resources` only, and daily limits per account. A type resource that
+  pays rewards keeps working unchanged.
+- **`online.homes` 1.6.0:** ownership exports for `property_resources` (`catalogue`, `holdings`,
+  `grant`, `revoke`, `pin`, `route`, `settings`, `enter_from_garage`) and `room_of` for
+  `furniture_resources`. `home_of` is unchanged.
+- **Races:** a resource or test that started a race with one player needs two now, in separate cars.
+- **Money in the game's wallet:** with `game_wallet = "sync"` a cash change you make with
+  `msix.economy` shows in the game's pocket by itself. Never pay out from `msix.players.game_wallet`
+  or `sixm.wallet.rise`: the player's game reports them.
+- **Test kit:** `s:menu{...}`, `s:menu_policy(session)`, `s:menu_set(session, t)` and
+  `s:player{roles, game_wallet}`. Stub `msix.npcs.*` and `msix.combat.raise_wanted` with `s:stub`.
+- **Chat:** `online.chat` and `roleplay.chat` cut long messages by characters, never inside one
+  (Japanese, Russian or Arabic lines keep their last character).
+- **Frameworks:** the new [Frameworks](frameworks.md) guide maps ESX and QBCore to SixM, and the
+  [resource template](https://github.com/PlaySixM/resource-template) has a framework skeleton.
+
+### Log lines
+
+| `event` | Says |
+|---|---|
+| `account_check` | Whether the account service answers (`ok`, `detail`) |
+| `login_refused`, `login_unchecked` | A login refused at the account check, with the reason; a login admitted on its join token while the service could not be reached |
+| `pvp_protection` | A player's PvP protection changed (`why`: `player` or `menu-policy`) |
+| `menu_override` | A resource changed a player's F8 menu policy |
+| `game_wallet_spend` | The game's own spend charged to a character (`spent`, `charged_cents`, `short`) |
+| `weapon_check`, `weapon_denied`, `weapon_fire_rate` | Weapon sync's hit check (logged only), a denied weapon, shots over the limit |
 
 ## From 0.2.41 to 0.2.42
 
@@ -2745,8 +3742,8 @@ Page: developers/api-reference.md
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.41. Functions marked
-**0.2.38**, **0.2.40** or **0.2.41** are new in that release. The [scripting reference](../reference/README.md) has a page per
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.43. Functions marked
+**0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
 - [Values](#values) · [The resource](#the-resource) · [Logging](#logging) · [Events](#events) ·
@@ -2810,6 +3807,8 @@ msix.emit("acme.taxi.ride_started", {ride = 12})   -- to every resource listenin
 | `session.save` | `session`, `character_id` | Autosave, and before deactivation |
 | `resource.started`, `resource.stopped` | `id` | Any resource started or stopped |
 | `resource.stop` | `id` | Only to the stopping resource, before it unloads |
+| `sixm.menu.blocked` **0.2.43** | `session`, `character_id?`, `feature`, `method`, `source` (`server` or `menu`) | A player tried an F8 menu feature the policy blocks ([Menu policy](menu-policy.md)); at most once per player and feature every 2 s |
+| `sixm.wallet.rise` **0.2.43** | `session`, `character_id`, `rise`, `outcome` | A rise of a player's game wallet the NPC-loot rules did not credit ([The game's wallet](game-wallet.md)); a hint from the player's game, never money to pay out |
 
 Gameplay services raise `gameplay.*` events (money, items, characters); the [SDK](https://github.com/PlaySixM/sdk)'s `api/events.json`
 lists them with their fields.
@@ -2891,6 +3890,10 @@ if msix.has_permission("store") then ... end
 | `sixm.players.status` | `msix.players.status` |
 | `sixm.players.spectate` | `msix.players.spectate` (**0.2.41**) |
 | `sixm.players.permissions` | `msix.players.allowed` (**0.2.38**) |
+| `sixm.players.wallet` | `msix.players.game_wallet`: the game's own wallet as the player's game reports it (**0.2.43**) |
+| `sixm.menu.read` / `sixm.menu.manage` | `msix.menu.get_policy` / `msix.menu.set_policy` (**0.2.43**, [Menu policy](menu-policy.md)) |
+| `sixm.wanted` | `msix.combat.raise_wanted` (**0.2.43**) |
+| `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**, experimental, [Shared world](shared-world.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -2911,9 +3914,20 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.players.status{session}` | `sixm.players.status` | `{ping_ms?, role?, voice?}`: the player's reported ping, operator role and proximity voice (`on`, `off`, `talking`; absent without voice chat; `voice` **0.2.40**) |
 | `msix.players.allowed{session, permission}` **0.2.38** | `sixm.players.permissions` | `true` when the player's server roles hold the permission (operators included, custom roles from `server.toml [[roles]]`). `false` for an unknown session |
 | `msix.players.notify{session, text}` | `players.notify` | Sends a line of text (1-1000 bytes) to the player |
+| `msix.players.game_wallet(session)` **0.2.43** | `sixm.players.wallet` | `{cash, bank, observed_ms, mode, cap, mirror}`: the game's own pocket cash and bank app balance as the player's game last reported them (advisory), or `nil` ([The game's wallet](game-wallet.md)) |
+| `msix.menu.get_policy(session)` **0.2.43** | `sixm.menu.read` | The F8 menu's policy for the player: `{session, enabled, mode, features = {name = bool}, roles, overridden}`, or `nil` |
+| `msix.menu.set_policy(session, {enabled, roles, features} \| nil)` **0.2.43** | `sixm.menu.manage` | This resource's word on one player's menu (`nil` clears it); the game is told at once. Returns the new policy |
+| `msix.combat.raise_wanted{session, level, label?}` **0.2.43** | `sixm.wanted` | Raises a playing player's wanted level (1-5) as a shared level labelled `label`; never lowers. `true` when they have at least that level now |
 | `msix.players.spectate{session, target?}` **0.2.41** | `sixm.players.spectate` | What the player's game streams follows `target`, another player of the same instance, at any distance; the player's own character stays in scope. Without `target`: back to its own surroundings. `{entity}` (the target's entity, `"0"` when cleared) or `false` (not in the world, itself, another instance). The camera is up to the game: `online.chat` sends it the target's position |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
+
+## Shared NPCs (experimental)
+
+`msix.npcs.sites()`, `list{site?}`, `set_state{entity, state}`, `spawn{site, model, x, y, z, ...}` and
+`remove{entity}` (permission `sixm.npcs`, **0.2.43**): the NPCs of `[[population.sites]]` places,
+the same for every player. They need `[population] enabled = true`; otherwise each raises
+`population is off`. See [Shared world](shared-world.md#npc-sites).
 
 ## SixM Online
 
@@ -3112,6 +4126,7 @@ first needs them (or at `s:start()`).
 | `s:dependency(id, {exports = {name = fn}})` | A dependency and its exports (each declared dependency must be given) |
 | `s:config{key = value}` | Overrides configuration keys |
 | `s:deny(permission)` | Models a server that did not grant it |
+| `s:menu{mode, roles, features}` **0.2.43** | The server's `[menu]` table for `msix.menu.*`; `s:player{roles = {...}}` gives a player roles, `s:menu_policy(session)` and `s:menu_set(session, t)` call `msix.menu.*` as the resource would. `s:player{game_wallet = {...}}` is what `msix.players.game_wallet` returns. Stub `msix.npcs.*` and `msix.combat.raise_wanted` with `s:stub` |
 | `s:player{session, name, character_id?, account_id?}` | A player who is online (any time) |
 | `s:http(prefix, handler)` | A backend: `msix.http` requests whose URL starts with `prefix` go to `handler(request)`, which returns `{status, body, json, headers}` or `{code, error}`. Other URLs are refused (`not_allowed:`) |
 
@@ -3880,6 +4895,7 @@ end
 | [`msix.players.spectate`](#msixplayersspectate) | `sixm.players.spectate` |
 | [`msix.players.allowed`](#msixplayersallowed) | `sixm.players.permissions` |
 | [`msix.players.notify`](#msixplayersnotify) | `players.notify` |
+| [`msix.players.game_wallet`](#msixplayersgame_wallet) | `sixm.players.wallet` |
 
 ### msix.players.vitals
 
@@ -4048,6 +5064,22 @@ Permission: `players.notify`. Status: alpha server contract.
 | `text` | string 1-1000 bytes |
 
 Raises: `invalid` (text must be 1-1000 bytes).
+
+### msix.players.game_wallet
+
+```lua
+msix.players.game_wallet(session)
+```
+
+Returns {cash, bank, observed_ms, mode, cap, mirror}: the game's own pocket cash and its bank app balance in whole dollars as the player's game last reported them, with when (Unix ms), the server's [economy] game_wallet mode and cap and the mirror's state; nil without a report, for a player not playing, or with game_wallet = "off" (and game_bank off). Advisory: the player's game reports it, so never pay out from it.
+
+Permission: `sixm.players.wallet`. New in SixM 0.2.43. Status: alpha server contract.
+
+| Argument | Accepts |
+|---|---|
+| `session` | string (the player's session; a table {session = ...} works too) |
+
+Raises: players.game_wallet(session).
 
 ## Errors
 
@@ -6629,6 +7661,256 @@ A call without the permission raises `<function> requires permission '<permissio
 
 ---
 
+Page: reference/msix.menu.md
+
+# msix.menu: The F8 menu's policy
+
+Read what the SixM Menu (F8) offers a player on this server and change it for one player: open or closed, extra roles, single features on or off. The server also refuses the actions of a blocked feature it serves itself.
+
+Guide: [F8 menu policy](../developers/menu-policy.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- On duty: noclip for this officer only; off duty: back to the server's [menu] rules.
+msix.on("acme.police.duty", function(e)
+  if e.on_duty then
+    msix.menu.set_policy(e.session, {roles = {"police"}, features = {noclip = true}})
+  else
+    msix.menu.set_policy(e.session, nil)
+  end
+end)
+
+msix.on("sixm.menu.blocked", function(e)
+  if e.source == "server" then msix.log.warn(e.session .. " tried " .. e.feature) end
+end)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.menu.get_policy`](#msixmenuget_policy) | `sixm.menu.read` |
+| [`msix.menu.set_policy`](#msixmenuset_policy) | `sixm.menu.manage` |
+
+### msix.menu.get_policy
+
+```lua
+msix.menu.get_policy(session)
+```
+
+Returns {session, enabled, mode, features = {teleport = true, ...}, roles = {...}, overridden}: the F8 menu (SixM Menu) as this player gets it on this server ([menu] in gameplay.toml, the player's roles, a resource's set_policy); nil when the session is not playing.
+
+Permission: `sixm.menu.read`. New in SixM 0.2.43. Status: alpha server contract.
+
+| Argument | Accepts |
+|---|---|
+| `session` | string (a table {session = ...} works too) |
+
+Raises: menu.get_policy(session).
+
+### msix.menu.set_policy
+
+```lua
+msix.menu.set_policy(session, policy?)
+```
+
+Returns the new policy (get_policy's shape). The player's game is told at once. It lasts until it is cleared or the player leaves (a reconnect keeps it). Features: teleport, vehicle_spawn, vehicle_tools, god_mode, never_wanted, weapons, noclip, freecam, sandbox, visuals, player_list, spectate, appearance, pvp_protection.
+
+Permission: `sixm.menu.manage`. New in SixM 0.2.43. Status: alpha server contract.
+
+| Argument | Accepts |
+|---|---|
+| `session` | string |
+| `policy` | table? {enabled = boolean?, roles = {role, ...}?, features = {name = boolean}?}; nil clears this resource's word and the configuration applies again |
+
+Raises: `not-found` (the session is not playing), menu.set_policy: unknown key, unknown feature, a role that is not 1-32 of a-z 0-9 _ -, or a value that is not true or false.
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+| Code | Meaning |
+|---|---|
+| `not-found` | An unknown character, account, item, shop, property or offer |
+
+---
+
+Page: reference/msix.combat.md
+
+# msix.combat: Combat
+
+Raise a player's wanted level as a shared level, for example when your resource decides a crime happened (a robbery alarm). The server's combat events (sixm.combat.hit, sixm.wanted.changed) tell you what players did.
+
+Guide: [SixM Online for resource developers](../developers/sixm-online.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- An alarm: everyone inside the bank gets two stars.
+for _, s in ipairs(inside_bank) do
+  msix.combat.raise_wanted{session = s, level = 2, label = "a robbery crew"}
+end
+
+msix.on("sixm.wanted.changed", function(e)
+  if e.level == 0 then msix.log.info(e.session .. " lost the police") end
+end)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.combat.raise_wanted`](#msixcombatraise_wanted) | `sixm.wanted` |
+
+### msix.combat.raise_wanted
+
+```lua
+msix.combat.raise_wanted{session, level, label?}
+```
+
+Returns true when the player has at least that wanted level now (a shared level: the game raises its stars and, with [population.police], the server's police come); false when [combat] is off or the player is not playing. Never lowers a level; it is lost like any shared level (sixm.wanted.changed level 0, reason escaped) and never spreads to passengers.
+
+Permission: `sixm.wanted`. New in SixM 0.2.43. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `level` | integer 1-5 |
+| `label` | string? (at most 48 bytes; the game shows "Wanted: you are with <label>") |
+
+Raises: combat.raise_wanted expects {session = string, level = 1-5, label = string (at most 48 bytes)?}.
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
+Page: reference/msix.npcs.md
+
+# msix.npcs: Shared NPCs (experimental)
+
+The NPCs of [[population.sites]] places (bank tellers and guards, soldiers at a base) that every player sees the same: list them, set a state every game applies (hands up, cower, flee), add and remove extra NPCs while a site is active. Needs [population] enabled = true; not yet played in game.
+
+Guide: [Shared world](../developers/shared-world.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- A holdup: the bank's staff put their hands up for every player.
+for _, npc in ipairs(msix.npcs.list{site = "bank_downtown"}) do
+  msix.npcs.set_state{entity = npc.entity, state = "hands_up"}
+end
+-- A guard at the door while the site is active.
+local guard = msix.npcs.spawn{site = "bank_downtown", model = "s_m_x_aa_securityguardbank_00",
+  x = 120.5, y = -340.2, z = 12.0, heading = 90, behaviour = "guard"}
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.npcs.sites`](#msixnpcssites) | `sixm.npcs` |
+| [`msix.npcs.list`](#msixnpcslist) | `sixm.npcs` |
+| [`msix.npcs.set_state`](#msixnpcsset_state) | `sixm.npcs` |
+| [`msix.npcs.spawn`](#msixnpcsspawn) | `sixm.npcs` |
+| [`msix.npcs.remove`](#msixnpcsremove) | `sixm.npcs` |
+
+### msix.npcs.sites
+
+```lua
+msix.npcs.sites()
+```
+
+Returns array of {name, instance, x, y, z, radius, active, npcs}: every [[population.sites]] place of gameplay.toml, whether a player is within its radius now (its NPCs exist only then) and the entity ids of its NPCs.
+
+Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contract.
+
+Raises: population is off ([population] enabled = false).
+
+### msix.npcs.list
+
+```lua
+msix.npcs.list([{site?}])
+```
+
+Returns array of {entity, site, model, outfit, behaviour, state, x, y, z, heading, owner}: the NPCs of one site or of every site. entity is the id every player's game knows; model is 16 hex digits; state is normal, hands_up, cower, flee or dead; owner is the session whose game runs the NPC ("0": nobody yet).
+
+Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `site` | string? (a [[population.sites]] name; omitted: every site NPC) |
+
+Raises: population is off ([population] enabled = false).
+
+### msix.npcs.set_state
+
+```lua
+msix.npcs.set_state{entity, state}
+```
+
+Returns true; every game that shows the NPC applies the state (sent with the NPC to players who see it later).
+
+Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `entity` | integer (an entity id from npcs.list or npcs.sites; police officers too) |
+| `state` | string: normal, hands_up, cower, flee or dead |
+
+Raises: population is off ([population] enabled = false), npcs.set_state({entity = id, state = ...}), npcs.set_state: state is normal, hands_up, cower, flee or dead, npcs.set_state: no such NPC.
+
+### msix.npcs.spawn
+
+```lua
+msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}
+```
+
+Returns integer: the new NPC's entity id, the same for every player. It goes when the site deactivates (no player within its radius for despawn_after_s), or with npcs.remove.
+
+Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `site` | string (a [[population.sites]] name; the site must be active: a player within its radius) |
+| `model` | string (16 hex digits, or a creator model name such as s_m_x_aa_securityguardbank_00) |
+| `outfit` | integer? (0-4095; default: a random outfit of the model) |
+| `x` | number |
+| `y` | number |
+| `z` | number |
+| `heading` | number? (degrees, clockwise from +Y) |
+| `behaviour` | string? (stand (default), guard, wander, wander:<m> or scenario:<hash>) |
+
+Raises: population is off ([population] enabled = false), npcs.spawn: finite x, y, z are required, npcs.spawn: model is 16 hex digits or a creator model name, npcs.spawn: no such site, npcs.spawn: the site is not active (no player within its radius), npcs.spawn: outside the site, npcs.spawn: the site is full, npcs.spawn: behaviour is stand, guard, wander, wander:<m> or scenario:<hash>.
+
+### msix.npcs.remove
+
+```lua
+msix.npcs.remove{entity}
+```
+
+Returns true when it was a site NPC and is gone now (a fixed NPC of the site comes back when the site activates again); false otherwise.
+
+Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `entity` | integer |
+
+Raises: population is off ([population] enabled = false), npcs.remove({entity = id}).
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
 Page: reference/events.md
 
 # Server events
@@ -6674,6 +7956,8 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `http.response` | server (info.source == "host"; resources can emit an event with this name, so check it) | `id`, `resource` |
 | `sixm.combat.hit` | server combat (gameplay.toml [combat]); after each accepted hit between players | `attacker_session`, `victim_session`, `attacker`, `victim`, `kind`, `damage`, `killed` |
 | `sixm.wanted.changed` | server combat (gameplay.toml [combat] wanted level) | `session`, `character_id`, `level`, `was`, `source`, `origin_session`, `reason` |
+| `sixm.menu.blocked` | server (gameplay.toml [menu]): a player tried an F8 menu feature the policy blocks; at most once per player and feature every 2 s (0.2.43) | `session`, `character_id`, `feature`, `method`, `source` |
+| `sixm.wallet.rise` | server ([economy] game_wallet and NPC loot): a rise of a player's game wallet that the NPC-loot rules did not credit (no kill, too large, no kill data); a robbery resource counts it as its take (0.2.43) | `session`, `character_id`, `rise`, `outcome` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.
 
@@ -6721,12 +8005,17 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
+| `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
+| `sixm.menu.read` | [`msix.menu.get_policy`](msix.menu.md#msixmenuget_policy) |
+| `sixm.npcs` | [`msix.npcs.sites`](msix.npcs.md#msixnpcssites), [`msix.npcs.list`](msix.npcs.md#msixnpcslist), [`msix.npcs.set_state`](msix.npcs.md#msixnpcsset_state), [`msix.npcs.spawn`](msix.npcs.md#msixnpcsspawn), [`msix.npcs.remove`](msix.npcs.md#msixnpcsremove) |
 | `sixm.online.policy` | [`msix.online.resources`](msix.online.md#msixonlineresources) |
 | `sixm.online.spawn` | [`msix.online.set_spawn`](msix.online.md#msixonlineset_spawn), [`msix.online.clear_spawn`](msix.online.md#msixonlineclear_spawn) |
 | `sixm.players.permissions` | [`msix.players.allowed`](msix.players.md#msixplayersallowed) |
 | `sixm.players.spectate` | [`msix.players.spectate`](msix.players.md#msixplayersspectate) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
+| `sixm.players.wallet` | [`msix.players.game_wallet`](msix.players.md#msixplayersgame_wallet) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |
+| `sixm.wanted` | [`msix.combat.raise_wanted`](msix.combat.md#msixcombatraise_wanted) |
 | `store` | [`msix.store.get`](msix.store.md#msixstoreget), [`msix.store.set`](msix.store.md#msixstoreset), [`msix.store.delete`](msix.store.md#msixstoredelete), [`msix.store.incr`](msix.store.md#msixstoreincr), [`msix.store.set_many`](msix.store.md#msixstoreset_many), [`msix.store.delete_many`](msix.store.md#msixstoredelete_many), [`msix.store.keys`](msix.store.md#msixstorekeys) |
 | `timers` (baseline) | [`msix.timer.after`](msix.timer.md#msixtimerafter), [`msix.timer.every`](msix.timer.md#msixtimerevery), [`msix.timer.cancel`](msix.timer.md#msixtimercancel) |
 | `ui.events` | [`msix.ui.emit`](msix.ui.md#msixuiemit) |
@@ -6763,6 +8052,11 @@ Methods and events of the server's own interface that a page may use with the ma
 | `online.players.spectate_stop` | `app.call:online.players.spectate_stop` | SixM Online player actions (online.chat 1.4; 0.2.41): stop spectating. The event online.player.spectate {active = false, reason = "stopped"} follows. |
 | `online.players.block` | `app.call:online.players.block` | SixM Online player actions (online.chat 1.4; 0.2.41): Block Teleports. While you block a player, the server refuses their teleports to you, their spectating of you, and their waypoints and locates of you, and ends a spectate of you. Kept with your character (by their character id, across rejoins and restarts), at most 200 players. online.players.list marks them blocked. |
 | `online.wallet` | `app.call:online.wallet` | the local character's cash as the game counts it (null when unknown). Answered by the game client; the server is not involved. |
+| `online.freeroam.pvp_protection` | `app.call:online.freeroam.pvp_protection` | PvP protection (0.2.43, F8 > Online > PvP Protection): while on, the player takes no damage from other players and deals none; the world's damage is unchanged. Served by the server ([combat] pvp_protection). Refused (code refused) while wanted, within [combat] pvp_protection_combat_s of a fight between players, within pvp_protection_cooldown_s of the last change, or when the menu policy blocks the pvp_protection feature; switching off is never refused for being wanted or fighting. The player's game gets player.pvp_protection {enabled, available, why?}. |
+| `online.races.list` | `app.call:online.races.list` | SixM Online races (online.races, 0.2.43): F8 > Online > Races. The server runs the player command race with the connection's own session; every answer is the list of races (players joined / needed, distance to the start from the server's position, state Open, Waiting, Racing or Joined). |
+| `online.races.join` | `app.call:online.races.join` | SixM Online races (online.races, 0.2.43): F8 > Online > Races. The server runs the player command race with the connection's own session; every answer is the list of races (players joined / needed, distance to the start from the server's position, state Open, Waiting, Racing or Joined). Join Race: the same as /race join <id>. |
+| `online.races.leave` | `app.call:online.races.leave` | SixM Online races (online.races, 0.2.43): F8 > Online > Races. The server runs the player command race with the connection's own session; every answer is the list of races (players joined / needed, distance to the start from the server's position, state Open, Waiting, Racing or Joined). Leave Race: works in every state. |
+| `online.races.route` | `app.call:online.races.route` | SixM Online races (online.races, 0.2.43): F8 > Online > Races. The server runs the player command race with the connection's own session; every answer is the list of races (players joined / needed, distance to the start from the server's position, state Open, Waiting, Racing or Joined). Set Waypoint to Start: the game sets its waypoint at the race's start, at any distance. |
 
 | Event | Permission | |
 |---|---|---|

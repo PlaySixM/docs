@@ -7,6 +7,13 @@ resources and TLS identity) stays, so players keep the same join details.
 
 `https://downloads.sixm.win/server/latest.txt` names the newest version.
 
+**From 0.2.42 to 0.2.43:** automatic, like every update before it (Linux within the hour while
+nobody plays; Windows and Pterodactyl at the next start). The update replaces the server program
+only: copy the new and changed SixM Online resources and the settings you want into `sixm-data`,
+and read the breaking changes (race joining, the game's wallet, PvP protection, the account check)
+in [Upgrading to 0.2.43](../developers/upgrading.md#from-0242-to-0243). Players need the 0.2.43
+launcher for the new features; older clients still join.
+
 **From 0.2.41 to 0.2.42:** automatic, like every update before it: a 0.2.41 server reads `0.2.42`
 and updates itself (Linux: within the hour while nobody plays; Windows and Pterodactyl: at the next
 start). Players need the 0.2.42 launcher for the new pool prompt, the race start grid and NPC loot;

@@ -33,6 +33,7 @@ end
 | [`msix.players.spectate`](#msixplayersspectate) | `sixm.players.spectate` |
 | [`msix.players.allowed`](#msixplayersallowed) | `sixm.players.permissions` |
 | [`msix.players.notify`](#msixplayersnotify) | `players.notify` |
+| [`msix.players.game_wallet`](#msixplayersgame_wallet) | `sixm.players.wallet` |
 
 ### msix.players.vitals
 
@@ -201,6 +202,22 @@ Permission: `players.notify`. Status: alpha server contract.
 | `text` | string 1-1000 bytes |
 
 Raises: `invalid` (text must be 1-1000 bytes).
+
+### msix.players.game_wallet
+
+```lua
+msix.players.game_wallet(session)
+```
+
+Returns {cash, bank, observed_ms, mode, cap, mirror}: the game's own pocket cash and its bank app balance in whole dollars as the player's game last reported them, with when (Unix ms), the server's [economy] game_wallet mode and cap and the mirror's state; nil without a report, for a player not playing, or with game_wallet = "off" (and game_bank off). Advisory: the player's game reports it, so never pay out from it.
+
+Permission: `sixm.players.wallet`. New in SixM 0.2.43. Status: alpha server contract.
+
+| Argument | Accepts |
+|---|---|
+| `session` | string (the player's session; a table {session = ...} works too) |
+
+Raises: players.game_wallet(session).
 
 ## Errors
 

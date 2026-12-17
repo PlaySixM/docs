@@ -1,8 +1,8 @@
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.41. Functions marked
-**0.2.38**, **0.2.40** or **0.2.41** are new in that release. The [scripting reference](../reference/README.md) has a page per
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.43. Functions marked
+**0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
 - [Values](#values) · [The resource](#the-resource) · [Logging](#logging) · [Events](#events) ·
@@ -66,6 +66,8 @@ msix.emit("acme.taxi.ride_started", {ride = 12})   -- to every resource listenin
 | `session.save` | `session`, `character_id` | Autosave, and before deactivation |
 | `resource.started`, `resource.stopped` | `id` | Any resource started or stopped |
 | `resource.stop` | `id` | Only to the stopping resource, before it unloads |
+| `sixm.menu.blocked` **0.2.43** | `session`, `character_id?`, `feature`, `method`, `source` (`server` or `menu`) | A player tried an F8 menu feature the policy blocks ([Menu policy](menu-policy.md)); at most once per player and feature every 2 s |
+| `sixm.wallet.rise` **0.2.43** | `session`, `character_id`, `rise`, `outcome` | A rise of a player's game wallet the NPC-loot rules did not credit ([The game's wallet](game-wallet.md)); a hint from the player's game, never money to pay out |
 
 Gameplay services raise `gameplay.*` events (money, items, characters); the [SDK](https://github.com/PlaySixM/sdk)'s `api/events.json`
 lists them with their fields.
@@ -147,6 +149,10 @@ if msix.has_permission("store") then ... end
 | `sixm.players.status` | `msix.players.status` |
 | `sixm.players.spectate` | `msix.players.spectate` (**0.2.41**) |
 | `sixm.players.permissions` | `msix.players.allowed` (**0.2.38**) |
+| `sixm.players.wallet` | `msix.players.game_wallet`: the game's own wallet as the player's game reports it (**0.2.43**) |
+| `sixm.menu.read` / `sixm.menu.manage` | `msix.menu.get_policy` / `msix.menu.set_policy` (**0.2.43**, [Menu policy](menu-policy.md)) |
+| `sixm.wanted` | `msix.combat.raise_wanted` (**0.2.43**) |
+| `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**, experimental, [Shared world](shared-world.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -167,9 +173,20 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.players.status{session}` | `sixm.players.status` | `{ping_ms?, role?, voice?}`: the player's reported ping, operator role and proximity voice (`on`, `off`, `talking`; absent without voice chat; `voice` **0.2.40**) |
 | `msix.players.allowed{session, permission}` **0.2.38** | `sixm.players.permissions` | `true` when the player's server roles hold the permission (operators included, custom roles from `server.toml [[roles]]`). `false` for an unknown session |
 | `msix.players.notify{session, text}` | `players.notify` | Sends a line of text (1-1000 bytes) to the player |
+| `msix.players.game_wallet(session)` **0.2.43** | `sixm.players.wallet` | `{cash, bank, observed_ms, mode, cap, mirror}`: the game's own pocket cash and bank app balance as the player's game last reported them (advisory), or `nil` ([The game's wallet](game-wallet.md)) |
+| `msix.menu.get_policy(session)` **0.2.43** | `sixm.menu.read` | The F8 menu's policy for the player: `{session, enabled, mode, features = {name = bool}, roles, overridden}`, or `nil` |
+| `msix.menu.set_policy(session, {enabled, roles, features} \| nil)` **0.2.43** | `sixm.menu.manage` | This resource's word on one player's menu (`nil` clears it); the game is told at once. Returns the new policy |
+| `msix.combat.raise_wanted{session, level, label?}` **0.2.43** | `sixm.wanted` | Raises a playing player's wanted level (1-5) as a shared level labelled `label`; never lowers. `true` when they have at least that level now |
 | `msix.players.spectate{session, target?}` **0.2.41** | `sixm.players.spectate` | What the player's game streams follows `target`, another player of the same instance, at any distance; the player's own character stays in scope. Without `target`: back to its own surroundings. `{entity}` (the target's entity, `"0"` when cleared) or `false` (not in the world, itself, another instance). The camera is up to the game: `online.chat` sends it the target's position |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
+
+## Shared NPCs (experimental)
+
+`msix.npcs.sites()`, `list{site?}`, `set_state{entity, state}`, `spawn{site, model, x, y, z, ...}` and
+`remove{entity}` (permission `sixm.npcs`, **0.2.43**): the NPCs of `[[population.sites]]` places,
+the same for every player. They need `[population] enabled = true`; otherwise each raises
+`population is off`. See [Shared world](shared-world.md#npc-sites).
 
 ## SixM Online
 
@@ -368,6 +385,7 @@ first needs them (or at `s:start()`).
 | `s:dependency(id, {exports = {name = fn}})` | A dependency and its exports (each declared dependency must be given) |
 | `s:config{key = value}` | Overrides configuration keys |
 | `s:deny(permission)` | Models a server that did not grant it |
+| `s:menu{mode, roles, features}` **0.2.43** | The server's `[menu]` table for `msix.menu.*`; `s:player{roles = {...}}` gives a player roles, `s:menu_policy(session)` and `s:menu_set(session, t)` call `msix.menu.*` as the resource would. `s:player{game_wallet = {...}}` is what `msix.players.game_wallet` returns. Stub `msix.npcs.*` and `msix.combat.raise_wanted` with `s:stub` |
 | `s:player{session, name, character_id?, account_id?}` | A player who is online (any time) |
 | `s:http(prefix, handler)` | A backend: `msix.http` requests whose URL starts with `prefix` go to `handler(request)`, which returns `{status, body, json, headers}` or `{code, error}`. Other URLs are refused (`not_allowed:`) |
 
