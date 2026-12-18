@@ -154,8 +154,14 @@ Next, learn the keys:
 | **Page Up** | The player list |
 | **N** (hold) | Push to talk (proximity voice) |
 
-Chat and the player list can swap keys in **F8 > Online > Controls**. [Play SixM Online](../play.md)
-has the rest.
+Chat and the player list can swap keys in **F8 > Online > Controls**. From v0.2.43 the launcher's
+**Controls** page changes every SixM key, including push to talk on a controller or a DualSense mic
+button.
+
+Prepared copies of the game take about 1 GB each. From v0.2.43 **Settings > Storage** in the
+launcher moves them to another drive.
+
+[Play SixM Online](../play.md) has the rest.
 
 ## If something goes wrong
 
@@ -182,7 +188,7 @@ has the rest.
 ## Supported versions
 
 - **LarpCity** 1.3.0, 1.3.1 and 1.4-rc.1, for NVIDIA, AMD or Intel Arc.
-- **VODKA** 0.7.0 to 0.7.6. Needs an NVIDIA RTX card.
+- **VODKA** 0.7.0 to 0.7.7. Needs an NVIDIA RTX card.
 - **VODKA RDNA** 1.4.0, for AMD Radeon.
 - **larp-amd** 4.7 to 4.7.3, for AMD Radeon (listed as **larp-amd (AMD Radeon)**).
 

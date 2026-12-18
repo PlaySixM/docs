@@ -22,7 +22,7 @@ How to read a signature:
 | [`msix.log`](msix.log.md) | Write to the server log, tagged with the resource id. print() is msix.log.info. | 4 |
 | [`msix.time`](msix.time.md) | A monotonic millisecond clock for durations. os.time() and os.date() give the wall clock. | 1 |
 | [`msix.session`](msix.session.md) | A session is a player's connection. It has at most one active character. Map a session to its character before you act for the player. | 8 |
-| [`msix.players`](msix.players.md) | Check a player's permissions, read their reported ping and operator role, send them a line of text, read or change their health, and let one player spectate another. | 11 |
+| [`msix.players`](msix.players.md) | Check a player's permissions, read their reported ping and operator role, send them a line of text, read or change their health, and let one player spectate another. | 12 |
 | [`msix.world`](msix.world.md) | Read players' authoritative positions and who can see whom, and read or set the time, weather and density every player receives. | 10 |
 | [`msix.vehicles`](msix.vehicles.md) | Server records of vehicles: owners, plates, keys and locks, condition, spawning and seats. What the game shows depends on the client runtime. | 33 |
 | [`msix.instances`](msix.instances.md) | Separate copies of the world (the routing-bucket idea): apartments, solo sessions, an interview room. Players in different instances do not see each other. | 7 |
@@ -36,6 +36,9 @@ How to read a signature:
 | [`msix.inventory`](msix.inventory.md) | Containers (a character's pockets, a property's storage) with slots, weights and item metadata. | 9 |
 | [`msix.shops`](msix.shops.md) | Shops with listings and stock. A purchase is one transaction: payment, stock and items together, or nothing. | 3 |
 | [`msix.property`](msix.property.md) | Buy, sell and rent properties, and decide who may enter them. | 13 |
+| [`msix.menu`](msix.menu.md) | Read what the SixM Menu (F8) offers a player on this server and change it for one player: open or closed, extra roles, single features on or off. The server also refuses the actions of a blocked feature it serves itself. | 2 |
+| [`msix.combat`](msix.combat.md) | Raise a player's wanted level as a shared level, for example when your resource decides a crime happened (a robbery alarm), and claim a player's game-wallet rises for your resource (a robbery's take) instead of NPC loot. The server's combat events (sixm.combat.hit, sixm.wanted.changed, sixm.wallet.rise) tell you what players did. | 2 |
+| [`msix.npcs`](msix.npcs.md) | The NPCs of [[population.sites]] places (bank tellers and guards, soldiers at a base) that every player sees the same: list them, set a state every game applies (hands up, cower, flee), add and remove extra NPCs while a site is active. Needs [population] enabled = true; not yet played in game. | 5 |
 
 Also generated from the SDK:
 

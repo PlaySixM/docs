@@ -38,6 +38,8 @@ The server writes one JSON object per line. The `event` field says what happened
 | Only staff can join | `maintenance on` is set. `maintenance off` in the console |
 | The server is not in the launcher's server list, or sixm.win shows it "unverified" or "never connected" | It needs a registration and a heartbeat: `sudo sixm doctor` (`doctor.cmd` on Windows, the `registration` console command in a panel) names the missing step. See [Registration](registration.md) |
 | A player is refused | They may be banned (`ban list`) or missing from the allowlist when `[access] allowlist = true` (`allowlist add sixm:<id>`) |
+| Players get "This server could not check your SixM account" (`SIXM-AUTH-1006`), or on 0.2.42 "The server refused the account login" while the log shows only `admit`, `join` and `movement_refused` | The server cannot reach the account service. The doctor (`sudo sixm doctor`, `doctor.ps1` or `doctor.sh`) names the failing account check; `sixm logs \| grep -E 'account_check\|login_refused'` shows why. Allow outgoing HTTPS (TCP 443) to `auth.sixm.win` over IPv4 and check DNS (and, on Windows, a proxy or an antivirus's HTTPS filtering). 0.2.43 admits players on their verified sign-in meanwhile (`[auth] online_status_unavailable`, [configuration](configuration.md#auth)) and logs `login_unchecked` |
+| Players get "Sign-in refused as expired" (`SIXM-AUTH-1007`) | A clock is wrong by more than a few minutes. On Linux: `sudo timedatectl set-ntp true`; on Windows, turn on automatic time. Players fix their own PC's clock the same way |
 
 ## A resource fails
 
@@ -65,6 +67,9 @@ granted and missing, and its last error. `resource list` shows every resource.
 | `net_stats` | Network load after each `server_stats` line (0.2.41.7). A high `loop_max_ms` or `tick_late_max_ms` means the host is too slow or overloaded |
 | `npc_loot` | 0.2.42: one wallet rise and what the server did with it: `outcome` is `credited`, `partly` or `capped` (the hour or day limit), `too-large` (above `max_per_pickup`), `no-kill` (no NPC kill within `kill_window_s`), `no-kill-data` (a client older than 0.2.42), `from-zero`, `duplicate`, `totals-unknown` or `refused` |
 | `npc_loot_reset` | 0.2.42: a new wallet baseline (`why`: death, respawn, body, model, runtime, appearance, creator, client). Normal |
+| `pvp_protection` | 0.2.43: a player switched PvP protection on or off (`why`: `player`, or `menu-policy` when the F8 menu policy took it away) |
+| `game_wallet_spend` | 0.2.43, `[economy] game_wallet = "sync"`: what a player's game spent of its own (a repair, a shop) and what was charged (`charged_cents`; `short` when the cash did not cover it) |
+| `weapon_check`, `weapon_denied`, `weapon_fire_rate` | 0.2.43 weapon sync: a hit compared with the shooter's weapon state (logged only), a weapon `[weapons]` shows holstered, shots over `max_shots_per_second` |
 | `homes:` (at start) | 0.2.42: one line per apartment, its door and inside and whether it is `OFFERED`. An apartment whose interior is not measured offers the street door only |
 
 ## Commands do not work

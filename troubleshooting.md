@@ -89,6 +89,8 @@ time" or "Server directory unavailable". Your PC cannot reach SixM's servers. Tr
 
 **Nobody hears you.** Open F8 > Settings > Voice after joining. Check the voice mode and the microphone, and watch the level meter while you speak. With push to talk, hold N (or your chosen key). The player list shows "no voice chat" for a player whose client has no voice, and the server may run without voice. Other players must be within the voice range, 25 metres by default.
 
+**The game doesn't save while I'm online.** From v0.2.43 SixM holds the story's autosaves while you are connected to a server, because the game cannot save a SixM character and showed "Couldn't save" after a death. Saving works again a few seconds after you leave the server; your offline story is untouched.
+
 **Another player is missing.** Check admission, server identity and player count first. Then compare the two clients' world generation and connection diagnostics. A nameplate, a local NPC or a live single-player clock alone cannot establish successful two-way replication. Redact account details, machine paths and network addresses before sharing diagnostics.
 
 **A server does not start or players time out.** See the troubleshooting tables in the [Windows](hosting/windows.md#troubleshooting), [Linux](hosting/linux.md#troubleshooting) and [Pterodactyl](hosting/pterodactyl.md#troubleshooting) guides.

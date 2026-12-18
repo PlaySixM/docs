@@ -2,7 +2,7 @@
 
 This page is the contract between a SixM server and the resources it runs: what a resource may
 rely on, what the server guarantees, and how the contract changes between versions. It matches
-SixM 0.2.42 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
+SixM 0.2.43 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
 
 The guides explain how to use each part; the [scripting reference](../reference/README.md) gives
 every function's arguments, results and errors. Where this page and the reference disagree, the
@@ -314,6 +314,7 @@ Check a player's permissions, read their reported ping and operator role, send t
 | `msix.players.spectate{session, target?}` | `sixm.players.spectate` | alpha |
 | `msix.players.allowed{session, permission}` | `sixm.players.permissions` | alpha |
 | `msix.players.notify{session, text}` | `players.notify` | alpha |
+| `msix.players.game_wallet(session)` | `sixm.players.wallet` | alpha (0.2.43) |
 
 ### msix.world
 
@@ -445,6 +446,37 @@ The realm a server declares (official or community), the installed resources and
 | `msix.online.set_spawn{character_id, x, y, z, heading}` | `sixm.online.spawn` | alpha |
 | `msix.online.clear_spawn{character_id}` | `sixm.online.spawn` | alpha |
 
+### msix.menu
+
+The F8 menu (SixM Menu) for one player: open or closed, extra roles, single features on or off, on top of the server's `[menu]` table. [Guide](menu-policy.md), [reference](../reference/msix.menu.md).
+
+| Signature | Permission | Status |
+|---|---|---|
+| `msix.menu.get_policy(session)` | `sixm.menu.read` | alpha (0.2.43) |
+| `msix.menu.set_policy(session, policy?)` | `sixm.menu.manage` | alpha (0.2.43) |
+
+### msix.combat
+
+A shared wanted level a resource gives (a robbery alarm). [Reference](../reference/msix.combat.md).
+
+| Signature | Permission | Status |
+|---|---|---|
+| `msix.combat.raise_wanted{session, level, label?}` | `sixm.wanted` | alpha (0.2.43) |
+
+### msix.npcs
+
+The NPCs of `[[population.sites]]` places, the same for every player. Needs `[population] enabled = true`. [Guide](shared-world.md), [reference](../reference/msix.npcs.md).
+
+| Signature | Permission | Status |
+|---|---|---|
+| `msix.npcs.sites()` | `sixm.npcs` | experimental (0.2.43) |
+| `msix.npcs.list{site?}` | `sixm.npcs` | experimental (0.2.43) |
+| `msix.npcs.set_state{entity, state}` | `sixm.npcs` | experimental (0.2.43) |
+| `msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}` | `sixm.npcs` | experimental (0.2.43) |
+| `msix.npcs.remove{entity}` | `sixm.npcs` | experimental (0.2.43) |
+
+**experimental functions** may change or go in any release until they have been checked in game.
+
 ### msix.characters
 
 Characters of this server: attributes, outfits and data each resource keeps per character. [Reference](../reference/msix.characters.md).
@@ -532,7 +564,7 @@ Buy, sell and rent properties, and decide who may enter them. [Reference](../ref
 ## Server status
 
 Tools that show whether a server is up use the server's status query: `status.sh` and
-`status.ps1` in the server folder print `up: <name>, 3/16 players, version 0.2.42, TCP port 30122`
+`status.ps1` in the server folder print `up: <name>, 3/16 players, version 0.2.43, TCP port 30122`
 (exit code 0) or `down: ...` (exit code 1), and `bin/sixm-client --host <address> --port <port>
 --query 1 --tls-pin <pin>` sends the same query from another machine. Use these tools and their
 output. The query's wire format, like the rest of the network protocol, is not a public interface

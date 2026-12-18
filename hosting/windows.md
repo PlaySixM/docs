@@ -87,7 +87,8 @@ restart is an update. The folder keeps its name; `VERSION` says what it holds.
 - `-NoUpdate`, or the environment variable `SIXM_AUTO_UPDATE=0`: no update.
 - `SIXM_VERSION=0.2.40`: stay on one version.
 
-A 0.2.41 server updates to 0.2.42 at its next start. Hotfix versions after it may carry a fourth
+A 0.2.42 server updates to 0.2.43 at its next start; copy the new SixM Online resources into
+`sixm-data` afterwards ([Upgrading to 0.2.43](../developers/upgrading.md#from-0242-to-0243)). A 0.2.41 server updates to 0.2.42 at its next start. Hotfix versions after it may carry a fourth
 number (`0.2.42.1`), which 0.2.42 reads and 0.2.41 does not: a server held on 0.2.41 gets one by
 extracting the new zip next to the old server folder (the same parent folder, so it finds the same
 `sixm-data`) and starting the new folder's `start.cmd`.

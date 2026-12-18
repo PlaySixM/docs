@@ -3,7 +3,7 @@
 SixM servers run **resources**: folders of Lua scripts with a manifest, the way FiveM servers run
 resources. Server owners pick the resources they want and grant each one the permissions it may
 use. Script authors write resources, test them offline and share them. These pages describe
-SixM 0.2.42 ([what changed since 0.2.41 and 0.2.40](upgrading.md)). New here? The [quickstart](quickstart.md) runs a
+SixM 0.2.43 ([what changed since 0.2.42](upgrading.md)). New here? The [quickstart](quickstart.md) runs a
 resource on a local server in about five minutes; [Getting started for script developers](../getting-started/script-developers.md) is the
 short tour.
 
@@ -39,7 +39,12 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Send your pages to players](client-content.md) | `[client] ui`: the server sends your pages to everyone who joins, verified by hash |
 | [Server modes](server-modes.md) | Freeroam, SixM Online, roleplay or your own kind of server, in one line |
 | [Roleplay](roleplay.md) | The roleplay base: characters, jobs and duty, money and `/pay`, `/me` `/do` `/ooc`, staff roles |
-| [SixM Online](sixm-online.md) | Realms, `msix.online`, paying rewards through `online.activities`, the SixM Online interface, apartments, player actions |
+| [SixM Online](sixm-online.md) | Realms, `msix.online`, paying rewards through `online.activities`, the SixM Online interface, apartments, races, PvP protection, robberies, player actions |
+| [Frameworks: ESX, QBCore and SixM](frameworks.md) | What the built-in base gives you, every ESX and QBCore concept mapped to SixM, and how to build your own framework (0.2.43) |
+| [Homes, garages and money](property.md) | Buy and sell homes, a garage of cars, furniture, staff money: turn SixM Online's property system on in any mode (0.2.43, Experimental) |
+| [F8 menu policy](menu-policy.md) | Who may open the SixM Menu and which features work on your server: config, per-player Lua, what the server enforces (0.2.43) |
+| [The game's wallet](game-wallet.md) | Read the game's own money, keep the game's pocket cash and SixM cash the same (0.2.43) |
+| [Shared world](shared-world.md) | Pedestrians, traffic, police, NPC sites (`msix.npcs`), weapons and car paint the same for everyone (0.2.43, Experimental) |
 
 ## Workflow
 
@@ -51,7 +56,10 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Example resources](examples.md) | A courier job, a shop with a page and a checkpoint race, with tests |
 | [Performance and limits](performance.md) | Every budget a resource has, and what to avoid |
 | [Coming from FiveM](from-fivem.md) | FiveM concepts mapped to SixM, and porting tips |
-| [Upgrading to 0.2.42](upgrading.md) | Updating a 0.2.41 server, and the new grants, player commands and settings since 0.2.40 |
+| [Upgrading to 0.2.43](upgrading.md) | Updating a 0.2.42 server, breaking changes, and the new grants, player commands and settings since 0.2.40 |
+| [For tool authors](client-and-tools.md) | Key binding files, client capabilities and log lines, for panels and launcher add-ons (0.2.43) |
+| [Lua API specification](lua-api-spec.md) | The resource contract and the compatibility policy |
+| [Contributing](../CONTRIBUTING.md) | How to propose a change to the docs, the SDK or the examples, and the [CLA](../CLA.md) |
 | [Using a coding agent](coding-agents.md) | Claude Code, Cursor, Copilot and Codex: project files, the rules, ready prompts |
 
 ## Reference

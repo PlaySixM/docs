@@ -39,13 +39,19 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick) |
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
+| `sixm.cash.claim` | [`msix.combat.claim_cash`](msix.combat.md#msixcombatclaim_cash) |
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
+| `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
+| `sixm.menu.read` | [`msix.menu.get_policy`](msix.menu.md#msixmenuget_policy) |
+| `sixm.npcs` | [`msix.npcs.sites`](msix.npcs.md#msixnpcssites), [`msix.npcs.list`](msix.npcs.md#msixnpcslist), [`msix.npcs.set_state`](msix.npcs.md#msixnpcsset_state), [`msix.npcs.spawn`](msix.npcs.md#msixnpcsspawn), [`msix.npcs.remove`](msix.npcs.md#msixnpcsremove) |
 | `sixm.online.policy` | [`msix.online.resources`](msix.online.md#msixonlineresources) |
 | `sixm.online.spawn` | [`msix.online.set_spawn`](msix.online.md#msixonlineset_spawn), [`msix.online.clear_spawn`](msix.online.md#msixonlineclear_spawn) |
 | `sixm.players.permissions` | [`msix.players.allowed`](msix.players.md#msixplayersallowed) |
 | `sixm.players.spectate` | [`msix.players.spectate`](msix.players.md#msixplayersspectate) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
+| `sixm.players.wallet` | [`msix.players.game_wallet`](msix.players.md#msixplayersgame_wallet) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |
+| `sixm.wanted` | [`msix.combat.raise_wanted`](msix.combat.md#msixcombatraise_wanted) |
 | `store` | [`msix.store.get`](msix.store.md#msixstoreget), [`msix.store.set`](msix.store.md#msixstoreset), [`msix.store.delete`](msix.store.md#msixstoredelete), [`msix.store.incr`](msix.store.md#msixstoreincr), [`msix.store.set_many`](msix.store.md#msixstoreset_many), [`msix.store.delete_many`](msix.store.md#msixstoredelete_many), [`msix.store.keys`](msix.store.md#msixstorekeys) |
 | `timers` (baseline) | [`msix.timer.after`](msix.timer.md#msixtimerafter), [`msix.timer.every`](msix.timer.md#msixtimerevery), [`msix.timer.cancel`](msix.timer.md#msixtimercancel) |
 | `ui.events` | [`msix.ui.emit`](msix.ui.md#msixuiemit) |

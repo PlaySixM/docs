@@ -3,8 +3,10 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.42**; pages say where an older server differs, and
-[Upgrading to 0.2.42](developers/upgrading.md) lists what changed since 0.2.41 and 0.2.40.
+**SixM 0.2.43**; pages say where an older server differs, and
+[Upgrading to 0.2.43](developers/upgrading.md) lists what changed since 0.2.42, 0.2.41 and 0.2.40.
+Parts marked **Experimental** pass their tests but have not been played in game yet; **Planned**
+parts are designed, not built.
 
 ## Getting started
 
@@ -15,6 +17,8 @@ server **resources** in Lua, the way FiveM servers run resources. These pages de
 | Write Lua resources | [Quickstart: a resource on a local server in five minutes](developers/quickstart.md), then [Getting started for script developers](getting-started/script-developers.md) |
 | Use Claude Code, Cursor, Copilot or Codex | [Using a coding agent](developers/coding-agents.md) and [llms-full.txt](llms-full.txt), the whole API in one file |
 | Bring my FiveM experience or scripts | [Coming from FiveM](developers/from-fivem.md) |
+| Find an ESX or QBCore, or build my own framework | [Frameworks: ESX, QBCore and SixM](developers/frameworks.md) |
+| Contribute to these docs, the SDK or the examples | [Contributing](CONTRIBUTING.md) (and the [CLA](CLA.md)) |
 
 ## Server manual
 
@@ -77,6 +81,42 @@ See the [cookbook index](cookbook/README.md).
 | [A hot-reload workflow](cookbook/hot-reload.md) | Edit, save, see the result |
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
+
+## New in 0.2.43
+
+A 0.2.42 server updates to 0.2.43 by itself; copy the new and changed SixM Online resources into its
+data folder to get their features ([Upgrading to 0.2.43](developers/upgrading.md#from-0242-to-0243)).
+
+- **Homes, garages and money:** homes for sale (`/homes`), a garage of several cars, furniture,
+  staff money (`/money-give`) and $100,000 of welcome money once for every character
+  (`online.bank` `welcome_cash`), on in the `online` mode and one block away in any other
+  ([Homes, garages and money](developers/property.md); Experimental).
+- **Health and combat:** 200 health in every built-in mode (`[vitals] max_health`), damage to match,
+  only punches and kicks between players, nobody knocked over, car damage through the server
+  ([configuration](hosting/configuration.md#health-damage-and-contact-between-players-0243)).
+  `[spawn] starter_weapons` gives every player weapons on joining (the SixM Online preset: a
+  suppressed pistol).
+- **The game's wallet:** `[economy] game_wallet = "sync"` keeps the game's pocket cash and SixM cash
+  the same both ways, and `game_wallet_cap` lifts GTA VI's $20,000 pocket limit
+  ([The game's wallet](developers/game-wallet.md); Experimental).
+- **F8 menu policy:** who may open the menu and which features work, per server and per player from
+  Lua ([Menu policy](developers/menu-policy.md)).
+- **PvP protection:** each player's own switch in F8 > Online; `[combat] pvp_protection`.
+- **Races:** joined on purpose (F8 > Online > Races, or stop in a start's circle), at least two
+  racers in their own cars, a starting grid held until GO. Street races and a taxi job (Experimental).
+- **Shared world (Experimental, off by default):** pedestrians, traffic, parked cars, police and NPC
+  sites the same for every player (`[population]`, `msix.npcs`); weapons and car paint everyone
+  sees; smooth movement and player states (ragdolls, deaths, swimming, climbing, carries) for every
+  0.2.43 player; shared robberies with the game's own payouts, no daily cap and a cooldown per place
+  ([Shared world](developers/shared-world.md),
+  [Robberies](developers/sixm-online.md#robberies-onlinerobberies)).
+- **Community servers:** a server that cannot reach the account service admits players on their
+  verified sign-in instead of refusing everyone, and the doctor checks the account service.
+- **Developers:** `msix.menu.*`, `msix.players.game_wallet`, `msix.combat.raise_wanted`,
+  `msix.combat.claim_cash`, `msix.npcs.*`; the [Frameworks](developers/frameworks.md) guide and a framework skeleton in the
+  [resource template](https://github.com/PlaySixM/resource-template);
+  [for tool authors](developers/client-and-tools.md): key binding files, capabilities and
+  log lines.
 
 ## New in 0.2.42
 
