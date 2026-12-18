@@ -1,22 +1,77 @@
 # Getting started for server hosts
 
-A SixM server runs on Linux, Windows or a Pterodactyl panel. It needs no game, GPU or launcher.
-The same program serves freeroam, SixM Online and roleplay servers. This page takes you from
-nothing to a running server with you as its owner.
+A SixM server runs on Windows, Linux or a Pterodactyl panel. It needs no game, graphics card or
+launcher. The same program serves freeroam, SixM Online and roleplay servers. This page takes you
+from nothing to a running server with you as its owner. The simplest paths come first; the
+advanced parts are at the end. The website's
+[host your first server](https://sixm.win/docs/host-your-first-server/) explains the same in even
+plainer words, with port forwarding at home.
 
-## 1. Install
+## What you need
 
-| Where | Do this |
+- A computer to run the server on: the Windows PC you play on, a spare Windows PC, or a rented
+  Linux server (a VPS) with x64 Ubuntu 24.04 or newer.
+- An internet connection. Upload speed matters most once players join.
+- At home: access to your router's settings, so players outside your home can reach the server.
+
+## Words used here
+
+| Word | What it means |
 |---|---|
-| Linux VPS or home server (systemd) | `curl -fsSL https://downloads.sixm.win/server/install.sh \| sudo bash` ([Linux](../hosting/linux.md)) |
-| Windows PC or server | Download `sixm-server-<version>-windows-x64.zip` from https://downloads.sixm.win/server/, extract it, double-click `start.cmd` ([Windows](../hosting/windows.md)) |
-| Pterodactyl | Import the egg from https://downloads.sixm.win/server/egg-sixm.json, create a server, start ([Pterodactyl](../hosting/pterodactyl.md)) |
-| The PC you play on | Launcher: **Host a Server**, template "SixM Online freeroam" |
+| **Host** | To run a server for others. (In the launcher's **Installations** page, "host" means something else: the game port, such as LarpCity or VODKA) |
+| **Port** | Here: a number that tells the internet which program on a computer a connection is for. SixM servers use TCP port `30122` |
+| **Address** | Where your server can be found, such as `192.168.1.20` or `203.0.113.10` |
+| **TLS key** | Your server's fingerprint, starting with `sha256/`. The launcher uses it to check that players reach your real server. It is fine to share |
+| **Console** | Where you type commands to your server: the server window on Windows, `sudo sixm cmd ...` on Linux, the **Console** tab in Pterodactyl |
 
-Every path ends with a **join block**: the address, port and TLS key players enter in the launcher
-under **Servers > Add server**. It is also saved in `sixm-data/JOIN.txt`. The server listens on
-TCP port 30122 by default. At home, forward that port on your router.
-Only the host forwards a port; players who join need no router changes.
+## 1. Install and start
+
+### On Windows
+
+1. Download `sixm-server-<version>-windows-x64.zip` from https://downloads.sixm.win/server/
+   (`latest.txt` names the newest version).
+2. Right-click the zip, choose **Extract All** and extract it, for example to `C:\SixM`.
+3. Open the extracted folder and double-click `start.cmd`. A window opens: this is your server.
+4. Answer `Y` when it offers the Microsoft Visual C++ runtime and the Windows Firewall rule, and
+   select **Yes** when Windows asks. The firewall rule opens the port on this PC.
+5. To name it: press **Ctrl+C** in the window to stop the server, open
+   `C:\SixM\sixm-data\server.toml` in Notepad, change `name = "My SixM server"`, save, and
+   double-click `start.cmd` again.
+
+More: [Windows](../hosting/windows.md).
+
+### On a Linux server
+
+1. Connect with SSH (on Windows: open PowerShell and type `ssh root@` followed by the address).
+2. Paste this line and press **Enter**. It installs, opens the port in ufw or firewalld and starts
+   the server:
+
+   ```sh
+   curl -fsSL https://downloads.sixm.win/server/install.sh | sudo bash
+   ```
+
+3. To name it: `sudo sixm set name "Friday Night Crew"`.
+4. If your provider has a firewall of its own in its website, allow TCP 30122 there too.
+
+More: [Linux](../hosting/linux.md).
+
+### On Pterodactyl
+
+Import the egg from https://downloads.sixm.win/server/egg-sixm.json, create a server with one port
+allocation, and start it. More: [Pterodactyl](../hosting/pterodactyl.md).
+
+## 2. Check it worked and join
+
+Every path ends with a **join block**: the address, port and TLS key players enter in the launcher.
+It is also saved in `sixm-data/JOIN.txt` (`sixm join` on Linux prints it again).
+
+To join, open the launcher, go to **Saved Servers > Direct connect**, enter the address, port and
+TLS key, and select **Save and connect**. **Servers > Add server** does the same without joining
+right away.
+
+At home, players on your own network can join with the address in the block. Everyone else needs
+your public IP address and TCP port 30122 forwarded on your router to the server PC. Only the host
+forwards a port; players who join need no router changes.
 
 To appear in the launcher's server list as well, register the server on sixm.win and save the ID
 and key on the host (`sudo sixm register`, `register.cmd` or the egg's Registration variables):
@@ -27,7 +82,7 @@ An idle server process used about 15-20 MB of RAM and a few percent of one CPU c
 measurements. Use grows with players and the Lua resources you add; once players join, upload
 bandwidth matters most, because every player receives the others' movement from the server.
 
-## 2. Make yourself the owner
+## 3. Make yourself the owner
 
 Join your own server from the launcher. Then type this in the server console (the server window on
 Windows, `sudo sixm cmd ...` on Linux, the **Console** tab in Pterodactyl):
@@ -40,7 +95,7 @@ You now have the [in-game commands](../hosting/ingame-commands.md): press **Y** 
 type `/help`. Add your team with `operator set <name> moderator` (or `admin`, `developer`,
 `viewer`). [Operators](../hosting/operators.md) explains the roles.
 
-## 3. Choose the kind of server
+## 4. Choose the kind of server (advanced)
 
 One line at the top of `sixm-data/gameplay.toml` decides what kind of server this is:
 
@@ -58,7 +113,7 @@ Then restart the server. Two things to know first:
   [resources repository](https://github.com/PlaySixM/resources).
   [Server modes](../developers/server-modes.md) and [Roleplay](../developers/roleplay.md) say which.
 
-## 4. Add resources
+## 5. Add resources (advanced)
 
 A resource is a folder in `sixm-data/resources/`. To add one:
 
@@ -70,12 +125,18 @@ A resource is a folder in `sixm-data/resources/`. To add one:
 4. Restart the server (grants are read at start), or, for a resource that needs no new grants,
    type `resource refresh` and `resource ensure <id>` in the console.
 
-## 5. Keep it running
+## 6. Keep it running
 
 - **Updates** are automatic: see [Updating and backups](../hosting/updating.md).
 - **Backups:** stop the server and copy `sixm-data`. `state/` holds the world database and the
   server's TLS identity: keep backups private.
 - **Problems:** [Troubleshooting](../hosting/troubleshooting.md).
+
+## Stuck?
+
+- [Troubleshooting](../hosting/troubleshooting.md) for start failures and players who cannot join.
+- Ask on the [SixM Discord](https://discord.gg/playsixm) with the last lines of the server window or
+  `sixm logs`. Never share `sixm-data/state/tls`.
 
 ## Next
 

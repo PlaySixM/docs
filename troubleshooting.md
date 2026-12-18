@@ -1,6 +1,73 @@
 # Troubleshooting
 
-**Browser sign-in does not return.** Start a fresh sign-in from the same open launcher. Verify connectivity to the official account service and allow the launcher to receive its loopback callback. Never share the callback URL or token files.
+Find the message you see below. Setting up for the first time? Follow
+[getting started for players](getting-started/players.md) step by step. Error codes such as
+`SIXM-GAME-1002` are explained in the website's
+[common issues and error codes](https://sixm.win/docs/common-issues/). Still stuck: ask on the
+[SixM Discord](https://discord.gg/playsixm) with the exact message and a support bundle (launcher >
+**Diagnostics** > **Generate support bundle**).
+
+## Setting up the game
+
+### "Choose the staged Larp folder containing bin/larp.exe"
+
+You pressed **Play** or **Join**, but your installation is not prepared for online play yet. The
+message names LarpCity, but VODKA players see it too. Later launchers say "Prepare this
+installation first" instead.
+
+1. Go to **Installations** and select your installation.
+2. Check the **Host folder**. It must be the folder that contains your port's program: the
+   LarpCity folder (the one with `bin\larp.exe` inside), or the VODKA folder (the one with
+   `vodka.exe`). See [which folder do I pick](getting-started/players.md#which-folder-do-i-pick).
+3. Select **Prepare** and wait until it finishes. The box is then called **Prepared host**.
+4. Go to **Play** and join again.
+
+Do not change the **Prepared host** folder by hand afterwards. If Prepare stops with an error, read
+the message under the button: it says what is missing.
+
+### "Choose the game directory containing the supported game executable"
+
+The **Game folder** on **Installations** is not the game's folder. Select **Browse…** and choose
+the folder that directly contains `game_scarlett_master.exe`.
+
+### "No ... files found here" under the host folder
+
+The **Host folder** is not the folder of the port chosen in the **Compatibility host** list. Choose
+the folder that contains `larp.exe` in a `bin` folder (LarpCity) or `vodka.exe` (VODKA), or change
+the list to match your folder.
+
+### VODKA or LarpCity: which one do I have?
+
+Open the folder in File Explorer. If it contains `vodka.exe`, it is VODKA: choose
+**VODKA (NVIDIA RTX)**, or **VODKA RDNA (AMD Radeon)** if `play.ps1` is beside it. If it has a
+`bin` folder with `larp.exe` inside, it is LarpCity: choose **LarpCity**.
+
+## Network and sign-in
+
+### The launcher cannot reach SixM
+
+Sign-in, the server list or updates do not work, and the launcher says something like "the account
+service's host name was not found", "the account service is not reachable", "did not answer in
+time" or "Server directory unavailable". Your PC cannot reach SixM's servers. Try these in order:
+
+1. Open https://sixm.win in your browser on the same PC. If it does not load either, the problem is
+   your network, not the launcher.
+2. Turn off any VPN or proxy, then try again.
+3. Allow SixM in your antivirus or firewall, then restart the launcher.
+4. Clear Windows' saved address lookups: press **Start**, type `cmd`, open **Command Prompt**, type
+   `ipconfig /flushdns` and press **Enter**. Restart the launcher.
+5. Some internet providers and networks fail to look up or block website names (this is called
+   **DNS**). Use a public DNS service instead: open Windows **Settings** > **Network & internet**,
+   select **Wi-Fi** or **Ethernet**, then your connection (on Wi-Fi: **Hardware properties**). Next
+   to **DNS server assignment** select **Edit**, choose **Manual**, turn on **IPv4**, enter
+   `1.1.1.1` as **Preferred DNS** and `1.0.0.1` as **Alternate DNS**, and select **Save**. Restart
+   the launcher.
+6. Still nothing? Try another network, for example your phone's hotspot. If SixM works there, your
+   usual network blocks it: ask whoever runs it (your internet provider, school or workplace).
+
+## More problems
+
+**Browser sign-in does not return.** After you choose **Sign in to the launcher**, the website hands your sign-in back to the launcher on your own PC (`127.0.0.1`). Start a fresh sign-in from the same open launcher. An antivirus, a browser extension or a firewall that blocks local connections can stop this step: allow SixM, then try again. Never share the callback URL or token files.
 
 **The installer reports a damaged file.** Re-download the official installer, compare the SHA-256 with the official release page and rerun Setup. Use Installations → Repair for a prepared runtime. Keep original save files separate from the managed profile.
 

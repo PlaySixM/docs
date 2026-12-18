@@ -1,14 +1,38 @@
 # Host a SixM server on Linux
 
-## One line
+New to hosting? [Getting started for server hosts](../getting-started/server-hosts.md) is the short
+path, and the website's [host your first server](https://sixm.win/docs/host-your-first-server/)
+explains it in plain words.
 
-On a VPS or home server with x64 Ubuntu 24.04 or newer (or Debian 13) and systemd:
+## What you need
+
+- A Linux machine with x64 Ubuntu 24.04 or newer (or Debian 13) and systemd. A rented VPS is the
+  usual choice. ARM is not supported yet.
+- A way to type commands on it, usually SSH (on Windows: open PowerShell and type `ssh root@`
+  followed by the server's address).
+- If your provider has its own firewall in its website: permission to allow TCP 30122 there.
+
+## Set up in five steps
+
+The whole install is this one line:
 
 ```sh
 curl -fsSL https://downloads.sixm.win/server/install.sh | sudo bash
 ```
 
-That is the whole setup. The installer:
+1. **Install.** Paste the line above into your SSH window and press **Enter**. It installs and
+   starts the server.
+2. **Name it.** `sudo sixm set name "Marina Friends"`. The server restarts with the new name.
+3. **Open the port.** The installer opens TCP 30122 in ufw or firewalld. If your provider has a
+   firewall of its own (a cloud security group), allow TCP 30122 there too.
+4. **Check it.** `sixm status` says whether it is running. `sixm join` prints the address, port and
+   TLS key.
+5. **Join.** In the launcher, go to **Saved Servers > Direct connect**, enter the address, port and
+   TLS key, and select **Save and connect**. Then [become the owner](#become-the-owner).
+
+## One line
+
+That one line is the whole setup. The installer:
 
 - downloads the newest Linux server and checks its SHA-256 and every file in it;
 - installs OpenSSL 3 if it is missing;
@@ -19,6 +43,10 @@ That is the whole setup. The installer:
 - opens the port in ufw or firewalld when one of them is active;
 - turns on hourly auto-update;
 - prints what players enter in the launcher.
+
+## Check it worked
+
+At the end the installer prints:
 
 ```
 ================================================================================
@@ -32,6 +60,8 @@ That is the whole setup. The installer:
   Players add it in the SixM launcher: Servers > Add server.
   ...
 ```
+
+## Install options
 
 Settings at install time are optional:
 
@@ -163,5 +193,12 @@ The server explains the common mistakes itself:
 | Players time out | Check the provider's firewall for TCP 30122. `sixm status` shows whether the server answers locally |
 | Players see a pin mismatch | Send them the key from `sixm join` |
 | The server is not in the launcher's list, or sixm.win says "unverified" | `sudo sixm doctor`, then [Registration](registration.md) |
+
+## Stuck?
+
+- [Troubleshooting](troubleshooting.md) covers start failures and players who cannot join.
+  `sudo sixm doctor` checks the setup and prints the next steps.
+- Ask on the [SixM Discord](https://discord.gg/playsixm) with the output of `sixm status` and the
+  last lines of `sixm logs`. Never share `/srv/sixm/sixm-data/state/tls`.
 
 More: [Windows](windows.md) · [Pterodactyl](pterodactyl.md) · [configuration reference](configuration.md)

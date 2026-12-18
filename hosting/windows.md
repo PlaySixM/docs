@@ -1,14 +1,30 @@
 # Host a SixM server on Windows
 
-To run a world from the computer you play on, use **Host a Server** in the launcher. This guide
-is for a dedicated Windows PC or server. The server needs no game, GPU or launcher.
+This guide is for a Windows PC or server, including the PC you play on. New to hosting?
+[Getting started for server hosts](../getting-started/server-hosts.md) is the short path, and the
+website's [host your first server](https://sixm.win/docs/host-your-first-server/) explains it in
+plain words.
 
-## Download, extract, start
+## What you need
 
-1. Download `sixm-server-<version>-windows-x64.zip` from https://downloads.sixm.win/server/
+- A Windows x64 PC or server. It needs no game, graphics card or launcher.
+- Permission to answer two administrator prompts on the first start (the runtime and the firewall
+  rule).
+- For players outside your home: access to your router's settings, to forward TCP port 30122.
+
+## Set up in five steps
+
+1. **Download** `sixm-server-<version>-windows-x64.zip` from https://downloads.sixm.win/server/
    (`latest.txt` names the newest version).
-2. Extract it, for example to `C:\SixM\`.
-3. Double-click `start.cmd`.
+2. **Extract.** Right-click the zip, choose **Extract All** and extract it, for example to
+   `C:\SixM\`.
+3. **Start.** Open the extracted folder and double-click `start.cmd`. Answer `Y` when it offers the
+   Microsoft Visual C++ runtime and the Windows Firewall rule.
+4. **Name it.** Press **Ctrl+C** in the server window to stop it, open
+   `C:\SixM\sixm-data\server.toml` in Notepad, change `name = "My SixM server"`, save, and
+   double-click `start.cmd` again.
+5. **Join.** In the launcher, go to **Saved Servers > Direct connect**, enter the address, port and
+   TLS key the server window shows, and select **Save and connect**.
 
 The first start:
 
@@ -17,6 +33,8 @@ The first start:
 - writes the world to `C:\SixM\sixm-data`;
 - creates the TLS identity;
 - offers once to open the port in Windows Firewall (one administrator prompt).
+
+## Check it worked
 
 When the server is up it prints what players enter in the launcher:
 
@@ -37,6 +55,8 @@ When the server is up it prints what players enter in the launcher:
 It is also saved in `sixm-data\JOIN.txt`. Type console commands into the window (`help`,
 `players`, `announce <text>`); **Ctrl+C** stops the server after saving every session.
 
+## Options
+
 Settings for the start, all optional, in PowerShell:
 
 ```powershell
@@ -48,8 +68,8 @@ They are saved to `sixm-data\server.toml`, where every setting has a comment.
 
 ## At home: the router
 
-Forward TCP 30122 on your router to the address the join block shows, and give players your
-public address. If your provider uses CGNAT (the router's WAN address is not your public
+Players on your home network can join right away. For everyone else, forward TCP 30122 on your
+router to the address the join block shows, and give players your public address. If your provider uses CGNAT (the router's WAN address is not your public
 address), forwarding cannot work: ask for a public IPv4 address or use a VPS.
 
 ## Become the owner
@@ -118,6 +138,12 @@ The scripts explain the common mistakes:
 | `The server did not start` with a `resource_failed` line | Undo the last edit to `gameplay.toml` or a resource |
 | Players time out | Check the router forward and CGNAT. `.\status.ps1` shows whether the server answers locally |
 | Players see a pin mismatch | Send them the key from `sixm-data\JOIN.txt` |
+
+## Stuck?
+
+- [Troubleshooting](troubleshooting.md) covers start failures and players who cannot join.
+- Ask on the [SixM Discord](https://discord.gg/playsixm) with the last lines of the server window.
+  Never share `sixm-data\state\tls`.
 
 More: [Linux](linux.md) · [Docker](docker.md) · [Pterodactyl](pterodactyl.md) ·
 [configuration reference](configuration.md)

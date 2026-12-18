@@ -3,7 +3,8 @@
 How to install, configure, run and update a SixM community server. Community servers run the same
 freeroam world as the official SixM Online server: the same resources, grants, vehicles, world and
 interface, as `realm = "community"` with their own database. These guides describe SixM 0.2.40.
-New here? [Getting started for server hosts](../getting-started/server-hosts.md) is the short path.
+New here? [Getting started for server hosts](../getting-started/server-hosts.md) is the short path,
+step by step.
 
 | Install | Configure | Run |
 |---|---|---|
@@ -20,7 +21,7 @@ New here? [Getting started for server hosts](../getting-started/server-hosts.md)
 | Pterodactyl | Import [egg-sixm.json](https://downloads.sixm.win/server/egg-sixm.json), create a server, start | [Pterodactyl](pterodactyl.md) |
 | Windows | Extract the zip, double-click `start.cmd` | [Windows](windows.md) |
 | Docker | Not published yet | [Docker](docker.md) |
-| The PC you play on | Launcher: **Host a Server**, template "SixM Online freeroam" | |
+| The PC you play on | The Windows zip, next to the game | [Windows](windows.md) |
 
 To be listed in the launcher, register the server on sixm.win and save its ID and key on the host
 (`sudo sixm register`, `register.cmd`, the egg's Registration variables): see
