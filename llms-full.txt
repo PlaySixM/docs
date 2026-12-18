@@ -3023,7 +3023,6 @@ reaches your Lua. The server still sends such a page and prints a `content_warni
 Your Lua side registers the same method name with `msix.ui.register_method`. A complete page:
 
 ```html
-
 <script src="/_msix/msix-ui.js"></script>
 <button id="buy">Buy</button>
 <script src="shop.js"></script>
