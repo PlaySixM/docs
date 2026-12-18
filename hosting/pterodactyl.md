@@ -1,5 +1,16 @@
 # Host a SixM server on Pterodactyl
 
+**Pterodactyl** is a web panel that many game hosting companies use to run game servers. An **egg**
+is a file that tells the panel how to install and start one kind of server. This page is for you if
+you run your own panel or your host lets you import eggs. Renting from a company that already
+offers SixM? The egg is usually imported already, so start at step 3.
+
+## What you need
+
+- A Pterodactyl 1.x panel where you can use the admin area (to import an egg).
+- A node with one free port allocation, for example 30122, reachable from the internet over TCP.
+- 1024 MB of memory and 1024 MB of disk for the server.
+
 ## Set up
 
 1. Download the egg: https://downloads.sixm.win/server/egg-sixm.json (the same egg is
@@ -8,6 +19,10 @@
 3. Create a server with the "SixM Freeroam" egg: one port allocation (for example 30122), 1024 MB
    memory, 1024 MB disk, the Ubuntu 24.04 image.
 4. When the install has finished, start it.
+5. To change the name players see, open the server's **Startup** tab, set **Server Name** and select
+   **Restart**.
+
+## Check it worked
 
 When the server is up, the console prints what players enter in the launcher:
 
@@ -24,6 +39,9 @@ When the server is up, the console prints what players enter in the launcher:
 
 The panel shows the address and port in the server's header. The block is also saved in
 `sixm-data/JOIN.txt`.
+
+Join it: in the launcher, go to **Saved Servers > Direct connect**, enter the address, port and TLS
+key, and select **Save and connect**.
 
 Become the owner: join, then type `operator set YourName owner` in the **Console** tab. From then
 on you have the [in-game commands](ingame-commands.md). [Operators](operators.md) explains the
@@ -107,5 +125,11 @@ tested yet.
 | The server stays "starting" | A `resource_failed` line in the console names the resource |
 | Players time out | Check the allocation's port and the node's firewall |
 | The server is not in the launcher's list | Type `registration` in the console, then see [Registration](registration.md) |
+
+## Stuck?
+
+- [Troubleshooting](troubleshooting.md) covers start failures and players who cannot join.
+- Ask on the [SixM Discord](https://discord.gg/playsixm) with the last lines of the **Console** tab.
+  Never share `sixm-data/state/tls`.
 
 More: [Linux](linux.md) · [Docker](docker.md) · [Windows](windows.md)
