@@ -2747,6 +2747,24 @@ Clock, weather, density and the open places (`[world] open_places`) were already
   server with population on; they just do not see the shared people
   ([for tool authors](client-and-tools.md)).
 
+## Players
+
+Two parts of 0.2.43 are on for every 0.2.43 player, with no setting in `gameplay.toml`:
+
+- **Smooth movement.** A player's game sends its own position and velocity with each movement,
+  about 30 times a second; the server sends each viewer compact batches at rates set by distance
+  and speed, and the viewer's game follows the curve every frame (walking, sprinting, cars,
+  aircraft banking and rolling). `--smooth-sync 0` on the command line turns it off
+  ([configuration](../hosting/configuration.md#command-line)).
+- **Player states.** Ragdolls, deaths, swimming, climbing, falls, parachutes, scenarios and carries
+  are sent with a player's movement and shown on every screen, late joiners included. A player stays
+  in the world through a death, a respawn or a body change instead of vanishing for a while.
+
+Both are capabilities a 0.2.43 client asks for; a 0.2.42 client keeps the old movement and sees no
+states. While the server runs police (`[population.police]`), it grants the police capability, and
+each 0.2.43 game then switches its own random police and dispatch off; without it the game's own
+police stay.
+
 ## Pedestrians
 
 ```toml
