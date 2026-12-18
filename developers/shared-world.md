@@ -35,8 +35,13 @@ Clock, weather, density and the open places (`[world] open_places`) were already
   another player), goes silent for 750 ms or leaves, the next nearest player's game takes it over in
   place. A player who gets into a shared car or hits it takes it over at once. With nobody near,
   pedestrians go and parked cars wait.
-- **Budgets.** A player's game runs at most 12 pedestrians, and shows at most 32 SixM cars, the
-  nearest first. NPCs are sent at 5 Hz, cars at 10 Hz, parked cars only when they change.
+- **Budgets.** A player's game runs at most 30 pedestrians and 30 cars, and shows at most 32 SixM
+  cars, the nearest first.
+- **Never an empty street.** Each 0.2.43 game reports the pavement, road lanes and kerbs around its
+  player, and the server's own NPCs teach it where they walk and drive, so people and cars appear
+  wherever a player is, not only where players went before. A game fades its own people and cars
+  out only as the server's appear around its player, and brings them back when the server shows
+  nothing. NPCs are sent at 5 Hz, cars at 10 Hz, parked cars only when they change.
 - **Instances.** Homes (`home:*` instances) have no population; every other instance has its own.
 - **Older clients.** Each part is a protocol capability a 0.2.43 client asks for. A client without
   it is never sent server NPCs or cars and keeps its own, as before, so 0.2.42 players can join a
@@ -50,10 +55,10 @@ Clock, weather, density and the open places (`[world] open_places`) were already
 enabled = true
 classes = ["pedestrians"]          # absent: pedestrians only
 models = ["2D0764B63AE0CB7E", "2A183FEB65E84A8C:4"]   # "<16 hex digits>[:outfits]"; required
-peds_per_area = 12                 # 0-24, per area around players
+peds_per_area = 32                 # 0-64, per area around players
 spawn_min_m = 25                   # 5-200; spawned out of view, this far from players at least
 spawn_max_m = 90                   # 10-250
-owner_radius_m = 90                # 20-250
+owner_radius_m = 200               # 20-250; raised to reach the farthest spawn
 despawn_after_s = 10               # 1-600: nobody near this long, they go
 # seed = 1234                      # a fixed random seed (tests); 0 or absent: from the clock
 # spots = ["120.5 -340.2 12.0"]    # fixed spawn points (demos, tests), server frame
@@ -74,8 +79,8 @@ invincible in this version.
 [population]
 enabled = true
 classes = ["pedestrians", "traffic", "parked"]
-cars_per_area = 16                 # 0-32
-parked_per_area = 24               # 0-48
+cars_per_area = 20                 # 0-32
+parked_per_area = 20               # 0-48
 car_spawn_min_m = 60               # 20-300
 car_spawn_max_m = 180              # 40-400
 cruise_min_mps = 9                 # 2-40: each car's cruise speed is picked in this range
@@ -113,13 +118,21 @@ peds_per_unit = 2             # 1-4
 spawn_min_m = 70              # 20-300
 spawn_max_m = 160             # 30-400
 spawn_every_s = 2             # 0.5-60
+arrest = true                 # the server arrests: one of the player's officers next to them, on foot and still
+arrest_radius_m = 3           # 1-10
+arrest_hold_s = 3             # 1-30
 ```
 
 Needs `[population] enabled = true`. While a player's wanted level (the server's shared level,
 `[combat]`) is above 0, the server sends police units near that player. The wanted player's game
 runs them (they chase that player) and everyone else sees them. With `vehicle_models`, a player
-whose game runs server cars gets units in a car: an officer drives, the others ride along. The
-game's own random police are off in every game while population is on. Officers are NPCs:
+whose game runs server cars gets units in a car: an officer drives, the others ride along. While the
+server runs police, each 0.2.43 game switches its own random police and dispatch off; with
+`[population.police]` off (or an older client or server) the game's own police stay, so a wanted
+player is never left without police. The arrest is the server's: one of the player's own officers
+within `arrest_radius_m`, on foot and still, for `arrest_hold_s` ends the stars (`arrested`) and the
+units retire; resources hear `sixm.police.arrested`. A wanted player sitting in a car is not
+arrested. Officers are NPCs:
 `msix.npcs.set_state` works on them too.
 
 ## NPC sites

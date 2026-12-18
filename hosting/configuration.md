@@ -442,10 +442,10 @@ every player sees the same. Off by default; every key, with examples, is on
 | `enabled` | `false` | Turns the population on |
 | `classes` | `["pedestrians"]` | Any of `"pedestrians"`, `"traffic"`, `"parked"` |
 | `models` | none | Pedestrian and driver models, `"<16 hex digits>[:outfits]"`. Required with pedestrians or traffic (or `[online] ambient_ped_models`) |
-| `peds_per_area`, `spawn_min_m`, `spawn_max_m`, `owner_radius_m`, `despawn_after_s` | 12, 25, 90, 90, 10 | Pedestrians |
-| `cars_per_area`, `parked_per_area`, `car_spawn_min_m`, `car_spawn_max_m`, `cruise_min_mps`, `cruise_max_mps`, `driving_style`, `car_despawn_after_s` | 16, 24, 60, 180, 9, 15, 786603, 10 | Traffic and parked cars |
+| `peds_per_area`, `spawn_min_m`, `spawn_max_m`, `owner_radius_m`, `despawn_after_s` | 32, 25, 90, 200, 10 | Pedestrians |
+| `cars_per_area`, `parked_per_area`, `car_spawn_min_m`, `car_spawn_max_m`, `cruise_min_mps`, `cruise_max_mps`, `driving_style`, `car_despawn_after_s` | 20, 20, 60, 180, 9, 15, 786603, 10 | Traffic and parked cars |
 | `car_models`, `car_looks`, `road_spots`, `parked_spots`, `spots`, `seed` | empty | Car models (16 hex digits; empty: the catalogue's ground cars), paints, fixed spots, a fixed random seed |
-| `[population.police]` | `enabled = false` | `ped_models`, `vehicle_models`, `units_per_star` (1), `max_units` (4), `peds_per_unit` (2), `spawn_min_m` (70), `spawn_max_m` (160), `spawn_every_s` (2) |
+| `[population.police]` | `enabled = false` | `ped_models`, `vehicle_models`, `units_per_star` (1), `max_units` (4), `peds_per_unit` (2), `spawn_min_m` (70), `spawn_max_m` (160), `spawn_every_s` (2), `arrest` (true), `arrest_radius_m` (3), `arrest_hold_s` (3) |
 | `[[population.sites]]` | none | `name`, `instance`, `x`, `y`, `z`, `radius_m` (120), `despawn_after_s` (20), `max_extras` (32), `ambient_models`, and `[[population.sites.npcs]]` (`model`, `outfit`, `x`, `y`, `z`, `heading`, `behaviour`) |
 
 An unknown key or a value out of range stops the server with the key's name.
