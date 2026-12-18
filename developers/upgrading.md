@@ -1,8 +1,187 @@
-# Upgrading to SixM 0.2.42
+# Upgrading to SixM 0.2.43
 
-What changes for server owners and resource developers between SixM 0.2.40, 0.2.41 and 0.2.42. A
-server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new grants, player
-commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+What changes for server owners and resource developers between SixM 0.2.40, 0.2.41, 0.2.42 and
+0.2.43. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
+grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.42 to 0.2.43
+
+0.2.43 is a big update: homes for sale, a garage of cars, furniture, staff money and $100,000 of
+welcome money; the game's pocket cash kept in step with SixM cash, without GTA VI's $20,000 pocket
+limit; 200 health with GTA Online's contact rules between players (punches and kicks only, nobody
+pushed over, car damage through the server); a starter pistol option; PvP protection; races you join on purpose with at least two
+cars and a starting grid; street races and a taxi job; the F8 menu's policy for each server; weapons
+and car paint everyone sees; and, off by default, the first parts of a shared world (pedestrians,
+traffic, parked cars, police, NPC sites) and shared robberies. Community servers that cannot reach
+the account service no longer refuse every login.
+
+**Labels.** Implemented: tested and on. Experimental: tested offline and headless, not yet played
+in game; they are marked below and on their pages.
+
+### Updating a 0.2.42 server
+
+Automatic. 0.2.43 has three numbers: the Linux installer's hourly timer updates it while nobody is
+playing, Windows and Pterodactyl at the next start. The world (`sixm-data`: database, configuration,
+resources and TLS identity) is kept and backed up first.
+
+| Platform | Update | Once, recommended |
+|---|---|---|
+| [Linux installer](../hosting/linux.md) | Automatic, or `sudo sixm update` (disconnects players) | Nothing |
+| [Pterodactyl](../hosting/pterodactyl.md) | **Restart** with Auto Update on, or **Reinstall** | Nothing (the 0.2.42 egg takes four-number versions) |
+| [Windows](../hosting/windows.md) | Restart `start.cmd` | Nothing |
+| [Docker](../hosting/docker.md) | The image is not published yet | |
+
+**Your data folder's resources and `gameplay.toml`.** An update replaces the server program, not
+`sixm-data`. A server set up from the preset keeps its 0.2.42 resources and settings until you copy
+the new ones. The account-check fix, PvP protection, weapon sync, car paint, smooth movement, player states,
+the contact rules and (on servers set up by mode) 200 health work at once; for the rest:
+
+1. Back up `sixm-data/gameplay.toml` and `sixm-data/resources/`.
+2. From the new server's `presets/freeroam/resources/`, copy into `sixm-data/resources/`:
+   - the changed ones, replacing yours: `online.activities` (1.4.0), `online.chat` (1.4.0),
+     `online.garage` (2.1.0), `online.homes` (1.6.0), `online.pool`, `online.progression` and
+     `online.races`;
+   - the new ones: `online.property`, `online.furniture`, `online.bank`, `online.street`,
+     `online.jobs.taxi` and `online.robberies`.
+
+   Copy back any `config.toml` edits of your own.
+3. Compare `sixm-data/gameplay.toml` with the new `presets/freeroam/gameplay.toml.in` and add what
+   you want: the start list, the [grants](#grants), the [player commands](#player-commands) and
+   the [settings](#settings) below. The quickest way to everything is a new data folder.
+4. Restart the server. `resource list` shows the new resources started; `resource info online.homes`
+   shows `1.6.0`.
+
+### Breaking changes
+
+| What | Before | 0.2.43 | Keep the old way |
+|---|---|---|---|
+| **Joining a race** | Walking or driving into a start area joined its lobby; one racer could race alone | Only on purpose: `/race join <id>`, F8 > Online > Races, or stopping in a start's circle for 5 s. A race needs 2 racers, each driving their own car in a vehicle race; a lone or shared-car racer is taken out at the countdown | `min_racers` and `separate_cars` in `[resource_config."online.races"]` (below 2 only with a test resource); `[auto_join] enabled = false` turns the circle off. `start_join` is gone |
+| **The game's pocket cash** (`online` mode and preset) | The game's own wallet; the HUD panel showed server cash | `[economy] game_wallet = "sync"`: the pocket shows the character's SixM cash, and the game's own spends (a repair, a shop, an NPC) are charged to it. Experimental | `[economy] game_wallet = "off"` in `gameplay.toml` |
+| **PvP protection** | Not there | On wherever `[combat]` is on (`pvp_protection = true` by default): each player may switch it on in F8 | `[combat] pvp_protection = false` |
+| **Account check on community servers** | A server that could not reach the account service refused every SixM login | It admits a login on its verified join token (signature, this server's key, expiry, one use) and logs `login_unchecked` | `[auth] online_status_unavailable = "refuse"` |
+| **`[population]` models** | (new) | `[population] enabled = true` needs `[population] models` (or `[online] ambient_ped_models`); without either the server stops with the reason | Leave `[population]` off |
+| **`online.activities` grant** | | 1.4.0 needs `store` (it keeps the escrow decisions of bets and rides) | Add `"store"` to its grant |
+| **Health and damage** | 100 health; a punch 10, a firearm hit 20, regen 2 a second | `[vitals] max_health = 200` in every built-in mode and the preset; a punch 20 (ten from full), a firearm hit 25 (eight), `victim_damage_per_second` 200, regen 4, snack 50, medkit 200 | `[vitals] max_health = 100` and the old `[combat]` numbers in `gameplay.toml`. A `gameplay.toml` that already sets its own `[combat]` damage keeps it: change it with `max_health`, or a fist fight takes twenty punches |
+| **Contact between players** | The game's full melee on players; bumping knocked players over | Only punches and kicks between players; nobody is knocked over by running, jumping or a punch (`[combat] players_takedowns = false`, `players_push = false`). NPCs keep the full melee | `players_takedowns = true`, `players_push = true` |
+| **Car damage between players** | Each game's own | Through the server, as any other hit (`[combat] vehicle_hits = true`) | `vehicle_hits = false` |
+| **Robbery pay** (`online.robberies`, off by default) | A daily cap per account | No daily limit: the take is exactly what the game's pickups give, each place has a cooldown for everyone (10 min stores, 30 jewellery, 40 banks) and each account `player_cooldown_s` (5 min); `max_take` per kind is an anti-cheat ceiling. Stars are the game's own | `wanted_level` per kind makes the server raise stars too |
+
+### Players
+
+Players need the 0.2.43 launcher for the shared world, weapon and paint sync, PvP protection, the
+races menu and start circles, the homes and furniture pages and the wallet sync. Older clients still
+join and play: they keep their own pedestrians and traffic, see others' weapons holstered and cars in
+their own paint, move at the old 10 Hz, get no starter weapons, and miss the new menus.
+
+Every new feature is negotiated at login as a capability bit, so there is no protocol break: a
+0.2.43 server never sends a 0.2.42 client what it did not ask for, and a 0.2.43 client never sends
+a 0.2.42 server what it did not grant. The bits, for tool authors: 8192 player samples, 16384 pose
+batches, 1048576 per-viewer rates (smooth movement; `--smooth-sync 0` grants none), 32768 car paint,
+131072 weapons, 262144 pedestrians, 524288 traffic and parked cars, 2097152 spawn spots, `1<<22`
+player states, `1<<23` the server's police, `1<<44` starter weapons. `min_client_version = "0.2.43"` (or
+`--min-client-version 0.2.43`) refuses them with "Update required" once the launcher is out.
+
+### Grants
+
+| Resource | Grant | For |
+|---|---|---|
+| `online.activities` | add `store` | Bets' and rides' escrow decisions |
+| `online.property` | `economy.read`, `economy.admin`, `sessions.read`, `store`, `sixm.ui.send`, `ui.methods`, `ui.events`, `commands.register`, `timers` | Homes for sale |
+| `online.furniture` | `economy.read`, `economy.admin`, `sessions.read`, `store`, `sixm.ui.send`, `ui.methods`, `ui.events`, `commands.register` | Furniture |
+| `online.bank` | `economy.read`, `economy.admin`, `sessions.read`, `sixm.players.status`, `sixm.players.permissions`, `store`, `sixm.ui.send`, `commands.register`, `ui.methods` | Staff money |
+| `online.street`, `online.jobs.taxi` | `sessions.read`, `instances.read`, `world.read`, `vehicles.read`, `store`, `sixm.ui.send`, `commands.register`, `timers` | Street races, the taxi job |
+| `online.robberies` | `economy.read`, `economy.admin`, `sessions.read`, `instances.read`, `world.read`, `vehicles.read`, `store`, `sixm.ui.send`, `commands.register`, `timers`, `sixm.npcs`, `sixm.wanted`, `sixm.players.status`, `sixm.cash.claim`, `sixm.players.wallet` | Shared robberies (off in its config). `sixm.cash.claim` routes a crew member's pickups to the robbery, `sixm.players.wallet` keeps an ATM withdrawal inside out of the take |
+
+New permissions for your own resources: `sixm.menu.read`, `sixm.menu.manage`, `sixm.players.wallet`,
+`sixm.wanted`, `sixm.cash.claim`, `sixm.npcs` ([permissions](../reference/permissions.md)). On an official realm,
+`online.progression`'s `currency_resources` must list every resource that holds `economy.admin`
+(its 0.2.43 config lists `online.property`, `online.furniture`, `online.bank` and
+`online.robberies`); `grant_sources` adds `online.robberies`.
+
+### Settings
+
+| Where | What changed |
+|---|---|
+| `[economy]` | New: `game_wallet` (`off`, `read`, `mirror`, `sync`; `sync` in the `online` mode and preset), `game_wallet_cap` (20000, up to 1000000000; above 20000 the game's own $20,000 pocket limit is raised; 1000000000 in the `online` mode and preset), `game_bank` (`off`, `read`). [The game's wallet](game-wallet.md) |
+| `[vitals]` | New: `max_health` (100; 200 in every built-in mode and the preset) |
+| `[spawn]` | New: `starter_weapons`, weapons every player gets on joining and after losing them (none by default; the Online preset gives a suppressed pistol with 120 rounds). [Configuration](../hosting/configuration.md#spawn-sixm-0243) |
+| `[menu]`, `[menu.features]` | New: who may open the F8 menu and which features work. Absent: everyone, everything. [Menu policy](menu-policy.md) |
+| `[combat]` | New: `pvp_protection` (true), `pvp_protection_default` (false), `pvp_protection_cooldown_s` (30), `pvp_protection_combat_s` (15); `weapon_checks` (`log`), `aim_cone_deg` (45); `players_takedowns` (false), `players_push` (false); `vehicle_hits` (true), `vehicle_reach_m` (12), `vehicle_min_speed_mps` (2). Changed in the modes and preset: `firearm_damage` 25, `melee_damage` 20, `victim_damage_per_second` 200, `regen_per_tick` 4, snack 50, medkit 200. [Configuration](../hosting/configuration.md#health-damage-and-contact-between-players-0243) |
+| `[weapons]` | New: `enabled` (true), `allowed` (`"any"`), `deny`, `max_shots_per_second` (20), `[weapons.pellets]`. Experimental. [Shared world](shared-world.md#weapons) |
+| `[population]`, `[population.police]`, `[[population.sites]]` | New, off: shared pedestrians, traffic and parked cars, police, NPC sites. Experimental. [Shared world](shared-world.md) |
+| `[world] open_places` | New: every player's game opens the same places (shops, apartments, offices) while on your server. `true` in the Online preset, `false` by default |
+| `[auth] online_status_unavailable` | New: `admit` (community default) or `refuse` (the official realm's) when the account service cannot be reached |
+| `[presence]` | New: `enabled = false` keeps your server off players' Discord status (on by default) |
+| `online.races` | `start_join` is gone; new `start_hint`, `min_racers` (2), `separate_cars` (true), `grid_lead_s` (5), `start_timeout_s` (45), `lobby_ms` 30000, `[auto_join]` (`enabled`, `radius_m` 10, `leave_m` 15, `stop_mps` 2, `hold_s` 5), `[idle]` (`idle_s` 90). Every race's `min_players` is 2 |
+| `online.activities` | New: `max_stake`, `stake_resources`, `[limits] created_daily`, `received_daily` (0 = off) |
+| `online.robberies` | New, `enabled = false`: one line turns it on, places are learned from the game and their kind from the game's interiors. Per kind `max_take`, `cooldown_s`, `rp`; `player_cooldown_s` (300); no daily cap. Experimental |
+| `online.bank` | New: `welcome_cash` (100000) once per `welcome_round` (`"0.2.43"`) for every character; staff money (`staff_roles`, `permission`, `max_amount`) |
+| `online.pool` | `unsurveyed_doors` is `false` by default: only surveyed pool hall doors, no blip for a table nobody can reach |
+| `online.property`, `online.garage`, `online.bank`, `online.furniture` | New and changed keys: [Homes, garages and money](property.md#config) |
+
+### Player commands
+
+New in the `online` mode: `homes`, `furnish`, `money-give`, `money-take`, `money`, `pv-list`,
+`pv-select`, `streetrace`, `taxi`, `rob`, `rob-site` (the game's robbery report). Add them to your own
+`[player_commands] allowed` list if you keep one. `race` has new subcommands (`ui-list`, `ui-join`,
+`ui-leave`, `ui-route`) for the F8 Races menu.
+
+### Hosting
+
+- **The doctor checks the account service.** `sixm doctor` (Linux), `doctor.ps1` / `doctor.cmd`
+  (Windows) and `doctor.sh` test HTTPS to `auth.sixm.win` from the server's machine and read the
+  running server's `sixm-data/state/account-status.json`. Players see why a login was refused
+  (`SIXM-AUTH-1006`, `SIXM-AUTH-1007`) instead of "The server refused the account login"
+  ([troubleshooting](../hosting/troubleshooting.md#players-cannot-join)).
+- Nothing changes in the installer or the egg.
+
+### For resource developers
+
+- **New Lua functions** (all in the SDK and the [reference](../reference/README.md)):
+  `msix.menu.get_policy`, `msix.menu.set_policy` ([Menu policy](menu-policy.md)),
+  `msix.players.game_wallet` ([The game's wallet](game-wallet.md)), `msix.combat.raise_wanted`,
+  `msix.combat.claim_cash` (a player's game-wallet rises go to your resource as `sixm.wallet.rise`
+  with outcome `claimed`, never NPC loot: a robbery's take), and,
+  experimental, `msix.npcs.sites`, `list`, `set_state`, `spawn`, `remove` ([Shared world](shared-world.md#npc-sites)).
+- **New events:** `sixm.menu.blocked {session, character_id?, feature, method, source}`,
+  `sixm.wallet.rise {session, character_id, rise, outcome}`; from `online.robberies`:
+  `online.robbery.started`, `online.robbery.ended`; from `online.homes`: `online.home.moved`,
+  `online.home.entered`, `online.home.left`; `online.garage.parked`.
+- **New page methods:** `online.freeroam.pvp_protection {enabled}`; `online.races.list`, `join`,
+  `leave`, `route`; `online.property.*`, `online.furniture.*`, `online.garage.list`, `select`.
+- **`online.activities` 1.4.0:** escrow exports (`stake`, `settle_pot`, `settle_split`, `refund`,
+  `forfeit_stake`) for `stake_resources` only, and daily limits per account. A type resource that
+  pays rewards keeps working unchanged.
+- **`online.homes` 1.6.0:** ownership exports for `property_resources` (`catalogue`, `holdings`,
+  `grant`, `revoke`, `pin`, `route`, `settings`, `enter_from_garage`) and `room_of` for
+  `furniture_resources`. `home_of` is unchanged.
+- **Races:** a resource or test that started a race with one player needs two now, in separate cars.
+- **Health:** a character's `health` is bounded by `[vitals] max_health` (200 in every built-in
+  mode), not 100. Read it instead of assuming 100.
+- **To the player's game:** `player.struck {kind, entity}` after an accepted punch (the victim's
+  game flinches), `player.starter_weapons {serial, reason, weapons}`, and `player.combat` carries
+  `players_takedowns` and `players_push`.
+- **Money in the game's wallet:** with `game_wallet = "sync"` a cash change you make with
+  `msix.economy` shows in the game's pocket by itself. Never pay out from `msix.players.game_wallet`
+  or `sixm.wallet.rise`: the player's game reports them.
+- **Test kit:** `s:menu{...}`, `s:menu_policy(session)`, `s:menu_set(session, t)` and
+  `s:player{roles, game_wallet}`. Stub `msix.npcs.*` and `msix.combat.raise_wanted` with `s:stub`.
+- **Chat:** `online.chat` and `roleplay.chat` cut long messages by characters, never inside one
+  (Japanese, Russian or Arabic lines keep their last character).
+- **Frameworks:** the new [Frameworks](frameworks.md) guide maps ESX and QBCore to SixM, and the
+  [resource template](https://github.com/PlaySixM/resource-template) has a framework skeleton.
+
+### Log lines
+
+| `event` | Says |
+|---|---|
+| `account_check` | Whether the account service answers (`ok`, `detail`) |
+| `login_refused`, `login_unchecked` | A login refused at the account check, with the reason; a login admitted on its join token while the service could not be reached |
+| `pvp_protection` | A player's PvP protection changed (`why`: `player` or `menu-policy`) |
+| `menu_override` | A resource changed a player's F8 menu policy |
+| `game_wallet_spend` | The game's own spend charged to a character (`spent`, `charged_cents`, `short`) |
+| `weapon_check`, `weapon_denied`, `weapon_fire_rate` | Weapon sync's hit check (logged only), a denied weapon, shots over the limit |
+| `robbery take:` (an `online.robberies` log line, not an event) | Each pickup counted into a robbery's take, or why not |
 
 ## From 0.2.41 to 0.2.42
 

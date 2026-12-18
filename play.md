@@ -46,7 +46,7 @@ From v0.2.41, on SixM Online, the other players of your session are on your map,
 
 Players near each other hear each other. Closer voices are louder, and a voice comes from the speaker's side. The range is 25 metres unless the server sets another one (1 to 50 metres).
 
-- **Push to talk** (the default): hold **N**. The microphone in the bottom-left panel turns green while you talk.
+- **Push to talk** (the default): hold **N**. The microphone in the bottom-left panel turns green while you talk. From v0.2.43 the mic button of a PlayStation DualSense or DualSense Edge controller can talk too: turn it on in the launcher's **Controls** page (wired or Bluetooth; not while HidHide or DS4Windows hides the controller).
 - **Open microphone**: you are heard whenever you speak above the threshold.
 - **Off**: you neither send nor hear voice.
 

@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.42 server.
+listed keep their defaults. This page describes the SixM 0.2.43 server.
 
 ## The data directory
 
@@ -44,6 +44,7 @@ Other useful flags (pass them after `--` to `start.sh`, or with `-ExtraArgs` on 
 | `--diagnostics-ms <ms>` | Interval of `server_stats` lines, 0 to turn them off. From 0.2.41.7 each is followed by a `net_stats` line: snapshot rate, messages, bytes and socket writes per second, status queries per second, the latest tick start (`tick_late_max_ms`) and the longest loop pass (`loop_max_ms`) in the interval |
 | `--min-client-version <release>` | Refuse clients older than this SixM release with "Update required" (0.2.41.7; wins over `min_client_version` in gameplay.toml) |
 | `--join-wait-ms <1000-600000>` | 0.2.42: how long a client that has joined may stay silent before its first message, default 120000 (2 minutes), so a player whose game is still loading keeps their place. A handshake step may take 30 s; a connection that never says hello still closes after 5 s. Earlier servers closed any silent connection after 5 s |
+| `--smooth-sync 0` | 0.2.43: without it (the default) the server grants smooth movement for 0.2.43 clients (each movement carries the game's position and velocity about 30 times a second, compact pose batches, and send rates per viewer by distance and speed, so others are drawn every frame). With `0` it grants none of it: players move as in 0.2.42. Older clients never get it |
 | `--fast-motion-mps <10-60>` | 0.2.42: how fast a player's own movement may move them on the server, default 60. A player the game moves faster than 10 m/s (a car, bike or boat the server did not spawn, a long fall) is followed smoothly instead of crawling at 10 m/s and jumping 30-85 m every 3 s. `10` keeps the 10 m/s bound of earlier releases. A teleport already takes a player anywhere, so no position becomes reachable that was not before. Clients older than 0.2.42 keep the old bound |
 | `--stop-file .sixm-stop-<32 hex>` | Stop gracefully when this file appears in the data directory (Windows `-StopFile`) |
 
@@ -152,6 +153,7 @@ as SHA-256 hashes: `keys = [{ name = "panel", sha256 = "<64 hex>" }]`, and the i
 |---|---|---|
 | `issuer` | `https://auth.sixm.win` | The SixM account service that signs join tokens |
 | `require_online_status` | true | Check that the account is not banned or locked |
+| `online_status_unavailable` | `admit` | 0.2.43: when this machine cannot reach the account service, `admit` a login on its verified join token (signature, this server's key, expiry, one use) or `refuse` it. Absent: `admit` on community servers (0.2.42 refused), `refuse` on an official realm, which cannot use `admit`. Each such login is logged as `login_unchecked`, and the doctor reports the failing check |
 
 ### `[online]`
 
@@ -207,7 +209,7 @@ Grant a new resource only the permissions it needs. Permissions that move money
 Overrides keys of a resource's own `config.toml`. Example: `[resource_config."online.races"]
 vehicles_enabled = false` leaves only the foot race (the preset offers vehicle races from 0.2.42).
 
-The 0.2.42 keys of the SixM Online resources, each set in the resource's `config.toml` or here:
+The 0.2.42 and 0.2.43 keys of the SixM Online resources, each set in the resource's `config.toml` or here:
 
 | Resource | Key (default) | Meaning |
 |---|---|---|
@@ -215,8 +217,11 @@ The 0.2.42 keys of the SixM Online resources, each set in the resource's `config
 | `online.races` | `start_grid` (`true`) | At the countdown each racer within 150 m of the start is placed on a two-wide grid behind the start line, facing the road |
 | `online.races` | per race `start.heading`, `description` | The road's direction at the start line (clockwise degrees from north; default toward checkpoint 1), and a line shown in `race list` |
 | `online.pool` | `auto_start` (`true`), `auto_start_radius_m` (15), `auto_start_countdown_s` (10), `auto_start_cooldown_s` (60), `auto_start_max_speed_mps` (2.5) | Two free players near the same table get a countdown, then a match. Saying no (`/pool no`, walking away) holds it off for the cooldown. Only players still paid today are paired |
-| `online.pool` | `doors` (`true`), `door_radius_m` (60), `unsurveyed_doors` (`true`), `door_label` (`"Pool hall"`), per table `entrance`, `inside`, `interior`, `door_surveyed` | A door into a pool hall that players cannot walk into, used like an apartment door. `unsurveyed_doors = false` offers only doors a surveyor confirmed |
+| `online.pool` | `doors` (`true`), `door_radius_m` (60), `unsurveyed_doors` (`false` from 0.2.43), `door_label` (`"Pool hall"`), per table `entrance`, `inside`, `interior`, `door_surveyed` | A door into a pool hall that players cannot walk into, used like an apartment door. Only doors a surveyor confirmed are offered, and tables nobody can reach get no blip; `unsurveyed_doors = true` offers the others too (test servers) |
 | `online.pool` | `surveyors` (`[]`) | Account ids or display names that may use `/pool survey` |
+| `online.bank` | `welcome_cash` (100000), `welcome_round` (`"0.2.43"`) | 0.2.43: every character gets `welcome_cash` dollars in cash once per round, on its first join in that round (new characters on their first join, existing ones on their first join after the round starts). A new `welcome_round` pays everyone again; `welcome_cash = 0` turns it off |
+| `online.bank` | `staff_roles` (`["owner"]`), `permission` (`"sixm.money"`), `max_amount` (10000000) | 0.2.43: who may use `/money-give` and `/money-take`, and the most in one command |
+| `online.robberies` | `enabled` (`false`), `[kinds.<kind>]` `max_take`, `cooldown_s`, `rp`, `player_cooldown_s` (300) | 0.2.43: shared robberies, see [SixM Online](../developers/sixm-online.md#robberies-onlinerobberies). No daily limit: each place's cooldown (10 min stores, gas and liquor, 30 jewellery, 40 banks), each account's `player_cooldown_s` and the kind's `max_take` bound it |
 | `online.homes` | `[[interiors]]`, `try_unmeasured_interiors` (`false`), `surveyors` (`[]`) | The apartment insides. 0.2.42 replaces the catalogue with the current game build's own safehouses. The Y Hotel suite is measured, so Rico Huxley and Banner can be entered; the other insides wait for `/home survey <id> inside` (kept in the store), their apartments offering the street door until then. `try_unmeasured_interiors = true` offers them to everyone: test servers only |
 
 ### `mode`, `[resources]`, `[client]` (SixM 0.2.38)
@@ -237,16 +242,59 @@ whose files change is restarted. For development servers; an official realm refu
 `profile` (`online`), `resources` (the in-game interface parts: `hud`, `notifications`,
 `freeroam`, `chat`) and `hud_modules`.
 
+### `[presence]` (SixM 0.2.43)
+
+Whether players' Discord shows your server while they play. Without this section it is on: "Playing
+on <server name>", the player count, the time since they joined and a Get SixM button. The wording
+is SixM's; a server can turn it off but not write its own text.
+
+```toml
+[presence]
+enabled = false    # players' Discord shows nothing for your server
+```
+
+Players can turn it off for themselves in the launcher (Settings > Privacy and diagnostics >
+Discord status).
+
 ### `[vitals]`
 
 `runtime_respawn` (true: the game respawns the player), `respawn_health`,
 `respawn_clears_armor`, and `[[vitals.spawn_points]]` (the marina spawn).
+
+`max_health` (0.2.43; default 100, **200 in the `freeroam`, `online` and `roleplay` modes and the
+preset**): a character's health and its maximum. 200 is twice the game's base health, as GTA Online
+players have more than people on the street. Respawns and teleport heals fill it, regeneration stops
+at `[combat] regen_cap_percent` of it, and the game shows the share. The modes set the damage to
+match (see [`[combat]`](#combat)); a `gameplay.toml` that sets its own `[combat]` damage keeps it, so
+change both together.
+
+### `[spawn]` (SixM 0.2.43)
+
+`starter_weapons`: weapons every player gets on joining, as GTA Online's pistol, and again after a
+death, an arrest or a new body if the game took them away. A player who still owns one gets no more
+ammo for it, and SixM takes them back when the player leaves, so the story save never keeps them.
+Absent (the default): none. The SixM Online preset gives a suppressed pistol:
+
+```toml
+[spawn]
+starter_weapons = [{weapon = "0x5875B5DC", ammo = 120, components = ["0x15DDE7F6"]}]   # Klose K17, a suppressor
+```
+
+`weapon` is the game's weapon hash (or its name), `ammo` the least the player gets of its ammo type
+(0-9999), `components` the attachments fitted when it is drawn. At most 8 weapons. Players need the
+0.2.43 launcher; older clients get nothing. A bad entry stops the server with its position.
 
 ### `[world]`
 
 `start_hour`, `start_minute`, `time_scale`, `time_frozen`, `weather`, `weather_cycle`, and
 `[world.density]` `traffic` / `pedestrians` (0.6 in the preset: lighter than single player).
 `[world.capabilities]` lists what the client runtime can apply.
+
+`open_places` (0.2.43; `true` in the preset, `false` by default): the story decides which places of
+the map are open (shops, apartments, offices with insides), so players at different points of the
+story would see a different world. With `open_places = true` every player's game opens the same
+places while they are on your server, and closes the ones it opened when they leave, so their story
+is as it was. A few story places stay as the story has them.
 
 ### `[vehicles]`
 
@@ -277,6 +325,36 @@ within this long that is closest to the attacker, since the attacker saw the vic
 preset): with `respawn_at_home` on, a dead character comes back at its home's door whatever respawn
 point is nearer, except in a race or mission.
 
+#### Health, damage and contact between players (0.2.43)
+
+With `[vitals] max_health = 200` the modes and the preset change the damage to match, so a fist
+fight takes ten punches and a gun eight body hits, as in GTA Online:
+
+```toml
+[combat]
+firearm_damage = 25             # per hit before armour (was 20)
+melee_damage = 20               # a punch (was 10)
+victim_damage_per_second = 200  # from everyone together (was 100)
+regen_per_tick = 4              # health per second, up to regen_cap_percent (was 2)
+players_takedowns = false       # no takedowns, stealth kills, chokeholds, grabs, finishers or knockouts on players
+players_push = false            # running, jumping or a punch does not knock a player over
+vehicle_hits = true             # a car that hits a player hurts them through the server
+vehicle_reach_m = 12
+vehicle_min_speed_mps = 2
+```
+
+The heal items follow: a snack heals 50, a medkit 200.
+
+- **`players_takedowns`, `players_push`** (both `false` by default). Between players only ordinary
+  punches and kicks land; NPCs keep the game's full melee. `players_push = false` keeps players on
+  their feet when someone runs or jumps into them or punches them; bullets, explosions, cars, fire
+  and falls are unchanged. `true` allows each again.
+- **One hit, one damage.** Wherever the game shows the server's health, the victim's game undoes the
+  damage it deals itself through another player's copy (its punch, its car, its explosion), so an
+  accepted hit counts once. A 0.2.42 client does not, so fights with one are less exact.
+- **Cars** (`vehicle_hits`, on by default). Run-overs, rams and the occupants of a car hit in a crash
+  are hurt, as in GTA Online. Walking or jumping into a player does nothing.
+
 #### `[combat.loot]`: cash from NPCs (0.2.42)
 
 Cash a player picks up from an NPC they killed rises in the game's own wallet; the server credits
@@ -303,6 +381,75 @@ money) and the HUD and the F8 wallet show the character's server cash. Clients o
 are never credited. Each decision is a log line (`npc_loot`, see
 [troubleshooting](troubleshooting.md)). Lower the limits for a tighter economy, or set
 `enabled = false`.
+
+#### PvP protection and weapon checks (0.2.43)
+
+```toml
+[combat]
+pvp_protection = true           # each player's own switch in F8 > Online (no damage to or from players); false removes it
+pvp_protection_default = false  # true: on for every character the first time it joins
+pvp_protection_cooldown_s = 30  # between two changes of a player's switch (0-3600)
+pvp_protection_combat_s = 15    # no switching it on this long after a hit between players, or while wanted (0-3600)
+weapon_checks = "log"           # hits checked against the shooter's weapon state: "log" (weapon_check lines) or "off"
+aim_cone_deg = 45               # 5-180: a firearm hit within this of a fresh aim direction
+```
+
+`pvp_protection` is on by default wherever `[combat]` is on. The menu policy's `pvp_protection`
+feature can block it per player. See [SixM Online](../developers/sixm-online.md#pvp-protection-0243).
+
+### `[weapons]` (SixM 0.2.43, experimental)
+
+Other players see what a player holds, aims, fires and reloads. On by default for 0.2.43 clients.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | `false`: no weapon state is exchanged |
+| `allowed` | `"any"` | Or a list of weapon hashes (`["0x1B06D571"]`): the others are shown holstered |
+| `deny` | `[]` | Weapon hashes always shown holstered (logged as `weapon_denied`) |
+| `max_shots_per_second` | `20` | Shots above it are not shown (logged as `weapon_fire_rate`) |
+| `[weapons.pellets]` | 1 | Projectiles per shot by weapon hash, for the hit check (shotguns) |
+
+### `[economy]` (SixM 0.2.43)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `game_wallet` | `"off"` | `"read"`: games report their own wallet and bank app balance (`msix.players.game_wallet`); `"mirror"`: the game's pocket cash also shows the character's server cash; `"sync"` (the `online` mode and the preset): the mirror, and the game's own spends are charged to the character's cash. Experimental. [The game's wallet](../developers/game-wallet.md) |
+| `game_wallet_cap` | `20000` | The most the pocket shows, 1-1000000000 dollars. Above 20000 the 0.2.43 game module raises GTA VI's own $20,000 pocket limit, so the pocket shows the whole SixM cash (an older game module keeps $20,000). The `online` mode and the preset set 1000000000 |
+| `game_bank` | `"off"` | `"read"` reports the bank app balance without `game_wallet`. `"mirror"` is refused |
+
+### `[menu]` (SixM 0.2.43)
+
+Who may open the F8 menu and which of its features work here ([Menu policy](../developers/menu-policy.md)).
+Absent: everyone, every feature.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `mode` | `"everyone"` | `"everyone"`, `"roles"` (players holding one of `roles`) or `"off"` |
+| `roles` | none | Role names for `mode = "roles"`: operator roles (with their inheritance) and `server.toml [[roles]]` |
+| `[menu.features]` `<feature>` | `true` | `true` / `"allow"`, `false` / `"deny"`, or a list of roles. Features: `teleport`, `vehicle_spawn`, `vehicle_tools`, `god_mode`, `never_wanted`, `weapons`, `noclip`, `freecam`, `sandbox`, `visuals`, `player_list`, `spectate`, `appearance`, `pvp_protection` |
+
+The server refuses the actions it serves for a blocked feature (vehicle spawns, repair, heal,
+teleport to a player, spectate, the player list, look saves) and the typed commands behind them. A
+bad value stops the server with the key.
+
+### `[population]` (SixM 0.2.43, experimental)
+
+The shared world: pedestrians, traffic, parked cars, police and NPC sites the server decides and
+every player sees the same. Off by default; every key, with examples, is on
+[Shared world](../developers/shared-world.md).
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Turns the population on |
+| `classes` | `["pedestrians"]` | Any of `"pedestrians"`, `"traffic"`, `"parked"` |
+| `models` | none | Pedestrian and driver models, `"<16 hex digits>[:outfits]"`. Required with pedestrians or traffic (or `[online] ambient_ped_models`) |
+| `peds_per_area`, `spawn_min_m`, `spawn_max_m`, `owner_radius_m`, `despawn_after_s` | 32, 25, 90, 200, 10 | Pedestrians |
+| `cars_per_area`, `parked_per_area`, `car_spawn_min_m`, `car_spawn_max_m`, `cruise_min_mps`, `cruise_max_mps`, `driving_style`, `car_despawn_after_s` | 20, 20, 60, 180, 9, 15, 786603, 10 | Traffic and parked cars |
+| `car_models`, `car_looks`, `road_spots`, `parked_spots`, `spots`, `seed` | empty | Car models (16 hex digits; empty: the catalogue's ground cars), paints, fixed spots, a fixed random seed |
+| `[population.police]` | `enabled = false` | `ped_models`, `vehicle_models`, `units_per_star` (1), `max_units` (4), `peds_per_unit` (2), `spawn_min_m` (70), `spawn_max_m` (160), `spawn_every_s` (2), `arrest` (true), `arrest_radius_m` (3), `arrest_hold_s` (3) |
+| `[[population.sites]]` | none | `name`, `instance`, `x`, `y`, `z`, `radius_m` (120), `despawn_after_s` (20), `max_extras` (32), `ambient_models`, and `[[population.sites.npcs]]` (`model`, `outfit`, `x`, `y`, `z`, `heading`, `behaviour`) |
+
+An unknown key or a value out of range stops the server with the key's name.
 
 ### `[http]`: letting resources call external services
 
@@ -341,7 +488,9 @@ Resource developers: [Outbound HTTP](../developers/http.md).
 
 `default_instance` (`world`). `catalogue_file` and `reportable_base_models` for character
 looks: the catalogue lists only appearance fields the client supports, and the server refuses
-unknown ones.
+unknown ones. `client_catalogue_etag` (0.2.42.1, default: the catalogue's own) is the etag game
+clients are told: a catalogue that only adds people keeps `"8a5a65a38008785d"`, which every client
+since 0.2.38 accepts.
 
 ## Console commands
 

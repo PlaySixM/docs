@@ -77,11 +77,19 @@ Like FiveM's server artifacts, each release has one archive per platform, publis
 | `install.sh` | The one-line Linux installer, published as `https://downloads.sixm.win/server/install.sh` |
 | `SHA256SUMS`, `*.sha256` | Checksums |
 
-`https://downloads.sixm.win/server/latest.txt` names the newest version.
+`https://downloads.sixm.win/server/latest.txt` names the newest version. The 0.2.43 files:
+
+| Download | Address |
+|---|---|
+| Linux, one line | `curl -fsSL https://downloads.sixm.win/server/install.sh \| sudo bash` |
+| Linux archive | https://downloads.sixm.win/server/0.2.43/sixm-server-0.2.43-linux-x64.tar.gz (and `.sha256`) |
+| Windows | https://downloads.sixm.win/server/0.2.43/sixm-server-0.2.43-windows-x64.zip (and `.sha256`) |
+| Pterodactyl egg | https://downloads.sixm.win/server/egg-sixm.json |
+| SDK, resource template, examples | [PlaySixM/sdk](https://github.com/PlaySixM/sdk), [PlaySixM/resource-template](https://github.com/PlaySixM/resource-template), [PlaySixM/resources](https://github.com/PlaySixM/resources) |
 
 The **freeroam preset** is the official server's configuration with four changes: the community
 realm, a new server id, its own database, and the listing mode and tags. Its resources are the
-character resource, the `online.*` resources and `vehicles.freeroam` (15 resources in 0.2.40: `online.creator`, `online.garage`, `online.minigolf`, `online.missions`, `online.pool` and `online.social` are new since 0.2.38). The launch flags in
+character resource, the `online.*` resources and `vehicles.freeroam` (21 resources in 0.2.43: `online.property`, `online.furniture`, `online.bank`, `online.street`, `online.jobs.taxi` and `online.robberies` are new since 0.2.42). Its `gameplay.toml` admits players on their verified sign-in when the account service cannot be reached (`[auth] online_status_unavailable = "admit"`). The launch flags in
 `presets/freeroam/launch.args` are the official server's, including proximity voice (`--voice 1`).
 
 No artifact carries a private key or server state. Setup creates every server's TLS identity on
