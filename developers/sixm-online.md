@@ -432,6 +432,23 @@ recorded position within `rewind_ms` (500; 0 turns it off) that is closest to th
 the attacker saw the victim a moment ago, and in the `online` mode a dead character comes back at
 its home's door (`respawn_home_first`, see [Apartments](#apartments-onlinehomes)).
 
+**Health, damage and contact (0.2.43).** Characters have `[vitals] max_health` health, 200 in every
+built-in mode (twice the game's base, as GTA Online), and the damage matches: a punch 20 (ten from
+full health), a firearm hit 25 (eight body hits), at most 200 a second from everyone together. Between
+players only ordinary punches and kicks land, and running, jumping or a punch does not knock a player
+over (`[combat] players_takedowns = false`, `players_push = false`); NPCs keep the game's full melee.
+A car that runs over or rams a player hurts them through the server (`vehicle_hits`). One accepted
+hit is one server damage: the victim's game undoes the damage it deals itself through another
+player's copy. After an accepted punch the victim's game gets `player.struck {kind, entity}` and
+flinches ([configuration](../hosting/configuration.md#health-damage-and-contact-between-players-0243)).
+
+**Starter weapons (0.2.43).** `gameplay.toml [spawn] starter_weapons` gives every player weapons on
+joining and again after losing them (death, arrest, a new body), never more ammo for one they still
+own, and takes them back when they leave. The SixM Online preset gives a suppressed Klose K17 with 120
+rounds; no other server gives any unless it adds the key
+([configuration](../hosting/configuration.md#spawn-sixm-0243)). The game gets
+`player.starter_weapons {serial, reason, weapons}`.
+
 **NPC loot (0.2.42).** Cash a player picks up from an NPC they killed becomes their character's
 SixM cash: the 0.2.42 game reports its wallet and its NPC kills, and the server grants a wallet rise
 within `[combat.loot] kill_window_s` (60) of a kill, up to `max_per_pickup`, `max_per_hour` and
@@ -527,22 +544,43 @@ Both are activity types of `online.activities` (`type_resources`) and may hold s
 > `[resource_config."online.robberies"] enabled = true`.
 
 The game's own robberies (convenience stores, gas stations, liquor stores, jewellery stores, banks)
-made shared. Whoever robs runs it in their own game; the server keeps one robbery per place and makes
-it everyone's.
+made shared. Whoever robs runs it in their own game: the clerk, the till, the cases, the vault. The
+server keeps one robbery per place and makes it everyone's.
 
 - **Places are learned.** No place ships: when a player's game reports a robbery site no place names,
-  the server learns it where it has that player (never a position the client sends), of
-  `default_kind` (`store`, or `site_kinds["<hash>"]`). Optional `[[places]]` override them (`id`,
-  `name`, `kind`, `x, y, z`, `radius_m`, `site` for shared clerks, `robbery_site`).
+  the server learns it where it has that player (never a position the client sends). Its kind comes
+  from the interior the game says the player stands in (the game's interior names carry their type;
+  120 robbable interiors are known), else `default_kind` (`store`), or `site_kinds["<hash>"]`.
+  Optional `[[places]]` override them (`id`, `name`, `kind`, `x, y, z`, `radius_m`, `site` for
+  shared clerks, `robbery_site`).
 - **Start and crew.** A player's own crime inside a place (their wanted level rises) or the game's
-  robbery report starts it. Everyone of the session inside within `join_window_s` (20) is the crew;
-  everyone inside gets the kind's wanted level (`msix.combat.raise_wanted`), and a place's shared
-  clerks (`[[population.sites]]`, [Shared world](shared-world.md#npc-sites)) put their hands up.
-- **Take and escape.** What the crew's games pick up inside (game-wallet rises NPC loot does not
-  explain, `sixm.wallet.rise`), up to the kind's `max_take` ($1,500 store to $25,000 bank). Split
-  evenly between the crew members who get outside `escape_radius_m` (150) with their stars lost;
-  death, `/rob leave`, leaving or a teleport forfeits a cut. Paid once with request keys, at most
-  `daily_cap` ($60,000) per account a day. A restart ends running robberies unpaid.
+  robbery report starts it. Everyone of the session inside, and those who walk in within
+  `join_window_s` (20), is the crew. Stars are the game's own: the robber's game and its witnesses
+  raise them and the server mirrors them. A kind's optional `wanted_level` (off) makes the server
+  raise that level for everyone inside too (`msix.combat.raise_wanted`). A place's shared clerks
+  (`[[population.sites]]`, [Shared world](shared-world.md#npc-sites)) put their hands up.
+- **Take.** Exactly what the crew's games pick up inside, the game's own amounts, never scaled.
+  While a member is inside, the resource claims their game-wallet rises (`msix.combat.claim_cash`,
+  permission `sixm.cash.claim`), so they come as `sixm.wallet.rise` with outcome `claimed` and are
+  never NPC loot (a till after the clerk was killed included). An ATM withdrawal inside is taken back
+  out (`msix.players.game_wallet`). The kind's `max_take` caps the crew's total: an anti-cheat
+  ceiling, never meant to cut a real haul.
+- **Escape and pay.** The take is split evenly between the crew members who get outside
+  `escape_radius_m` (150) with their stars lost for `escape_confirm_s` (10). Death, an arrest (the
+  game's bust too), `/rob leave`, leaving or a teleport forfeits a cut. Paid once with request keys,
+  cash and RP. A restart ends running robberies unpaid.
+- **Limits.** No daily limit. Each place has a cooldown for everyone after any robbery, and each
+  account `player_cooldown_s` (300) after one it was in: rob the next place instead.
+
+| Kind | `max_take` | `cooldown_s` | `rp` |
+|---|---|---|---|
+| `store` | 1,500 | 600 | 150 |
+| `gas` | 1,000 | 600 | 120 |
+| `liquor` | 1,200 | 600 | 130 |
+| `jewelry` | 100,000 | 1,800 | 800 |
+| `bank` | 250,000 | 2,400 | 1,500 |
+| `atm` | 2,000 | 600 | 60 (guessed; only through `site_kinds` or `[[places]]`) |
+
 - **Events:** `online.robbery.started`, `online.robbery.ended` (`robbery_id, place, kind, site,
   robbery_site, sessions, x, y, z`) for resources; `online.robbery.state` and `online.robbery.ended`
   to players.

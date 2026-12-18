@@ -14,7 +14,7 @@ starts. Write only the lines you change and keep the others.
 | File | Where | Lines |
 |---|---|---|
 | `keys.cfg` | `%LOCALAPPDATA%\SixM\` | `chat=<VK>` and `players=<VK>`: decimal Windows virtual-key codes. Only Y (89) or Page Up (33), and the two must differ (the game passes only those and F2-F12 to SixM's pages). Defaults: chat Y, players Page Up |
-| `voice.cfg` | `%LOCALAPPDATA%\SixM\` | `ptt_key=<VK 1-254>` (push to talk, default N, 78) and `ptt_pad=<XInput button bits>` (a controller button, 0 for none), decimal |
+| `voice.cfg` | `%LOCALAPPDATA%\SixM\` | `ptt_key=<VK 1-254>` (push to talk, default N, 78) and `ptt_pad=<XInput button bits>` (a controller button, 0 for none), decimal. 0.2.43: `ptt_ps_mic=1` makes a DualSense's mic button talk too (read from HID, never written to the pad) |
 | `settings.ini` | `SixMMenu\` beside the game's mod folder, in each copy of the game the launcher prepared | The F8 menu's hotkeys by name: `menu_key=F8`, `menu_pad=RB+Left`, `noclip_key=F11`, `first_person_key=F12`, `spooner_key=Home`, and `waypoint_key`, `undo_teleport_key`, `auto_drive_key`, `vehicle_jump_key`, `restore_character_key`, `clean_key`, `ghost_key` with their `_pad` lines. A value is a key name (`F8`, `Page Up`, `Num 5`, `A`), `auto` (the menu's own default) or `none` (only for optional hotkeys; the menu key is required) |
 
 Key names in `settings.ini` are the menu's own: `F1`-`F12`, `A`-`Z`, `0`-`9`, `Num 0`-`Num 9`,

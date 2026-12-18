@@ -87,11 +87,18 @@ See the [cookbook index](cookbook/README.md).
 A 0.2.42 server updates to 0.2.43 by itself; copy the new and changed SixM Online resources into its
 data folder to get their features ([Upgrading to 0.2.43](developers/upgrading.md#from-0242-to-0243)).
 
-- **Homes, garages and money:** homes for sale (`/homes`), a garage of several cars, furniture and
-  staff money (`/money-give`), on in the `online` mode and one block away in any other
+- **Homes, garages and money:** homes for sale (`/homes`), a garage of several cars, furniture,
+  staff money (`/money-give`) and $100,000 of welcome money once for every character
+  (`online.bank` `welcome_cash`), on in the `online` mode and one block away in any other
   ([Homes, garages and money](developers/property.md); Experimental).
+- **Health and combat:** 200 health in every built-in mode (`[vitals] max_health`), damage to match,
+  only punches and kicks between players, nobody knocked over, car damage through the server
+  ([configuration](hosting/configuration.md#health-damage-and-contact-between-players-0243)).
+  `[spawn] starter_weapons` gives every player weapons on joining (the SixM Online preset: a
+  suppressed pistol).
 - **The game's wallet:** `[economy] game_wallet = "sync"` keeps the game's pocket cash and SixM cash
-  the same both ways ([The game's wallet](developers/game-wallet.md); Experimental).
+  the same both ways, and `game_wallet_cap` lifts GTA VI's $20,000 pocket limit
+  ([The game's wallet](developers/game-wallet.md); Experimental).
 - **F8 menu policy:** who may open the menu and which features work, per server and per player from
   Lua ([Menu policy](developers/menu-policy.md)).
 - **PvP protection:** each player's own switch in F8 > Online; `[combat] pvp_protection`.
@@ -99,11 +106,14 @@ data folder to get their features ([Upgrading to 0.2.43](developers/upgrading.md
   racers in their own cars, a starting grid held until GO. Street races and a taxi job (Experimental).
 - **Shared world (Experimental, off by default):** pedestrians, traffic, parked cars, police and NPC
   sites the same for every player (`[population]`, `msix.npcs`); weapons and car paint everyone
-  sees; shared robberies ([Shared world](developers/shared-world.md)).
+  sees; smooth movement and player states (ragdolls, deaths, swimming, climbing, carries) for every
+  0.2.43 player; shared robberies with the game's own payouts, no daily cap and a cooldown per place
+  ([Shared world](developers/shared-world.md),
+  [Robberies](developers/sixm-online.md#robberies-onlinerobberies)).
 - **Community servers:** a server that cannot reach the account service admits players on their
   verified sign-in instead of refusing everyone, and the doctor checks the account service.
 - **Developers:** `msix.menu.*`, `msix.players.game_wallet`, `msix.combat.raise_wanted`,
-  `msix.npcs.*`; the [Frameworks](developers/frameworks.md) guide and a framework skeleton in the
+  `msix.combat.claim_cash`, `msix.npcs.*`; the [Frameworks](developers/frameworks.md) guide and a framework skeleton in the
   [resource template](https://github.com/PlaySixM/resource-template);
   [for tool authors](developers/client-and-tools.md): key binding files, capabilities and
   log lines.

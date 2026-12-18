@@ -39,6 +39,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick) |
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
+| `sixm.cash.claim` | [`msix.combat.claim_cash`](msix.combat.md#msixcombatclaim_cash) |
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
 | `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
 | `sixm.menu.read` | [`msix.menu.get_policy`](msix.menu.md#msixmenuget_policy) |

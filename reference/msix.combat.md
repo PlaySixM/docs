@@ -2,7 +2,7 @@
 
 # msix.combat: Combat
 
-Raise a player's wanted level as a shared level, for example when your resource decides a crime happened (a robbery alarm). The server's combat events (sixm.combat.hit, sixm.wanted.changed) tell you what players did.
+Raise a player's wanted level as a shared level, for example when your resource decides a crime happened (a robbery alarm), and claim a player's game-wallet rises for your resource (a robbery's take) instead of NPC loot. The server's combat events (sixm.combat.hit, sixm.wanted.changed, sixm.wallet.rise) tell you what players did.
 
 Guide: [SixM Online for resource developers](../developers/sixm-online.md) · [All namespaces](README.md) · [Permissions](permissions.md)
 
@@ -12,7 +12,12 @@ Guide: [SixM Online for resource developers](../developers/sixm-online.md) · [A
 -- An alarm: everyone inside the bank gets two stars.
 for _, s in ipairs(inside_bank) do
   msix.combat.raise_wanted{session = s, level = 2, label = "a robbery crew"}
+  msix.combat.claim_cash{session = s, ms = 1000} -- renew every tick while they are inside
 end
+
+msix.on("sixm.wallet.rise", function(e)
+  if e.outcome == "claimed" then take = take + e.rise end
+end)
 
 msix.on("sixm.wanted.changed", function(e)
   if e.level == 0 then msix.log.info(e.session .. " lost the police") end
@@ -24,6 +29,7 @@ end)
 | Function | Permission |
 |---|---|
 | [`msix.combat.raise_wanted`](#msixcombatraise_wanted) | `sixm.wanted` |
+| [`msix.combat.claim_cash`](#msixcombatclaim_cash) | `sixm.cash.claim` |
 
 ### msix.combat.raise_wanted
 
@@ -42,6 +48,23 @@ Permission: `sixm.wanted`. New in SixM 0.2.43. Status: alpha server contract.
 | `label` | string? (at most 48 bytes; the game shows "Wanted: you are with <label>") |
 
 Raises: combat.raise_wanted expects {session = string, level = 1-5, label = string (at most 48 bytes)?}.
+
+### msix.combat.claim_cash
+
+```lua
+msix.combat.claim_cash{session, ms}
+```
+
+Returns true when the claim is set: for ms milliseconds every rise of the player's game wallet comes to resources as sixm.wallet.rise with outcome claimed and is never credited as NPC loot (renew it while it applies; online.robberies renews it every tick for a crew member inside a place being robbed); false when [combat] is off or the player is not playing. It pays nothing by itself: the resource decides what a rise is worth.
+
+Permission: `sixm.cash.claim`. New in SixM 0.2.43. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `ms` | integer 0-60000 (0 releases the claim) |
+
+Raises: combat.claim_cash expects {session = string, ms = 0-60000}.
 
 ## Errors
 

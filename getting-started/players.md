@@ -41,7 +41,12 @@ launcher reports that your installation is compatible.
 | **Page Up** | The player list |
 | **N** (hold) | Push to talk (proximity voice) |
 
-Chat and the player list can swap keys in **F8 > Online > Controls**.
+Chat and the player list can swap keys in **F8 > Online > Controls**. From v0.2.43 the launcher's
+**Controls** page changes every SixM key, including push to talk on a controller or a DualSense mic
+button.
+
+Prepared copies of the game take about 1 GB each. From v0.2.43 **Settings > Storage** in the
+launcher moves them to another drive.
 
 ## Next
 

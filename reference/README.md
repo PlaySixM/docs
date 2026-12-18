@@ -37,7 +37,7 @@ How to read a signature:
 | [`msix.shops`](msix.shops.md) | Shops with listings and stock. A purchase is one transaction: payment, stock and items together, or nothing. | 3 |
 | [`msix.property`](msix.property.md) | Buy, sell and rent properties, and decide who may enter them. | 13 |
 | [`msix.menu`](msix.menu.md) | Read what the SixM Menu (F8) offers a player on this server and change it for one player: open or closed, extra roles, single features on or off. The server also refuses the actions of a blocked feature it serves itself. | 2 |
-| [`msix.combat`](msix.combat.md) | Raise a player's wanted level as a shared level, for example when your resource decides a crime happened (a robbery alarm). The server's combat events (sixm.combat.hit, sixm.wanted.changed) tell you what players did. | 1 |
+| [`msix.combat`](msix.combat.md) | Raise a player's wanted level as a shared level, for example when your resource decides a crime happened (a robbery alarm), and claim a player's game-wallet rises for your resource (a robbery's take) instead of NPC loot. The server's combat events (sixm.combat.hit, sixm.wanted.changed, sixm.wallet.rise) tell you what players did. | 2 |
 | [`msix.npcs`](msix.npcs.md) | The NPCs of [[population.sites]] places (bank tellers and guards, soldiers at a base) that every player sees the same: list them, set a state every game applies (hands up, cower, flee), add and remove extra NPCs while a site is active. Needs [population] enabled = true; not yet played in game. | 5 |
 
 Also generated from the SDK:

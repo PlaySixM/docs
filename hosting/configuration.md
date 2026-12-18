@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.42 server.
+listed keep their defaults. This page describes the SixM 0.2.43 server.
 
 ## The data directory
 
@@ -208,7 +208,7 @@ Grant a new resource only the permissions it needs. Permissions that move money
 Overrides keys of a resource's own `config.toml`. Example: `[resource_config."online.races"]
 vehicles_enabled = false` leaves only the foot race (the preset offers vehicle races from 0.2.42).
 
-The 0.2.42 keys of the SixM Online resources, each set in the resource's `config.toml` or here:
+The 0.2.42 and 0.2.43 keys of the SixM Online resources, each set in the resource's `config.toml` or here:
 
 | Resource | Key (default) | Meaning |
 |---|---|---|
@@ -216,8 +216,11 @@ The 0.2.42 keys of the SixM Online resources, each set in the resource's `config
 | `online.races` | `start_grid` (`true`) | At the countdown each racer within 150 m of the start is placed on a two-wide grid behind the start line, facing the road |
 | `online.races` | per race `start.heading`, `description` | The road's direction at the start line (clockwise degrees from north; default toward checkpoint 1), and a line shown in `race list` |
 | `online.pool` | `auto_start` (`true`), `auto_start_radius_m` (15), `auto_start_countdown_s` (10), `auto_start_cooldown_s` (60), `auto_start_max_speed_mps` (2.5) | Two free players near the same table get a countdown, then a match. Saying no (`/pool no`, walking away) holds it off for the cooldown. Only players still paid today are paired |
-| `online.pool` | `doors` (`true`), `door_radius_m` (60), `unsurveyed_doors` (`true`), `door_label` (`"Pool hall"`), per table `entrance`, `inside`, `interior`, `door_surveyed` | A door into a pool hall that players cannot walk into, used like an apartment door. `unsurveyed_doors = false` offers only doors a surveyor confirmed |
+| `online.pool` | `doors` (`true`), `door_radius_m` (60), `unsurveyed_doors` (`false` from 0.2.43), `door_label` (`"Pool hall"`), per table `entrance`, `inside`, `interior`, `door_surveyed` | A door into a pool hall that players cannot walk into, used like an apartment door. Only doors a surveyor confirmed are offered, and tables nobody can reach get no blip; `unsurveyed_doors = true` offers the others too (test servers) |
 | `online.pool` | `surveyors` (`[]`) | Account ids or display names that may use `/pool survey` |
+| `online.bank` | `welcome_cash` (100000), `welcome_round` (`"0.2.43"`) | 0.2.43: every character gets `welcome_cash` dollars in cash once per round, on its first join in that round (new characters on their first join, existing ones on their first join after the round starts). A new `welcome_round` pays everyone again; `welcome_cash = 0` turns it off |
+| `online.bank` | `staff_roles` (`["owner"]`), `permission` (`"sixm.money"`), `max_amount` (10000000) | 0.2.43: who may use `/money-give` and `/money-take`, and the most in one command |
+| `online.robberies` | `enabled` (`false`), `[kinds.<kind>]` `max_take`, `cooldown_s`, `rp`, `player_cooldown_s` (300) | 0.2.43: shared robberies, see [SixM Online](../developers/sixm-online.md#robberies-onlinerobberies). No daily limit: each place's cooldown (10 min stores, gas and liquor, 30 jewellery, 40 banks), each account's `player_cooldown_s` and the kind's `max_take` bound it |
 | `online.homes` | `[[interiors]]`, `try_unmeasured_interiors` (`false`), `surveyors` (`[]`) | The apartment insides. 0.2.42 replaces the catalogue with the current game build's own safehouses. The Y Hotel suite is measured, so Rico Huxley and Banner can be entered; the other insides wait for `/home survey <id> inside` (kept in the store), their apartments offering the street door until then. `try_unmeasured_interiors = true` offers them to everyone: test servers only |
 
 ### `mode`, `[resources]`, `[client]` (SixM 0.2.38)
@@ -256,6 +259,29 @@ Discord status).
 
 `runtime_respawn` (true: the game respawns the player), `respawn_health`,
 `respawn_clears_armor`, and `[[vitals.spawn_points]]` (the marina spawn).
+
+`max_health` (0.2.43; default 100, **200 in the `freeroam`, `online` and `roleplay` modes and the
+preset**): a character's health and its maximum. 200 is twice the game's base health, as GTA Online
+players have more than people on the street. Respawns and teleport heals fill it, regeneration stops
+at `[combat] regen_cap_percent` of it, and the game shows the share. The modes set the damage to
+match (see [`[combat]`](#combat)); a `gameplay.toml` that sets its own `[combat]` damage keeps it, so
+change both together.
+
+### `[spawn]` (SixM 0.2.43)
+
+`starter_weapons`: weapons every player gets on joining, as GTA Online's pistol, and again after a
+death, an arrest or a new body if the game took them away. A player who still owns one gets no more
+ammo for it, and SixM takes them back when the player leaves, so the story save never keeps them.
+Absent (the default): none. The SixM Online preset gives a suppressed pistol:
+
+```toml
+[spawn]
+starter_weapons = [{weapon = "0x5875B5DC", ammo = 120, components = ["0x15DDE7F6"]}]   # Klose K17, a suppressor
+```
+
+`weapon` is the game's weapon hash (or its name), `ammo` the least the player gets of its ammo type
+(0-9999), `components` the attachments fitted when it is drawn. At most 8 weapons. Players need the
+0.2.43 launcher; older clients get nothing. A bad entry stops the server with its position.
 
 ### `[world]`
 
@@ -297,6 +323,36 @@ within this long that is closest to the attacker, since the attacker saw the vic
 (0: the current position only). `respawn_home_first` (`false`; `true` in the `online` mode and
 preset): with `respawn_at_home` on, a dead character comes back at its home's door whatever respawn
 point is nearer, except in a race or mission.
+
+#### Health, damage and contact between players (0.2.43)
+
+With `[vitals] max_health = 200` the modes and the preset change the damage to match, so a fist
+fight takes ten punches and a gun eight body hits, as in GTA Online:
+
+```toml
+[combat]
+firearm_damage = 25             # per hit before armour (was 20)
+melee_damage = 20               # a punch (was 10)
+victim_damage_per_second = 200  # from everyone together (was 100)
+regen_per_tick = 4              # health per second, up to regen_cap_percent (was 2)
+players_takedowns = false       # no takedowns, stealth kills, chokeholds, grabs, finishers or knockouts on players
+players_push = false            # running, jumping or a punch does not knock a player over
+vehicle_hits = true             # a car that hits a player hurts them through the server
+vehicle_reach_m = 12
+vehicle_min_speed_mps = 2
+```
+
+The heal items follow: a snack heals 50, a medkit 200.
+
+- **`players_takedowns`, `players_push`** (both `false` by default). Between players only ordinary
+  punches and kicks land; NPCs keep the game's full melee. `players_push = false` keeps players on
+  their feet when someone runs or jumps into them or punches them; bullets, explosions, cars, fire
+  and falls are unchanged. `true` allows each again.
+- **One hit, one damage.** Wherever the game shows the server's health, the victim's game undoes the
+  damage it deals itself through another player's copy (its punch, its car, its explosion), so an
+  accepted hit counts once. A 0.2.42 client does not, so fights with one are less exact.
+- **Cars** (`vehicle_hits`, on by default). Run-overs, rams and the occupants of a car hit in a crash
+  are hurt, as in GTA Online. Walking or jumping into a player does nothing.
 
 #### `[combat.loot]`: cash from NPCs (0.2.42)
 
@@ -357,7 +413,7 @@ Other players see what a player holds, aims, fires and reloads. On by default fo
 | Key | Default | Meaning |
 |---|---|---|
 | `game_wallet` | `"off"` | `"read"`: games report their own wallet and bank app balance (`msix.players.game_wallet`); `"mirror"`: the game's pocket cash also shows the character's server cash; `"sync"` (the `online` mode and the preset): the mirror, and the game's own spends are charged to the character's cash. Experimental. [The game's wallet](../developers/game-wallet.md) |
-| `game_wallet_cap` | `20000` | The most the pocket shows, 1-20000 dollars |
+| `game_wallet_cap` | `20000` | The most the pocket shows, 1-1000000000 dollars. Above 20000 the 0.2.43 game module raises GTA VI's own $20,000 pocket limit, so the pocket shows the whole SixM cash (an older game module keeps $20,000). The `online` mode and the preset set 1000000000 |
 | `game_bank` | `"off"` | `"read"` reports the bank app balance without `game_wallet`. `"mirror"` is refused |
 
 ### `[menu]` (SixM 0.2.43)
