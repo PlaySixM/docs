@@ -175,6 +175,52 @@ It checks every manifest, the dependencies (missing, versions, cycles), the Lua 
 exits with code 1 on errors, so it fits a CI job. [Package and share a resource](packaging.md)
 covers versions and dependencies.
 
+## Find the active settings
+
+Use the world folder that contains both TOML files. A dedicated host usually keeps them in
+`sixm-data/`. Put F8 access in `gameplay.toml` under `[menu]` and HUD settings under `[ui]`.
+Define custom roles in `server.toml` under `[[roles]]`. Edit an existing table in place.
+Repeating its header is a TOML error.
+
+For a quick check, open the server console and run `resource info online.homes`.
+A missing resource needs installation. An installed resource can still be stopped.
+The built-in `online` mode starts homes. The `freeroam` mode omits them, and `roleplay`
+uses apartments. The mode selector goes before the first table in `gameplay.toml`.
+A label under `[listing]` only describes the server. Check startup arguments and
+`SIXM_MODE` before editing the file because both can override the mode.
+
+On SixM server 0.2.43.1 or later, run these commands
+from your world folder, with the server binary on your path.
+
+```text
+sixm-server --print-config --data .
+sixm-server --check-resources resources --config gameplay.toml
+```
+
+The summary shows the selected mode, startup list, menu policy, HUD, access settings and
+script limits. It omits private settings and reflects the files before transport overrides.
+Use `--mode online` on either command to preview a different mode without changing the world.
+If `acme.taxi` is inactive, review its grants and extend the mode in `gameplay.toml`.
+
+```toml
+[resources]
+"start+" = ["acme.taxi"]
+```
+
+Without a mode, add the id to an existing `start` list. If there is no list, installed
+resources start automatically when `server.toml` enables resource autostart. Restart the server
+after changing grants or mode. For subsequent Lua edits, use `resource ensure acme.taxi`. To reload on save in a community development world, use `resource watch on`. Run `resource watch off` when finished.
+
+If the page is missing, check that `resource.toml` lists `ui/taxi` in `[client] ui`.
+If the page opens but the button does nothing, look for `content_warning` in the server
+log. Move inline JavaScript to `app.js`. Give `acme.taxi.hello` the exact permission
+`app.call:acme.taxi.hello` in `ui/taxi/api.json` and grant it in `ui/taxi/manifest.json`.
+The page must also have a matching method registered by the server resource.
+
+For a separate empty development folder, `sixm-server --init-config --data scratch` creates
+both commented files and an empty resources directory without starting a server. It refuses
+nonempty folders. Use the packaged setup for a world with game resources and catalogues.
+
 ## Next
 
 - Add a page: [UI pages that talk to your resource](ui-pages.md).
