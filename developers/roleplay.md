@@ -112,14 +112,9 @@ jobs = [
   {id = "police", label = "Police", grades = [{name = "Officer", salary = 45000}, {name = "Chief", salary = 70000, boss = true}]},
   {id = "news", label = "Weazel News", grades = [{name = "Reporter", salary = 30000, boss = true}]},
 ]
-
-[[vitals.spawn_points]]
-name = "spawn.city"
-x = 120.0
-y = -340.0
-z = 12.0
-heading = 90.0
 ```
+
+Where players join is fixed to the marina on 0.2.44. `[[vitals.spawn_points]]` does not change it.
 
 `resource_config` replaces a resource's top-level keys: `jobs = [...]` replaces every job. To keep
 the roleplay mode but swap a part, remove it and add yours:
