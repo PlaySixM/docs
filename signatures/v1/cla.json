@@ -1,3 +1,20 @@
 {
-   "signedContributors": []
+  "signedContributors": [
+    {
+      "name": "angrysandhill",
+      "id": 306552768,
+      "comment_id": 7895032962,
+      "created_at": "2026-12-20T21:37:19Z",
+      "repoId": 1501227823,
+      "pullRequestNo": 9
+    },
+    {
+      "name": "angrysandhill",
+      "id": 306552768,
+      "comment_id": 7896081689,
+      "created_at": "2026-12-20T22:47:02Z",
+      "repoId": 1501227823,
+      "pullRequestNo": 9
+    }
+  ]
 }
