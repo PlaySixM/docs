@@ -174,6 +174,7 @@ resources.
 
 A mode only starts resources that are installed in `resources/`. When one is missing, the server
 prints a `resource_failed` line that names it and starts the rest. The server package
-installs the freeroam preset's resources (15 in 0.2.40, the whole `online` mode). `gameplay.lifecycle` and the `roleplay.*` resources are
-in the [resources](https://github.com/PlaySixM/resources) repository: copy their folders into `resources/` before you switch to
-`freeroam` or `roleplay`.
+installs the resources the `freeroam` and `online` modes start, `gameplay.lifecycle` included. From
+0.2.44 it also has the five folders `roleplay` needs, in `optional/roleplay/`: copy them into
+`resources/` before you switch ([Roleplay](roleplay.md#set-it-up)). They are also in the
+[resources](https://github.com/PlaySixM/resources) repository.

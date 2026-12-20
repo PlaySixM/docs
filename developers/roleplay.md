@@ -3,15 +3,27 @@
 `mode = "roleplay"` makes a roleplay server from the gameplay services (characters, money,
 inventory, shops, properties) and three small resources you can read, change or replace:
 `roleplay.core`, `roleplay.chat` and `roleplay.jobs` (in the [resources](https://github.com/PlaySixM/resources) repository). Races, activities and
-car spawning are not part of it. SixM 0.2.43. To build your own framework on it, or to compare it
+car spawning are not part of it. SixM 0.2.44. To build your own framework on it, or to compare it
 with ESX and QBCore, see [Frameworks](frameworks.md).
 
-The server package installs the freeroam preset's resources only. Copy
-`gameplay.lifecycle`, `roleplay.core`, `roleplay.chat` and `roleplay.jobs` from the
-[resources](https://github.com/PlaySixM/resources) repository into `resources/` first. The mode also starts `gameplay.shops` and
-`gameplay.apartments`, which are not in the 0.2.41 server package or the resources repository yet:
-until they are, the server reports them as `resource_failed` and runs the rest
-([Resources a mode needs](server-modes.md#resources-a-mode-needs)).
+## Set it up
+
+The server package has everything the mode needs from SixM 0.2.44. Stop the server and back up
+`sixm-data` first, and keep the resource folders you already have.
+
+1. Copy the five folders inside the server package's `optional/roleplay/` into
+   `sixm-data/resources/`: `roleplay.core`, `roleplay.chat`, `roleplay.jobs`, `gameplay.shops` and
+   `gameplay.apartments`. They are also in the [resources](https://github.com/PlaySixM/resources)
+   repository. Each folder has its own `resource.toml`. If you edited one of them before, merge
+   your changes first.
+2. Put `mode = "roleplay"` at the very top of `sixm-data/gameplay.toml`, before `[gameplay]`.
+   Replace a `mode` line that is already there. The `mode` under `[listing]` only changes the
+   label in the server browser, and `SIXM_MODE` or `--server-mode` wins over the file.
+3. Start the server. The `mode` line names `roleplay`. A `resource_failed` line names a resource
+   that is missing or broken ([Resources a mode needs](server-modes.md#resources-a-mode-needs)).
+
+The shop items and the apartment locations are examples with placeholder positions: change them
+for your server. The full roleplay setup has not been tested in game on 0.2.44 yet.
 
 ## What players get
 
