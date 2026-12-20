@@ -19,8 +19,26 @@ The server package has everything the mode needs from SixM 0.2.44. Stop the serv
 2. Put `mode = "roleplay"` at the very top of `sixm-data/gameplay.toml`, before `[gameplay]`.
    Replace a `mode` line that is already there. The `mode` under `[listing]` only changes the
    label in the server browser, and `SIXM_MODE` or `--server-mode` wins over the file.
-3. Start the server. The `mode` line names `roleplay`. A `resource_failed` line names a resource
+3. Remove the freeroam settings that override the mode. The `gameplay.toml` that comes with the
+   server is written for freeroam, and its values win over the mode:
+   - under `[player_commands]`, delete the whole `allowed` and `no_session` lists, or `/pay`, `/me`
+     and the other roleplay commands stay off
+   - under `[ui]`, delete `resources` and `hud_modules`, or the character, inventory and bank pages
+     stay off
+4. Until you have tried the character page on your server, let players go straight in with their
+   last character. Add this at the end of `gameplay.toml`:
+
+   ```toml
+   [resource_config."gameplay.characters"]
+   auto_create = true
+   auto_select = true
+   ```
+
+5. Start the server. The `mode` line names `roleplay`. A `resource_failed` line names a resource
    that is missing or broken ([Resources a mode needs](server-modes.md#resources-a-mode-needs)).
+
+**Stuck on "Loading character"?** The first join works and later ones hang when the mode waits for
+a character choice but the character page is off. Steps 3 and 4 fix it.
 
 The shop items and the apartment locations are examples with placeholder positions: change them
 for your server. The full roleplay setup has not been tested in game on 0.2.44 yet.
