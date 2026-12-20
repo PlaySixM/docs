@@ -65,7 +65,7 @@ const SECTIONS = [
   ]],
 ];
 
-const strip = text => text.replace(/<!--[\s\S]*?-->\n?/g, "").replace(/\r\n/g, "\n").trim();
+const strip = text => text.replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->\n?/g, "").trim();
 
 export async function render(sdk) {
   const ref = JSON.parse(await readFile(join(sdk, "api", "namespaces.json"), "utf8")).namespaces
