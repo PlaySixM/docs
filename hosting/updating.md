@@ -9,7 +9,9 @@ updates SixM's own resources in `sixm-data/resources` when you never edited them
 `https://downloads.sixm.win/server/latest.txt` names the newest version.
 
 **From 0.2.44 to 0.2.46:** automatic, like every update before it. SixM's resources update themselves from
-now on, your `gameplay.toml` is never changed. Read [Upgrading to 0.2.46](../developers/upgrading.md#from-0244-to-0246)
+now on, your `gameplay.toml` is never changed. Does your `[grants]` table have lines for `online.property`,
+`online.races` or `online.street`? Add `"sixm.interact"` to each, best before the update, or those three stay at
+their old version. A server without a `mode` line does not get the six new resources by itself. Read [Upgrading to 0.2.46](../developers/upgrading.md#from-0244-to-0246)
 for what you may want to add.
 
 **From 0.2.42 to 0.2.43:** automatic, like every update before it (Linux within the hour while

@@ -3739,7 +3739,21 @@ grants, player commands and settings from the mode; read on if your `gameplay.to
 
 The server updates itself, as before. The new part: from 0.2.46 it also updates the SixM resources in your `resources` folder. It does not touch files you edited, and it never changes your `gameplay.toml`.
 
-**Short version:** make a backup, restart, read the log for lines that start with `resource_`.
+**Short version:** make a backup, [add three permissions](#first-three-permissions), restart, read the log for lines that start with `resource_`.
+
+### First: three permissions
+
+Is there a line for `online.property`, `online.races` or `online.street` under `[grants]` in your `gameplay.toml`? Then add `"sixm.interact"` to the end of each, best before the first start of 0.2.46:
+
+```toml
+"online.property" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "timers", "sixm.interact"]
+"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+```
+
+Without it these three stay at their old version, and the log says `resource_held`. With `mode = "online"` more goes wrong: the City page does not start, and the server puts the old version of several other resources back.
+
+Already updated? Add the permission and restart. The server then updates them. You have a `mode` line and no such lines? Then there is nothing to add: the mode brings the permission.
 
 ### What happens by itself
 
@@ -3775,7 +3789,7 @@ More: [Updating and backups](../hosting/updating.md#the-resource-lines-in-the-lo
 
 #### A server without a `mode` line
 
-It gets new versions of the resources it has, but no new resources. To add one, copy its folder from `presets/freeroam/resources` in the server package to `sixm-data/resources`. Then add its grant and its command:
+It gets new versions of the resources it has, but not the six new ones in the table below. To add one, copy its folder from `presets/freeroam/resources` in the server package to `sixm-data/resources`. Then add its grant and its command:
 
 ```toml
 # under [grants]
@@ -3785,14 +3799,6 @@ It gets new versions of the resources it has, but no new resources. To add one, 
 "online.business" = ["economy.read", "economy.admin", "sessions.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "timers", "commands.register", "sixm.npcs", "sixm.interact"]
 "online.city" = ["economy.read", "economy.transfer", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "commands.register", "timers", "sixm.interact"]
 "online.underworld" = ["economy.read", "economy.admin", "sessions.read", "instances.read", "world.read", "vehicles.read", "vitals.read", "store", "sixm.ui.send", "sixm.npcs", "sixm.wanted", "ui.methods", "ui.events", "commands.register", "timers", "sixm.interact"]
-```
-
-Three resources you may already have need one more permission, `"sixm.interact"`, for their press-E prompts. Add it to the end of their lines. Until then the log says `resource_held` and the old version keeps running:
-
-```toml
-"online.property" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "timers", "sixm.interact"]
-"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
-"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
 ```
 
 On a roleplay server with its own grants, add `"instances.read"` to the line of `roleplay.chat`. It stops neighbours in two flats with the same inside from hearing each other.
@@ -3818,7 +3824,7 @@ They need other resources too: the courier job needs `online.activities`, the ci
 In 0.2.46 a dealer, a supplier or a shop clerk stands at most places, and players press E there. Each person needs a `[[population.sites]]` block.
 
 - **Your `gameplay.toml` has `mode = "online"`:** the mode brings them. You have nothing to copy.
-- **It has no `mode` line, or another mode, and you start `online.business` or `online.underworld`:** copy them once. Open `presets/freeroam/gameplay.toml` in the server package and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
+- **It has no `mode` line, or another mode, and you start `online.business` or `online.underworld`:** copy them once. Open `presets/freeroam/gameplay.toml.in` in the server package (a text file) and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
 
 ```toml
 [[population.sites]]
@@ -3829,7 +3835,7 @@ z = 4.21
 radius_m = 80
 ```
 
-**Do you have people of your own on a server with `mode = "online"`?** Then change `[[population.sites]]` to `[[population."sites+"]]`, and `[[population.sites.npcs]]` to `[[population."sites+".npcs]]`. That adds yours to the mode's. Without the plus, yours replace all of them, and nobody stands at the shops and corners. Write the plus only with `mode = "online"`: elsewhere there is no list to add to, and the server does not start.
+**Do you have people of your own on a server with `mode = "online"`?** Then change `[[population.sites]]` to `[[population."sites+"]]`, and `[[population.sites.npcs]]` to `[[population."sites+".npcs]]`. That adds yours to the mode's. Without the plus, yours replace all of them, and nobody stands at the shops and corners. In every other mode, and without a mode, both mean the same.
 
 Where nobody stands, the deal still works: the prompt is at the place itself. Down Time Cafe has no block because the game has its own clerk there.
 

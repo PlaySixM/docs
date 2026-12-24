@@ -78,7 +78,7 @@ z = 3.0
 radius_m = 80
 ```
 
-`[[population.sites]]` without the plus replaces them all, and then nobody stands at those places. A plus needs a list to add to: `freeroam` and `roleplay` have no sites, so there write `[[population.sites]]`.
+`[[population.sites]]` without the plus replaces them all, and then nobody stands at those places. In every other mode, and without a mode, both mean the same, and people need `enabled = true` under `[population]`.
 
 A `gameplay.toml` written before modes sets almost every section, so it hides most of a mode. The
 `mode` event lists every setting `gameplay.toml` replaced (`replaced_by_gameplay_toml`). Remove
