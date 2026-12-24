@@ -92,7 +92,7 @@ Seen in the game: the snow, the E prompts, street dealing, buying a business and
 - **Reach a player:** texts with replies, animations, and SixM's words in Italian, Spanish, German, French,
   Portuguese or Dutch ([Texts, animations and routes](developers/reach-players.md)).
 - **The street:** `msix.npcs.near`, `street_car` and `take_car` for the people and cars every player sees.
-- **Winter:** snow on the ground, roofs and trees, with a few lines in `gameplay.toml` ([Winter](hosting/configuration.md#winter)).
+- **Winter:** snow on the ground, roofs and trees, and people in warm clothes, with a few lines in `gameplay.toml` ([Winter](hosting/configuration.md#winter)).
 - **SixM Online:** a courier job, businesses, a City page with the bank, street dealing and stolen cars.
 - **Servers:** SixM's resources update themselves, `mode = "roleplay"` works as one line, players can join at your
   own spawn point, `[client.world]` and `[client.hud]` work in the game, and `restart schedule` restarts the

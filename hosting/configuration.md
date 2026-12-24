@@ -337,6 +337,32 @@ types = [{name = "snow_clear", weight = 25, level = 0}, {name = "snow_cloudy", w
 - Players need SixM 0.2.46. With an older version they see their game's own weather.
 - We saw it in the game: snow on the ground, roofs and trees, thick white flakes, also while driving, and tracks from feet and tyres.
 
+#### Winter clothes
+
+While it snows, the people your server puts in the world wear hoodies, jackets and coats: people on the street, drivers, and police and shop staff whose model has warm clothes. Every player sees the same clothes, also with an older SixM. Players and the game's own story people keep what they wear.
+
+This is **on by itself** on every server where it snows and `[population]` is on. You add nothing. Know two things:
+
+- **Your own `models` make room.** While it snows, SixM's winter people are on the street and in the cars, not the ones from `[population] models`. When the snow goes, yours come back.
+- **Nobody changes in front of a player.** When the weather turns, only people 80 m or more from every player change. Those close by stay as they are until the players move on.
+
+To turn it off, put this in `gameplay.toml` and restart:
+
+```toml
+[population.winter]
+enabled = false
+```
+
+To choose for yourself, write one or both of these lines instead:
+
+```toml
+[population.winter]
+looks = ["a_m_y_aa_streetwear_casual_mixed_mid_00: 3, 7, 12"]  # your own warm looks, numbers from 0, in place of SixM's list
+people = ["a_m_y_aa_streetwear_casual_mixed_mid_00"]           # who is on the street; [] for your own `models`
+```
+
+Everyone in `people` needs warm looks, from SixM's list or from your `looks`. A wrong name or number stops the server at start and says why. More about `[population]`: [Shared world](../developers/shared-world.md).
+
 ### `[vehicles]`
 
 `catalogue_file` (`vehicle-catalogue.json`, real game models only), `max_per_owner`,
@@ -488,6 +514,7 @@ every player sees the same. Off by default; every key, with examples, is on
 | `cars_per_area`, `parked_per_area`, `car_spawn_min_m`, `car_spawn_max_m`, `cruise_min_mps`, `cruise_max_mps`, `driving_style`, `car_despawn_after_s` | 20, 20, 60, 180, 9, 15, 786603, 10 | Traffic and parked cars |
 | `car_models`, `car_looks`, `road_spots`, `parked_spots`, `spots`, `seed` | empty | Car models (16 hex digits; empty: the catalogue's ground cars), paints, fixed spots, a fixed random seed |
 | `[population.police]` | `enabled = false` | `ped_models`, `vehicle_models`, `units_per_star` (1), `max_units` (4), `peds_per_unit` (2), `spawn_min_m` (70), `spawn_max_m` (160), `spawn_every_s` (2), `arrest` (true), `arrest_radius_m` (3), `arrest_hold_s` (3) |
+| `[population.winter]` | on, with SixM's lists | 0.2.46: `enabled` (true), `looks` (`"<model>: 3, 7, 12"`), `people` (models; `[]`: your own `models`). [Winter clothes](#winter-clothes) |
 | `[[population.sites]]` | none | `name`, `instance`, `x`, `y`, `z`, `radius_m` (120), `despawn_after_s` (20), `max_extras` (32), `ambient_models`, and `[[population.sites.npcs]]` (`model`, `outfit`, `x`, `y`, `z`, `heading`, `behaviour`) |
 
 An unknown key or a value out of range stops the server with the key's name.

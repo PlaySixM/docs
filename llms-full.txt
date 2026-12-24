@@ -3751,7 +3751,7 @@ Is there a line for `online.property`, `online.races` or `online.street` under `
 "online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
 ```
 
-Without it these three stay at their old version, and the log says `resource_held`. With `mode = "online"` more goes wrong: the City page does not start, and the server puts the old version of several other resources back.
+Without it these three stay at their old version, and the log says `resource_held`. With `mode = "online"` you also get no City page: `online.city` needs the new `online.property`.
 
 Already updated? Add the permission and restart. The server then updates them. You have a `mode` line and no such lines? Then there is nothing to add: the mode brings the permission.
 
@@ -3779,7 +3779,8 @@ update_unedited = false
 |---|---|---|
 | `resource_updated` | A resource has its new version | Nothing |
 | `resource_added` | A new resource was put in your folder | Nothing |
-| `resource_held` | The new version needs a permission you have not given. The old version still runs | Add the permission the line names under `[grants]`, restart |
+| `resource_held` | The new version needs a permission you have not given. The old version still runs. For a new resource: it was not added | Do what the line says, mostly a permission under `[grants]`, and restart |
+| `resources_new` | Your `gameplay.toml` has no `mode` line, so this version's new resources were not added. The line names them. It comes once per server version | Nothing, or [add the ones you want](#a-server-without-a-mode-line) |
 | `resource_outdated` | You edited this resource, so it was left alone | `resource update <id>` in the console updates the files you did not edit |
 | `resource_put_back` | The new version did not start. The old one is back | Read the error in the line |
 
@@ -3851,6 +3852,8 @@ script business-spot <session> <place>
 #### Winter
 
 Snow for everyone, with a few lines in `gameplay.toml`: [Winter](../hosting/configuration.md#winter).
+
+**Already have snow on your server?** From 0.2.46 people on the street and drivers dress for it by themselves. While it snows, SixM's winter people take the place of your own `[population] models`. To keep yours, write `enabled = false` under `[population.winter]`. More: [winter clothes](../hosting/configuration.md#winter-clothes).
 
 #### Where new players join
 
@@ -8842,7 +8845,7 @@ Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contrac
 |---|---|
 | `site` | string (a [[population.sites]] name; the site must be active: a player within its radius) |
 | `model` | string (16 hex digits, or a creator model name such as s_m_x_aa_securityguardbank_00) |
-| `outfit` | integer? (0-4095; default: a random outfit of the model) |
+| `outfit` | integer? (0-4095; default: a random outfit of the model; while it snows, a warm one if the model has any) |
 | `x` | number |
 | `y` | number |
 | `z` | number |
