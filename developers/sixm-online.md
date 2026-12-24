@@ -5,8 +5,8 @@ trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a c
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
 also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
 robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
-beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.43
-([what changed](upgrading.md#from-0242-to-0243)).
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.46
+([what changed](upgrading.md#from-0244-to-0246)).
 
 ## The resources
 
@@ -24,6 +24,12 @@ beside them, add activity types, and talk to the SixM Online interface. SixM 0.2
 | `online.street` | Street races between two drivers in free roam, with optional bets, street rep and car meets (0.2.43, Experimental) | `streetrace` |
 | `online.jobs.taxi` | Taxi fares in your own car, and rides other players call (0.2.43, Experimental) | `taxi` |
 | `online.robberies` | The game's own store and bank robberies made shared; off in its config (0.2.43, Experimental) | `rob`, `rob-site` |
+| `online.jobs.courier` | Parcels: load at a depot, five drops, paid for each one (0.2.46, Experimental) | `courier` |
+| `online.business` | Businesses to buy; they earn while the owner plays, more after a supply run (0.2.46, Experimental) | |
+| `online.city` | The City page: bank, sending money, homes, businesses, jobs, goals of the day (0.2.46, Experimental) | `city` |
+| `online.underworld` | Street dealing, a buyer for stolen goods, stolen cars (0.2.46, Experimental) | `deal` |
+| `online.messages` | [Texts with replies](reach-players.md#a-text-with-replies) from any resource (0.2.46) | `texts` |
+| `online.texts` | SixM's words in [another language](reach-players.md#your-players-language) (0.2.46) | |
 | `online.creator` | The character creator: one of the game's own people in one of their outfits, with body shape, body type, body parts and face shape, kept with the character | `creator`, `creator-set`, `creator-reset` |
 | `online.missions` | Co-op missions: a lobby with a ready step, player caps, objectives checked from the server's positions, capped rewards (0.2.40) | `mission` |
 | `online.minigolf` | Minigolf for 2-4 players: the server owns the turns, checks every shot and keeps the scorecard (0.2.40) | `minigolf` |

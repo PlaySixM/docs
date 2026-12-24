@@ -33,6 +33,12 @@ msix.log.info(c.name, xp)
 | [`msix.characters.data.set`](#msixcharactersdataset) | `characters.data` |
 | [`msix.characters.data.delete`](#msixcharactersdatadelete) | `characters.data` |
 | [`msix.characters.data.keys`](#msixcharactersdatakeys) | `characters.data` |
+| [`msix.characters.retire`](#msixcharactersretire) | `characters.manage` |
+| [`msix.characters.find`](#msixcharactersfind) | `characters.lookup` |
+| [`msix.characters.set_appearance`](#msixcharactersset_appearance) | `characters.manage` |
+| [`msix.characters.set_metadata`](#msixcharactersset_metadata) | `characters.manage` |
+| [`msix.characters.capabilities`](#msixcharacterscapabilities) | `characters.read` |
+| [`msix.characters.validate_appearance`](#msixcharactersvalidate_appearance) | `characters.read` |
 
 ### msix.characters.get
 
@@ -264,6 +270,98 @@ Permission: `characters.data`. Status: alpha server contract.
 |---|---|
 | `character_id` | string |
 
+### msix.characters.retire
+
+```lua
+msix.characters.retire{account_id, character_id}
+```
+
+Returns true. Removes a character for good. The player must not be playing it.
+
+Permission: `characters.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `account_id` | string |
+| `character_id` | string |
+
+Raises: `in-use` (the character is in a session), `not-owner`, `not-found`.
+
+### msix.characters.find
+
+```lua
+msix.characters.find{query, limit?}
+```
+
+Returns array of {character_id, name}. Active characters whose name equals or starts with query (ids and names only).
+
+Permission: `characters.lookup`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `query` | string |
+| `limit` | integer? 1-20 |
+
+Raises: limit must be 1-20.
+
+### msix.characters.set_appearance
+
+```lua
+msix.characters.set_appearance{character_id, appearance}
+```
+
+Returns true. Replaces the character's look after checking it.
+
+Permission: `characters.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `appearance` | table |
+
+Raises: `invalid`, `unsupported`, `not-found`, `no-session`.
+
+### msix.characters.set_metadata
+
+```lua
+msix.characters.set_metadata{character_id, metadata}
+```
+
+Returns true. Replaces the free table a character carries.
+
+Permission: `characters.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `metadata` | table |
+
+Raises: `invalid`, `not-found`.
+
+### msix.characters.capabilities
+
+```lua
+msix.characters.capabilities()
+```
+
+Returns table. What looks this server accepts (the old, schema 1 form).
+
+Permission: `characters.read`. Status: alpha server contract.
+
+### msix.characters.validate_appearance
+
+```lua
+msix.characters.validate_appearance{appearance}
+```
+
+Returns {ok = true} or {ok = false, error}. Checks an appearance without saving it.
+
+Permission: `characters.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `appearance` | table |
+
 ## Errors
 
 A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
@@ -277,3 +375,5 @@ A call without the permission raises `<function> requires permission '<permissio
 | `unsupported` | The game runtime does not support this appearance feature |
 | `no-session` | The character is not active in a session (or the session is unknown or suspended). Act only for a session's active character |
 | `too_large` | An event or value is too big |
+| `in-use` | The character is active in another session |
+| `not-owner` | The character does not own it or may not use it |

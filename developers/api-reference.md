@@ -1,7 +1,7 @@
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.43. Functions marked
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.46. Functions marked
 **0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
@@ -152,7 +152,9 @@ if msix.has_permission("store") then ... end
 | `sixm.players.wallet` | `msix.players.game_wallet`: the game's own wallet as the player's game reports it (**0.2.43**) |
 | `sixm.menu.read` / `sixm.menu.manage` | `msix.menu.get_policy` / `msix.menu.set_policy` (**0.2.43**, [Menu policy](menu-policy.md)) |
 | `sixm.wanted` | `msix.combat.raise_wanted` (**0.2.43**) |
-| `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**, experimental, [Shared world](shared-world.md)) |
+| `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**), people and cars on the street (**0.2.46**); experimental, [Shared world](shared-world.md) |
+| `sixm.interact` | `msix.interact.*`: press-E prompts (**0.2.46**, experimental, [Press E](press-e.md)) |
+| `sixm.players.client` | `msix.players.set_client_options` (**0.2.46**) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -178,6 +180,7 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.menu.set_policy(session, {enabled, roles, features} \| nil)` **0.2.43** | `sixm.menu.manage` | This resource's word on one player's menu (`nil` clears it); the game is told at once. Returns the new policy |
 | `msix.combat.raise_wanted{session, level, label?}` **0.2.43** | `sixm.wanted` | Raises a playing player's wanted level (1-5) as a shared level labelled `label`; never lowers. `true` when they have at least that level now |
 | `msix.players.spectate{session, target?}` **0.2.41** | `sixm.players.spectate` | What the player's game streams follows `target`, another player of the same instance, at any distance; the player's own character stays in scope. Without `target`: back to its own surroundings. `{entity}` (the target's entity, `"0"` when cleared) or `false` (not in the world, itself, another instance). The camera is up to the game: `online.chat` sends it the target's position |
+| `msix.players.set_client_options(session, {world = {...}} \| nil)` **0.2.46** | `sixm.players.client` | Changes the [`[client.world]`](server-modes.md#client-options-client) options for one player until they leave, for example `{world = {wanted_level = false}}` for a police officer on duty. Replaces what was set before; `nil` gives the server's own options back |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
 
@@ -187,6 +190,20 @@ comes from the server: never trust a session or character id sent by a page or t
 `remove{entity}` (permission `sixm.npcs`, **0.2.43**): the NPCs of `[[population.sites]]` places,
 the same for every player. They need `[population] enabled = true`; otherwise each raises
 `population is off`. See [Shared world](shared-world.md#npc-sites).
+
+From **0.2.46**, for the people and cars on the street:
+
+| Function | Does |
+|---|---|
+| `msix.npcs.near{session, radius}` | The shared pedestrians within `radius` (1-30 m) of a player, nearest first, at most 8: `{entity, model, x, y, z, distance}` |
+| `msix.npcs.street_car{session}` | The street car (traffic or parked) the player drives: `{entity, key, model, parked, x, y, z, heading, speed}`, else `nil`. A garage or spawned car is never one |
+| `msix.npcs.take_car{session, entity}` | Takes that car from the street for good. `true` once, for its driver only |
+
+## Press E (experimental)
+
+`msix.interact.show{session, id, options, ...}`, `hide{session, id?}`, `supported{session}` and
+`react{session, entity, kind}` (permission `sixm.interact`, **0.2.46**), and the event `interact.used`
+`{session, id, option, resource}`. See [Press E](press-e.md).
 
 ## SixM Online
 
@@ -395,7 +412,7 @@ first needs them (or at `s:start()`).
 |---|---|
 | `s:command(name, args [, invoker])` | Runs a command, returns its reply; an error fails the test |
 | `s:try_command(name, args)` | Returns `ok, reply_or_error` |
-| `s:emit(event, payload)` | A server event (any name, `session.*` included) |
+| `s:emit(event, payload [, source])` | A server event (any name, `session.*` included). With `source` (**0.2.46**) it comes from that other resource, as its `msix.emit` would send it |
 | `s:advance(ms)` | Moves the clock; due timers fire in order; `msix.http` responses arrive |
 | `s:http_flush()`, `s:http_requests()` | Delivers `msix.http` responses now; the requests made so far |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |

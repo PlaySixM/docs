@@ -3,7 +3,7 @@
 If you have written FiveM resources, most of SixM will feel familiar: resources, a manifest, events,
 exports, commands, Lua 5.4. The big differences are that SixM resources run **on the server only**
 for now, that **everything is default-deny** (the owner grants each resource its permissions), and
-that **money and items go through server services** instead of your own SQL tables. SixM 0.2.43. Looking for ESX or QBCore? See [Frameworks](frameworks.md).
+that **money and items go through server services** instead of your own SQL tables. SixM 0.2.46. Looking for ESX or QBCore? See [Frameworks](frameworks.md).
 
 ## Concepts
 
@@ -74,7 +74,10 @@ that **money and items go through server services** instead of your own SQL tabl
 | `SendNUIMessage` | `msix.ui.emit{to = session, name, data}` |
 | `RegisterNUICallback` + `fetch('https://res/cb')` | `msix.ui.register_method` + `msix.request('res.method', params)` in the page |
 | `SetNuiFocus` | The page's `manifest.json`: `"kind": "panel"` and the `ui.focus` permission |
-| A keybind that opens the page | `"hotkey": "F7"` in the page's `manifest.json` (F2 to F12) |
+| A keybind that opens the page | `"hotkey": "F3"` in the page's `manifest.json` (F3 or F4) |
+| `IsControlJustPressed(0, 38)` near a place, `ox_target` | [`msix.interact.show`](press-e.md) (0.2.46) |
+| `lb-phone` messages, a notification with buttons | [`online.messages.send`](reach-players.md#a-text-with-replies) (0.2.46) |
+| `TaskPlayAnim` | [`online.social.play`](reach-players.md#an-animation) (0.2.46) |
 | `ui_page` and `files` in `fxmanifest.lua` (streamed NUI) | `[client] ui = ["ui/shop"]` in `resource.toml`: the server sends the page to every player ([Send your pages to players](client-content.md)) |
 | `RegisterNUICallback` names | `api.json` in the page folder lists every method the page calls (`app.call:<method>`) |
 

@@ -16,6 +16,13 @@ end
 -- A guard at the door while the site is active.
 local guard = msix.npcs.spawn{site = "bank_downtown", model = "s_m_x_aa_securityguardbank_00",
   x = 120.5, y = -340.2, z = 12.0, heading = 90, behaviour = "guard"}
+
+-- From 0.2.46: the people around one player, and the street car they drive.
+for _, npc in ipairs(msix.npcs.near({session = session, radius = 8})) do
+  msix.log.info(npc.entity, npc.distance)
+end
+local car = msix.npcs.street_car({session = session})
+if car and msix.npcs.take_car({session = session, entity = car.entity}) then msix.log.info("sold", car.model) end
 ```
 
 ## Functions
@@ -27,6 +34,9 @@ local guard = msix.npcs.spawn{site = "bank_downtown", model = "s_m_x_aa_security
 | [`msix.npcs.set_state`](#msixnpcsset_state) | `sixm.npcs` |
 | [`msix.npcs.spawn`](#msixnpcsspawn) | `sixm.npcs` |
 | [`msix.npcs.remove`](#msixnpcsremove) | `sixm.npcs` |
+| [`msix.npcs.near`](#msixnpcsnear) | `sixm.npcs` |
+| [`msix.npcs.street_car`](#msixnpcsstreet_car) | `sixm.npcs` |
+| [`msix.npcs.take_car`](#msixnpcstake_car) | `sixm.npcs` |
 
 ### msix.npcs.sites
 
@@ -87,7 +97,7 @@ Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contrac
 |---|---|
 | `site` | string (a [[population.sites]] name; the site must be active: a player within its radius) |
 | `model` | string (16 hex digits, or a creator model name such as s_m_x_aa_securityguardbank_00) |
-| `outfit` | integer? (0-4095; default: a random outfit of the model) |
+| `outfit` | integer? (0-4095; default: a random outfit of the model; while it snows, a warm one if the model has any) |
 | `x` | number |
 | `y` | number |
 | `z` | number |
@@ -111,6 +121,56 @@ Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contrac
 | `entity` | integer |
 
 Raises: population is off ([population] enabled = false), npcs.remove({entity = id}).
+
+### msix.npcs.near
+
+```lua
+msix.npcs.near{session, radius}
+```
+
+Returns array of at most 8 {entity, model, x, y, z, distance}; model is 16 hex digits. The people on the street close to a player, nearest first. Only calm, living ones that every player sees. Needs [population] with pedestrians. NPCs who fight, flee or lie dead are left out.
+
+Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `radius` | number (1-30 metres) |
+
+Raises: population is off ([population] enabled = false), npcs.near({session, radius = 1-30}).
+
+### msix.npcs.street_car
+
+```lua
+msix.npcs.street_car{session}
+```
+
+Returns {entity, key, model, parked, x, y, z, heading, speed}, or nil when they drive no street car. model is the name in the vehicle catalogue, "" when it is not in it; key is 16 hex digits; speed is in metres per second. The street car a player is driving now: traffic or a parked car, never a car from a garage or a script. Only for the driver. Needs [population] with traffic or parked cars.
+
+Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: population is off ([population] enabled = false), npcs.street_car({session}).
+
+### msix.npcs.take_car
+
+```lua
+msix.npcs.take_car{session, entity}
+```
+
+Returns true once; false when this player does not drive that car, or it was taken before. Pay only on true. Takes the street car a player is driving, for example because they sold it. It disappears for everyone when nobody sits in it any more.
+
+Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `entity` | integer (from npcs.street_car) |
+
+Raises: population is off ([population] enabled = false), npcs.take_car({session, entity}).
 
 ## Errors
 

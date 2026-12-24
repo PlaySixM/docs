@@ -14,7 +14,7 @@ import {findSdk} from "./gen-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const RAW = "https://raw.githubusercontent.com/PlaySixM/docs/main/";
-const VERSION = "0.2.43";
+const VERSION = "0.2.46";
 
 // [section, [[path, summary]]]: the pages llms.txt lists, in order. llms-full.txt includes the
 // pages marked full.
@@ -33,6 +33,8 @@ const SECTIONS = [
     ["developers/store.md", "The per-resource key-value store", true],
     ["developers/timers.md", "Timers instead of loops that wait", true],
     ["developers/ui-pages.md", "Pages that call Lua methods and receive events", true],
+    ["developers/press-e.md", "Press-E prompts at people, players, places and objects (msix.interact, 0.2.46)", true],
+    ["developers/reach-players.md", "Texts with replies, GPS routes, tasks, animations and opening a page for one player", true],
     ["developers/http.md", "Outbound HTTP to your own backend (msix.http), the owner's allow list", true],
     ["developers/sixm-online.md", "SixM Online: realms, msix.online, rewards through online.activities, apartments, races, PvP protection, robberies, player actions", true],
     ["developers/frameworks.md", "Frameworks: ESX and QBCore mapped to SixM, the built-in base, building your own framework", true],

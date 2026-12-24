@@ -22,7 +22,7 @@ How to read a signature:
 | [`msix.log`](msix.log.md) | Write to the server log, tagged with the resource id. print() is msix.log.info. | 4 |
 | [`msix.time`](msix.time.md) | A monotonic millisecond clock for durations. os.time() and os.date() give the wall clock. | 1 |
 | [`msix.session`](msix.session.md) | A session is a player's connection. It has at most one active character. Map a session to its character before you act for the player. | 8 |
-| [`msix.players`](msix.players.md) | Check a player's permissions, read their reported ping and operator role, send them a line of text, read or change their health, and let one player spectate another. | 12 |
+| [`msix.players`](msix.players.md) | Check a player's permissions, read their reported ping and operator role, send them a line of text, read or change their health, and let one player spectate another. | 14 |
 | [`msix.world`](msix.world.md) | Read players' authoritative positions and who can see whom, and read or set the time, weather and density every player receives. | 10 |
 | [`msix.vehicles`](msix.vehicles.md) | Server records of vehicles: owners, plates, keys and locks, condition, spawning and seats. What the game shows depends on the client runtime. | 33 |
 | [`msix.instances`](msix.instances.md) | Separate copies of the world (the routing-bucket idea): apartments, solo sessions, an interview room. Players in different instances do not see each other. | 7 |
@@ -31,14 +31,19 @@ How to read a signature:
 | [`msix.ui`](msix.ui.md) | Serve methods your pages call with msix.request, and send events to players' pages. | 6 |
 | [`msix.looks`](msix.looks.md) | The character creator's people and the look each session saved, so the server accepts a player's reported model only when it is that player's own saved look. Used by the SixM Online character creator (online.creator); most resources never need it. | 2 |
 | [`msix.online`](msix.online.md) | The realm a server declares (official or community), the installed resources and their permissions for a policy check, and where a character enters the world (a home). | 4 |
-| [`msix.characters`](msix.characters.md) | Characters of this server: attributes, outfits and data each resource keeps per character. | 14 |
-| [`msix.economy`](msix.economy.md) | Cash and bank accounts, transfers and a ledger. Amounts are whole numbers of cents. Every value-moving call takes a request_key so a retry never pays twice. | 9 |
+| [`msix.characters`](msix.characters.md) | Characters of this server: attributes, outfits and data each resource keeps per character. | 20 |
+| [`msix.economy`](msix.economy.md) | Cash and bank accounts, transfers and a ledger. Amounts are whole numbers of cents. Every value-moving call takes a request_key so a retry never pays twice. | 10 |
 | [`msix.inventory`](msix.inventory.md) | Containers (a character's pockets, a property's storage) with slots, weights and item metadata. | 9 |
 | [`msix.shops`](msix.shops.md) | Shops with listings and stock. A purchase is one transaction: payment, stock and items together, or nothing. | 3 |
-| [`msix.property`](msix.property.md) | Buy, sell and rent properties, and decide who may enter them. | 13 |
+| [`msix.property`](msix.property.md) | Buy, sell and rent properties, and decide who may enter them. | 22 |
 | [`msix.menu`](msix.menu.md) | Read what the SixM Menu (F8) offers a player on this server and change it for one player: open or closed, extra roles, single features on or off. The server also refuses the actions of a blocked feature it serves itself. | 2 |
 | [`msix.combat`](msix.combat.md) | Raise a player's wanted level as a shared level, for example when your resource decides a crime happened (a robbery alarm), and claim a player's game-wallet rises for your resource (a robbery's take) instead of NPC loot. The server's combat events (sixm.combat.hit, sixm.wanted.changed, sixm.wallet.rise) tell you what players did. | 2 |
-| [`msix.npcs`](msix.npcs.md) | The NPCs of [[population.sites]] places (bank tellers and guards, soldiers at a base) that every player sees the same: list them, set a state every game applies (hands up, cower, flee), add and remove extra NPCs while a site is active. Needs [population] enabled = true; not yet played in game. | 5 |
+| [`msix.npcs`](msix.npcs.md) | The NPCs of [[population.sites]] places (bank tellers and guards, soldiers at a base) that every player sees the same: list them, set a state every game applies (hands up, cower, flee), add and remove extra NPCs while a site is active. Needs [population] enabled = true; not yet played in game. | 8 |
+| [`msix.interact`](msix.interact.md) | A prompt at a person, another player, a place or an object, and what people do when spoken to. The press arrives as the event interact.used. | 5 |
+| [`msix.accounts`](msix.accounts.md) | The SixM account behind a character or a session. | 1 |
+| [`msix.appearance`](msix.appearance.md) | A character's look: read it, change it, dress it in outfits, and preview it before saving. Needs a [character_appearance] catalogue in gameplay.toml; without one every function answers "unsupported". | 23 |
+| [`msix.sound`](msix.sound.md) | Play a sound from this resource's stream folder for one player, everyone, or everyone near a place. Hearing it in the game has not been verified yet. | 3 |
+| [`msix.robbery_world`](msix.robbery_world.md) | The shared state of the game's own robbery places: what is broken, open or taken. | 4 |
 
 Also generated from the SDK:
 

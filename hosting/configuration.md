@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.43 server.
+listed keep their defaults. This page describes the SixM 0.2.46 server.
 
 ## The data directory
 
@@ -232,6 +232,10 @@ the resources to start (the others stay stopped). `[client]` holds the options s
 player's game: name tags, keybinds, F8 menu sections, native HUD parts, world features. All three
 are described in [Server modes](../developers/server-modes.md).
 
+`[resources] update_unedited` (0.2.46, default `true`): the server updates SixM's own resources in your
+`resources` folder when you never edited them. `false` leaves them alone. See
+[Updating](updating.md#the-resource-lines-in-the-log).
+
 ### `[development]`
 
 `watch_resources = true` turns on hot reload at start (`resource watch on`): a running resource
@@ -259,7 +263,8 @@ Discord status).
 ### `[vitals]`
 
 `runtime_respawn` (true: the game respawns the player), `respawn_health`,
-`respawn_clears_armor`, and `[[vitals.spawn_points]]` (the marina spawn).
+`respawn_clears_armor`, and `[[vitals.spawn_points]]` (the marina spawn). From 0.2.46 a point with
+`join = true` is also where players without a home join.
 
 `max_health` (0.2.43; default 100, **200 in the `freeroam`, `online` and `roleplay` modes and the
 preset**): a character's health and its maximum. 200 is twice the game's base health, as GTA Online
@@ -295,6 +300,68 @@ the map are open (shops, apartments, offices with insides), so players at differ
 story would see a different world. With `open_places = true` every player's game opens the same
 places while they are on your server, and closes the ones it opened when they leave, so their story
 is as it was. A few story places stay as the story has them.
+
+### Winter
+
+From 0.2.46. Snow lies on the ground, the roofs, the trees and the hedges for everyone on your server. Players download nothing extra. Put this in `gameplay.toml` and restart the server:
+
+```toml
+[world.capabilities]
+weathers = ["clear", "sunny", "highpressure", "scattered_clouds", "clouds", "mixed", "haze", "misty",
+            "overcast_light", "overcast", "drizzle", "shower", "rain", "heavyrain", "thunder", "thunder_storm", "fog",
+            "snow_clear", "snow_cloudy", "snow_light", "snow", "snow_heavy", "blizzard"]
+
+[world.dynamic_weather]
+enabled = true
+min_minutes = 10
+max_minutes = 20
+transition_s = 90
+step = 1
+types = [{name = "snow_clear", weight = 25, level = 0}, {name = "snow_cloudy", weight = 20, level = 1},
+         {name = "snow_light", weight = 20, level = 1}, {name = "snow", weight = 20, level = 2},
+         {name = "snow_heavy", weight = 10, level = 3}, {name = "blizzard", weight = 5, level = 3}]
+```
+
+**Does your file already have `[world.capabilities]` or `[world.dynamic_weather]`?** Then change the lines there. The same table twice is an error, and the server does not start. Keep the other lines you have under `[world.capabilities]`.
+
+| Weather | What players see |
+|---|---|
+| `snow_clear` | Snow on the ground, clear sky |
+| `snow_cloudy` | Snow on the ground, grey sky |
+| `snow_light`, `snow`, `snow_heavy` | Falling snow, from a little to a lot |
+| `blizzard` | Falling snow and strong wind |
+
+- **How often:** a higher `weight` comes more often. `min_minutes` and `max_minutes` say how long one weather lasts.
+- **Just for an evening:** leave `types` alone and add only the names to `weathers`. Then staff type `/weather snow`, and `/weather auto` goes back to normal ([in-game commands](ingame-commands.md)).
+- **The end of winter:** put your old `types` back and restart. The snow goes with the first other weather. It also goes when a player leaves your server.
+- Players need SixM 0.2.46. With an older version they see their game's own weather.
+- We saw it in the game: snow on the ground, roofs and trees, thick white flakes, also while driving, and tracks from feet and tyres.
+
+#### Winter clothes
+
+While it snows, the people your server puts in the world wear hoodies, jackets and coats: people on the street, drivers, and police and shop staff whose model has warm clothes. Every player sees the same clothes, also with an older SixM. Players and the game's own story people keep what they wear.
+
+This is **on by itself** on every server where it snows and `[population]` is on. You add nothing. Know two things:
+
+- **Your own `models` make room.** While it snows, SixM's winter people are on the street and in the cars, not the ones from `[population] models`. When the snow goes, yours come back.
+- **Nobody changes in front of a player.** When the weather turns, only people 80 m or more from every player change. Those close by stay as they are until the players move on.
+
+To turn it off, put this in `gameplay.toml` and restart:
+
+```toml
+[population.winter]
+enabled = false
+```
+
+To choose for yourself, write one or both of these lines instead:
+
+```toml
+[population.winter]
+looks = ["a_m_y_aa_streetwear_casual_mixed_mid_00: 3, 7, 12"]  # your own warm looks, numbers from 0, in place of SixM's list
+people = ["a_m_y_aa_streetwear_casual_mixed_mid_00"]           # who is on the street; [] for your own `models`
+```
+
+Everyone in `people` needs warm looks, from SixM's list or from your `looks`. A wrong name or number stops the server at start and says why. More about `[population]`: [Shared world](../developers/shared-world.md).
 
 ### `[vehicles]`
 
@@ -447,6 +514,7 @@ every player sees the same. Off by default; every key, with examples, is on
 | `cars_per_area`, `parked_per_area`, `car_spawn_min_m`, `car_spawn_max_m`, `cruise_min_mps`, `cruise_max_mps`, `driving_style`, `car_despawn_after_s` | 20, 20, 60, 180, 9, 15, 786603, 10 | Traffic and parked cars |
 | `car_models`, `car_looks`, `road_spots`, `parked_spots`, `spots`, `seed` | empty | Car models (16 hex digits; empty: the catalogue's ground cars), paints, fixed spots, a fixed random seed |
 | `[population.police]` | `enabled = false` | `ped_models`, `vehicle_models`, `units_per_star` (1), `max_units` (4), `peds_per_unit` (2), `spawn_min_m` (70), `spawn_max_m` (160), `spawn_every_s` (2), `arrest` (true), `arrest_radius_m` (3), `arrest_hold_s` (3) |
+| `[population.winter]` | on, with SixM's lists | 0.2.46: `enabled` (true), `looks` (`"<model>: 3, 7, 12"`), `people` (models; `[]`: your own `models`). [Winter clothes](#winter-clothes) |
 | `[[population.sites]]` | none | `name`, `instance`, `x`, `y`, `z`, `radius_m` (120), `despawn_after_s` (20), `max_extras` (32), `ambient_models`, and `[[population.sites.npcs]]` (`model`, `outfit`, `x`, `y`, `z`, `heading`, `behaviour`) |
 
 An unknown key or a value out of range stops the server with the key's name.
@@ -508,7 +576,8 @@ Type these into the server window or the panel console (`help` lists them all):
 | `resource ensure <id>` | Start, or restart when running. A new folder is found by a rescan |
 | `resource info <id>` | State, version, dependencies, permissions requested, granted and missing, last error |
 | `resource watch on/off/status` | Hot reload: a saved file restarts its resource ([developers](../developers/host-your-server.md)) |
-| `restart schedule <delay> [reason]` | Restart with warnings to players |
+| `restart schedule <delay> [reason]` | Restart with warnings to players. From 0.2.46 the whole server starts again and reads `gameplay.toml` again; on Windows it must have been started with `start.cmd` or `start.ps1` |
+| `resource update <id>` | 0.2.46: updates the files of a SixM resource that you did not edit |
 | `restart notice <minutes, or 90s> [reason]` | 0.2.41.7: tells every player the server restarts, now, 1 minute and 10 seconds before, and at zero. It restarts nothing: you restart the server when it reaches zero (`sudo sixm restart --in 5` does both). `restart notice cancel`, `restart notice status` |
 | `restart reason [text]` | 0.2.41.7: what players are told when the server closes. Without it they read "The server is restarting. Reconnect in a minute." |
 | `gameplay backup` | Back up the gameplay database into `state/backups` |

@@ -2,10 +2,17 @@
 
 A SixM server keeps itself current. Each update is checked against its SHA-256 checksums, keeps
 the previous version next to the new one, and backs up the world first. An update replaces the
-server program's folder only. The data folder (`sixm-data`: world, configuration, operators,
-resources and TLS identity) stays, so players keep the same join details.
+server program's folder. The data folder (`sixm-data`: world, configuration, operators,
+resources and TLS identity) stays, so players keep the same join details. From 0.2.46 the server also
+updates SixM's own resources in `sixm-data/resources` when you never edited them.
 
 `https://downloads.sixm.win/server/latest.txt` names the newest version.
+
+**From 0.2.44 to 0.2.46:** automatic, like every update before it. SixM's resources update themselves from
+now on, your `gameplay.toml` is never changed. Does your `[grants]` table have lines for `online.property`,
+`online.races` or `online.street`? Add `"sixm.interact"` to each, best before the update, or those three stay at
+their old version. A server without a `mode` line does not get the six new resources by itself. Read [Upgrading to 0.2.46](../developers/upgrading.md#from-0244-to-0246)
+for what you may want to add.
 
 **From 0.2.42 to 0.2.43:** automatic, like every update before it (Linux within the hour while
 nobody plays; Windows and Pterodactyl at the next start). The update replaces the server program
@@ -48,6 +55,22 @@ version and starts it, with one line in the log that says why.
 
 `SIXM_DOWNLOADS` points updates at a mirror with the same layout.
 
+## The resource lines in the log
+
+From 0.2.46 the server says at start what it did with SixM's own resources:
+
+| Line | Meaning | What you do |
+|---|---|---|
+| `resource_updated` | A resource has its new version | Nothing |
+| `resource_added` | A new resource was put in your folder | Nothing |
+| `resource_held` | The new version needs a permission you have not given. The old version still runs. For a new resource: it was not added | Do what the line says, mostly a permission under `[grants]`, and restart |
+| `resources_new` | Your `gameplay.toml` has no `mode` line, so this version's new resources were not added. The line names them. It comes once per server version | Nothing, or [add the ones you want](../developers/upgrading.md#a-server-without-a-mode-line) |
+| `resource_outdated` | You edited this resource, so it was left alone | `resource update <id>` in the console updates the files you did not edit |
+| `resource_put_back` | The new version did not start. The old one is back | Read the error in the line |
+
+The old files of an updated resource are kept in `sixm-data/backups/resources`, the last five times. To
+switch this off: `update_unedited = false` under `[resources]` in `gameplay.toml`.
+
 ## Before you update by hand
 
 - Check that nobody is playing: `players` in the console, or `sixm status` on Linux. An update
@@ -63,9 +86,11 @@ Linux installer:
 1. `sudo sixm stop`.
 2. Move `/srv/sixm/server.previous` back to `/srv/sixm/server`.
 3. Set `SIXM_VERSION` to the old version in `/etc/sixm/sixm.env`, so the timer does not update again.
-4. If the new version changed the database, extract the matching backup from
+4. Going back from 0.2.46: copy the folders inside the newest folder of `sixm-data/backups/resources` back
+   into `sixm-data/resources`.
+5. If the new version changed the database, extract the matching backup from
    `sixm-data/backups/` over `sixm-data/state`.
-5. `sudo sixm start`.
+6. `sudo sixm start`.
 
 Windows and the plain archive: stop the server, move `<folder>.previous` back, and start with
 `SIXM_VERSION` set to the old version (or `-NoUpdate`). Restore `state` from `backups` the same

@@ -4,7 +4,7 @@ A **mode** says what kind of server this is: freeroam, SixM Online, roleplay, or
 It decides which resources run, which commands players have, the interface and HUD, spawn and
 respawn, the world, and options every player's game receives (name tags, keybinds, F8 menu, world
 features). Everything a mode decides can be changed in `gameplay.toml`, and a mode is plain TOML,
-so you can write your own. SixM 0.2.43.
+so you can write your own. SixM 0.2.46.
 
 ## Pick a mode: one line
 
@@ -37,7 +37,7 @@ examples of changes. The same folder has the built-in modes as files, to read or
 | Mode | Resources it starts | For |
 |---|---|---|
 | `freeroam` | `gameplay.characters`, `gameplay.lifecycle`, `vehicles.freeroam`, `online.freeroam`, `online.chat` | Drive and explore: one character, your own car from F8, lobby chat, the player list and its player actions (waypoint, teleport, spectate) |
-| `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.missions`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` and, from 0.2.43, `online.property`, `online.furniture`, `online.bank`, `online.street`, `online.jobs.taxi`, `online.robberies` (off in its config) | SixM Online: activities, trials, co-op missions, minigolf, pool, sessions, homes for sale, a garage, furniture, staff money, street races, a taxi job, the character creator, emotes and name tags, a respawn at your home's door (`[combat] respawn_home_first`, 0.2.41), the game's pocket cash kept as SixM cash (`[economy] game_wallet = "sync"`, 0.2.43) (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
+| `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.missions`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` and, from 0.2.43, `online.property`, `online.furniture`, `online.bank`, `online.street`, `online.jobs.taxi`, `online.robberies` (off in its config), and from 0.2.46 `online.jobs.courier`, `online.business`, `online.city`, `online.underworld`, `online.messages`, `online.texts` | SixM Online: activities, trials, co-op missions, minigolf, pool, sessions, homes for sale, a garage, furniture, staff money, street races, taxi and courier jobs, businesses, a city page with the bank, street dealing, texts with replies, the character creator, emotes and name tags, a respawn at your home's door (`[combat] respawn_home_first`, 0.2.41), the game's pocket cash kept as SixM cash (`[economy] game_wallet = "sync"`, 0.2.43) (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
 | `roleplay` | `gameplay.characters`, `gameplay.lifecycle`, `gameplay.shops`, `gameplay.apartments`, `online.chat` (player list only, no player actions), `roleplay.core`, `roleplay.chat`, `roleplay.jobs` | Roleplay: characters chosen at join, jobs and duty, money and `/pay`, shops, apartments, `/me` `/do` `/ooc`. See [Roleplay](roleplay.md) |
 
 Resources that are installed but not in the mode stay **stopped**: a server can ship every resource
@@ -66,6 +66,19 @@ replacing it, add `+` or `-` to its name:
 [grants]
 "acme.taxi" = ["commands.register", "store"]
 ```
+
+From 0.2.46 the `online` mode also brings the people at its shops and street places (`[[population.sites]]`). Add yours with the same plus:
+
+```toml
+[[population."sites+"]]
+name = "my_bank"
+x = 100.0
+y = 200.0
+z = 3.0
+radius_m = 80
+```
+
+`[[population.sites]]` without the plus replaces them all, and then nobody stands at those places. In every other mode, and without a mode, both mean the same, and people must be switched on: `enabled = true` and a `models` list under `[population]`.
 
 A `gameplay.toml` written before modes sets almost every section, so it hides most of a mode. The
 `mode` event lists every setting `gameplay.toml` replaced (`replaced_by_gameplay_toml`). Remove
@@ -117,7 +130,7 @@ starts is installed and that its grants cover what each one requests.
 | Commands players may type (`/name`) | `[player_commands] allowed`, `no_session` | The server |
 | Resource settings | `[resource_config."<id>"]` | The resource |
 | Characters per account, duplicate logins, moving before choosing a character | `[gameplay] max_characters`, `duplicate_login`, `require_character_to_move` | The server |
-| Spawn points | `[[vitals.spawn_points]]` (name, x, y, z, heading) | The server |
+| Where players respawn and join | `[[vitals.spawn_points]]` (name, x, y, z, heading); with `join = true` (0.2.46) players without a home also join there, otherwise at the marina | The server |
 | Death and respawn | `[vitals]` (`runtime_respawn`, `respawn_health`, `respawn_clears_armor`) and `[resource_config."gameplay.lifecycle"]` (`respawn_delay_ms`, `spawn_point`) | The server and `gameplay.lifecycle` |
 | Starting money (roleplay) | `[resource_config."roleplay.core"] starting_cash`, `starting_bank`, `currency` | `roleplay.core` |
 | Chat channels (roleplay) | `[resource_config."roleplay.chat"] channels` / `extra_channels` | `roleplay.chat` |
@@ -154,16 +167,32 @@ wanted_level = false
 police_dispatch = false
 ambient_vehicles = true
 ambient_peds = true
+lock_on = true          # aim lock-on (0.2.46)
+idle_camera = true      # the camera that starts after a while without input (0.2.46)
 ```
 
 What the server enforces does not depend on these: a command not in `[player_commands]` is refused,
 and the F8 menu's vehicle actions answer "unsupported" when the mode runs no vehicle resource,
 whatever the menu shows.
 
-**Status (0.2.38):** the server validates and sends `[client]`. The game applies each option once
-its HUD, menu and keybind code reads it; until then the options have no visible effect. The game
-passes only a few keys to SixM: F2 to F12, Y and Page Up. Players choose chat and player-list keys
-in **F8 > Online > Controls** (Y and Page Up by default).
+**In the game.** `[client.world]` and `[client.hud]` work from 0.2.46, for players with the 0.2.46 launcher or
+newer. Older ones ignore them.
+
+| Option | What players notice |
+|---|---|
+| `wanted_level = false` | No stars. They cannot switch them on again |
+| `police_dispatch = false` | Stars stay, but the game sends no police. The server's own police still come |
+| `ambient_peds = false` | None of the game's own people. Shop staff and the server's own people stay |
+| `ambient_vehicles = false` | None of the game's own traffic, parked cars and trains. The server's cars stay |
+| `lock_on = false` | Aiming does not lock on to people. Not tried in the game yet |
+| `idle_camera = false` | Ends the camera that starts when nobody touches anything. While a page is open it always ends. Not tried in the game yet |
+| `hide = ["money"]` | No cash on SixM's panel |
+| `hide = ["minimap"]` | No minimap on foot. In a car the game still shows it |
+
+For one player only, use [`msix.players.set_client_options`](../reference/msix.players.md). The other values of
+`hide` and the tables `[client.nametags]`, `[client.keybinds]` and `[client.menu]` are checked and sent, but
+change nothing in the game yet. Players choose the chat and player-list keys in **F8 > Online > Controls** (Y and
+Page Up by default). To close the F8 menu or parts of it, use [`[menu]`](menu-policy.md).
 
 ## Without a mode
 
@@ -175,6 +204,7 @@ resources.
 A mode only starts resources that are installed in `resources/`. When one is missing, the server
 prints a `resource_failed` line that names it and starts the rest. The server package
 installs the resources the `freeroam` and `online` modes start, `gameplay.lifecycle` included. From
-0.2.44 it also has the five folders `roleplay` needs, in `optional/roleplay/`: copy them into
-`resources/` before you switch ([Roleplay](roleplay.md#set-it-up)). They are also in the
+0.2.46 it puts the ones a built-in mode needs there by itself, the five for `roleplay` included, when you
+have none of them yet. A 0.2.44 server has those five in `optional/roleplay/`: copy them into `resources/`
+before you switch ([Roleplay](roleplay.md#set-it-up)). They are also in the
 [resources](https://github.com/PlaySixM/resources) repository.

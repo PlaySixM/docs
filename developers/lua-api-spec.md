@@ -2,7 +2,7 @@
 
 This page is the contract between a SixM server and the resources it runs: what a resource may
 rely on, what the server guarantees, and how the contract changes between versions. It matches
-SixM 0.2.43 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
+SixM 0.2.46 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
 
 The guides explain how to use each part; the [scripting reference](../reference/README.md) gives
 every function's arguments, results and errors. Where this page and the reference disagree, the
@@ -178,7 +178,7 @@ the SDK's `ui/index.mjs`) and uses:
 | `info()` (SDK bridge) | What the host reports about itself |
 
 **Manifest.** `id`, `version`, `title`, `entry` and `permissions`; the optional `sixm` object sets
-`kind` (`panel`, `fullscreen` or `hud`), `width`, `height` and `hotkey` (F2 to F12). A page sent to
+`kind` (`panel`, `fullscreen` or `hud`), `width`, `height` and `hotkey` (F3 or F4; F2, F5 and F6 also work). A page sent to
 players may request only `app.call:<resource id>.*`, `app.events:<resource id>.*` and `ui.focus`.
 
 **`api.json`** lists every method the page calls with the permission `app.call:<method>`. The host
@@ -474,6 +474,20 @@ The NPCs of `[[population.sites]]` places, the same for every player. Needs `[po
 | `msix.npcs.set_state{entity, state}` | `sixm.npcs` | experimental (0.2.43) |
 | `msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}` | `sixm.npcs` | experimental (0.2.43) |
 | `msix.npcs.remove{entity}` | `sixm.npcs` | experimental (0.2.43) |
+| `msix.npcs.near{session, radius}` | `sixm.npcs` | experimental (0.2.46) |
+| `msix.npcs.street_car{session}` | `sixm.npcs` | experimental (0.2.46) |
+| `msix.npcs.take_car{session, entity}` | `sixm.npcs` | experimental (0.2.46) |
+
+### msix.interact
+
+Press-E prompts and what people do when spoken to. [Guide](press-e.md), [reference](../reference/msix.interact.md).
+
+| Signature | Permission | Status |
+|---|---|---|
+| `msix.interact.show{session, id, options, title?, entity? \| player? \| x, y, z \| models?, radius?, height?, vehicle?}` | `sixm.interact` | experimental (0.2.46) |
+| `msix.interact.hide{session, id?}` | `sixm.interact` | experimental (0.2.46) |
+| `msix.interact.supported{session}` | `sixm.interact` | experimental (0.2.46) |
+| `msix.interact.react{session, entity, kind}` | `sixm.interact` | experimental (0.2.46) |
 
 **experimental functions** may change or go in any release until they have been checked in game.
 

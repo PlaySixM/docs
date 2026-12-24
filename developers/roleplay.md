@@ -3,45 +3,38 @@
 `mode = "roleplay"` makes a roleplay server from the gameplay services (characters, money,
 inventory, shops, properties) and three small resources you can read, change or replace:
 `roleplay.core`, `roleplay.chat` and `roleplay.jobs` (in the [resources](https://github.com/PlaySixM/resources) repository). Races, activities and
-car spawning are not part of it. SixM 0.2.44. To build your own framework on it, or to compare it
+car spawning are not part of it. SixM 0.2.46. To build your own framework on it, or to compare it
 with ESX and QBCore, see [Frameworks](frameworks.md).
 
 ## Set it up
 
-The server package has everything the mode needs from SixM 0.2.44. Stop the server and back up
-`sixm-data` first, and keep the resource folders you already have.
+1. Stop the server and make a copy of `sixm-data`.
+2. Put `mode = "roleplay"` at the very top of `sixm-data/gameplay.toml`, before `[gameplay]`. Replace a
+   `mode` line that is already there. The `mode` under `[listing]` only changes the label in the server
+   browser, and `SIXM_MODE` or `--server-mode` wins over the file.
+3. Start the server. From 0.2.46 it copies the five roleplay folders into `sixm-data/resources/` by itself
+   when you have none of them. The `mode` line in the log names `roleplay`. A `resource_failed` line names a
+   resource that is missing or broken ([Resources a mode needs](server-modes.md#resources-a-mode-needs)).
 
-1. Copy the five folders inside the server package's `optional/roleplay/` into
-   `sixm-data/resources/`: `roleplay.core`, `roleplay.chat`, `roleplay.jobs`, `gameplay.shops` and
-   `gameplay.apartments`. They are also in the [resources](https://github.com/PlaySixM/resources)
-   repository. Each folder has its own `resource.toml`. If you edited one of them before, merge
-   your changes first.
-2. Put `mode = "roleplay"` at the very top of `sixm-data/gameplay.toml`, before `[gameplay]`.
-   Replace a `mode` line that is already there. The `mode` under `[listing]` only changes the
-   label in the server browser, and `SIXM_MODE` or `--server-mode` wins over the file.
-3. Remove the freeroam settings that override the mode. The `gameplay.toml` that comes with the
-   server is written for freeroam, and its values win over the mode:
-   - under `[player_commands]`, delete the whole `allowed` and `no_session` lists, or `/pay`, `/me`
-     and the other roleplay commands stay off
-   - under `[ui]`, delete `resources` and `hud_modules`, or the character, inventory and bank pages
-     stay off
-4. Until you have tried the character page on your server, let players go straight in with their
-   last character. Add this at the end of `gameplay.toml`:
+If your `gameplay.toml` was written for freeroam, its own values win over the mode. Delete the whole
+`allowed` and `no_session` lists under `[player_commands]`, or `/pay`, `/me` and the other roleplay commands
+stay off, and `resources` and `hud_modules` under `[ui]`, or the character, inventory and bank pages stay off.
 
-   ```toml
-   [resource_config."gameplay.characters"]
-   auto_create = true
-   auto_select = true
-   ```
+**On a 0.2.44 server,** copy the folders yourself first: `roleplay.core`, `roleplay.chat`, `roleplay.jobs`,
+`gameplay.shops` and `gameplay.apartments`, from `optional/roleplay/` in the server package or from the
+[resources](https://github.com/PlaySixM/resources) repository.
 
-5. Start the server. The `mode` line names `roleplay`. A `resource_failed` line names a resource
-   that is missing or broken ([Resources a mode needs](server-modes.md#resources-a-mode-needs)).
+**Stuck on "Loading character"?** The mode waits for a character choice but the character page is off.
+Remove `resources` under `[ui]` as above, or let players go straight in with their last character:
 
-**Stuck on "Loading character"?** The first join works and later ones hang when the mode waits for
-a character choice but the character page is off. Steps 3 and 4 fix it.
+```toml
+[resource_config."gameplay.characters"]
+auto_create = true
+auto_select = true
+```
 
 The shop items and the apartment locations are examples with placeholder positions: change them
-for your server. The full roleplay setup has not been tested in game on 0.2.44 yet.
+for your server. The full roleplay setup has not been tested in game yet.
 
 ## What players get
 
@@ -66,9 +59,14 @@ for your server. The full roleplay setup has not been tested in game on 0.2.44 y
 
 New characters start with $500.00 cash and $2,500.00 in the bank, once. The HUD shows vitals,
 cash, bank and job, needs, voice and location; the bank, inventory and character pages are on.
-The mode also asks every game to show name tags only to staff, within 15 m, and to turn off the
-wanted level and police dispatch ([client options](server-modes.md#client-options-client): sent by
-the server, applied as the game reads them).
+The game's wanted level and police are on. If your players are the police, switch them off with
+[client options](server-modes.md#client-options-client) (0.2.46):
+
+```toml
+[client.world]
+wanted_level = false
+police_dispatch = false
+```
 
 ## Roles and permissions
 
@@ -102,6 +100,7 @@ starting_bank = 0
 [resource_config."roleplay.chat".extra_channels.radio]   # /radio for everyone
 range_m = 0
 format = "[Radio] {name}: {text}"
+color = "green"                  # 0.2.46: white, grey, yellow, blue, red, green, orange, pink, purple, cyan
 
 [player_commands]
 "allowed+" = ["radio"]
@@ -114,7 +113,17 @@ jobs = [
 ]
 ```
 
-Where players join is fixed to the marina on 0.2.44. `[[vitals.spawn_points]]` does not change it.
+Players without a home join at the marina. From 0.2.46 a spawn point with `join = true` changes that:
+
+```toml
+[[vitals.spawn_points]]
+name = "spawn.city"
+x = 120.0
+y = -340.0
+z = 12.0
+heading = 90.0
+join = true
+```
 
 `resource_config` replaces a resource's top-level keys: `jobs = [...]` replaces every job. To keep
 the roleplay mode but swap a part, remove it and add yours:
@@ -124,6 +133,15 @@ the roleplay mode but swap a part, remove it and add yours:
 "start-" = ["roleplay.jobs"]
 "start+" = ["acme.jobs"]
 ```
+
+Good to know (0.2.46):
+
+- Salaries are new money: nobody pays them, so high salaries mean prices rise. Grades count from 1.
+- A shift survives a server restart: a player who returns within `duty_resume_s` (30 minutes) is still on
+  duty. Leaving the server ends the shift.
+- Characters from a server that ran another mode before get the starting money once, on top of what they
+  have. `[resource_config."roleplay.core"] starting_money_with_balance = false` leaves out characters that
+  already have money.
 
 ## Your own economy or inventory instead
 

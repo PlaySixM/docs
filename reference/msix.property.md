@@ -34,6 +34,15 @@ msix.property.grant_access({character_id = character_id, property_id = p.propert
 | [`msix.property.revoke_access`](#msixpropertyrevoke_access) | `property.manage` |
 | [`msix.property.storage`](#msixpropertystorage) | `property.manage` |
 | [`msix.property.define`](#msixpropertydefine) | `gameplay.define` |
+| [`msix.property.instance_id`](#msixpropertyinstance_id) | `property.read` |
+| [`msix.property.offers`](#msixpropertyoffers) | `property.read` |
+| [`msix.property.access_list`](#msixpropertyaccess_list) | `property.read` |
+| [`msix.property.offer_sale`](#msixpropertyoffer_sale) | `property.manage` |
+| [`msix.property.accept_offer`](#msixpropertyaccept_offer) | `property.manage` |
+| [`msix.property.cancel_offer`](#msixpropertycancel_offer) | `property.manage` |
+| [`msix.property.expire_rentals`](#msixpropertyexpire_rentals) | `property.manage` |
+| [`msix.property.add_co_owner`](#msixpropertyadd_co_owner) | `property.manage` |
+| [`msix.property.remove_co_owner`](#msixpropertyremove_co_owner) | `property.manage` |
 
 ### msix.property.get
 
@@ -270,6 +279,156 @@ Permission: `gameplay.define`. Status: alpha server contract.
 | `metadata` | table? |
 
 Raises: `invalid`.
+
+### msix.property.instance_id
+
+```lua
+msix.property.instance_id{character_id, property_id}
+```
+
+Returns string. The name of the private copy of the interior this character would enter.
+
+Permission: `property.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+
+Raises: `not-found`.
+
+### msix.property.offers
+
+```lua
+msix.property.offers{character_id}
+```
+
+Returns array of {offer_id, property_id, seller_id, buyer_id, price, expires_at}. Open sale offers to or from a character.
+
+Permission: `property.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+
+### msix.property.access_list
+
+```lua
+msix.property.access_list{character_id, property_id}
+```
+
+Returns array of {character_id, name, level, granted_by, expires_at}. Who was given access. Only managers and above may ask.
+
+Permission: `property.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+
+Raises: `not-owner`, `no-session`.
+
+### msix.property.offer_sale
+
+```lua
+msix.property.offer_sale{character_id, property_id, buyer_id, price, valid_s?}
+```
+
+Returns {offer_id, property_id, seller_id, buyer_id, price, expires_at}. The owner offers the property to another character.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+| `buyer_id` | string |
+| `price` | integer (cents) |
+| `valid_s` | integer? (default 3600) |
+
+Raises: `not-owner`, `not-found`, `no-session`.
+
+### msix.property.accept_offer
+
+```lua
+msix.property.accept_offer{character_id, offer_id, payment?, request_key?}
+```
+
+Returns {transaction_id, from_balance, to_balance, replayed}. The buyer accepts an offer.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `offer_id` | string |
+| `payment` | string? (cash or bank, default bank) |
+| `request_key` | string? 1-128 |
+
+Raises: `not-found`, `insufficient-funds`, `no-session`.
+
+### msix.property.cancel_offer
+
+```lua
+msix.property.cancel_offer{character_id, offer_id}
+```
+
+Returns true. The seller or buyer cancels an offer.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `offer_id` | string |
+
+Raises: `not-found`, `no-session`.
+
+### msix.property.expire_rentals
+
+```lua
+msix.property.expire_rentals()
+```
+
+Returns array of property id. Ends every rental whose time is up and returns their ids.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+### msix.property.add_co_owner
+
+```lua
+msix.property.add_co_owner{character_id, property_id, co_owner_id}
+```
+
+Returns true. The owner adds a co-owner.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+| `co_owner_id` | string |
+
+Raises: `not-owner`, `not-found`, `no-session`.
+
+### msix.property.remove_co_owner
+
+```lua
+msix.property.remove_co_owner{character_id, property_id, co_owner_id}
+```
+
+Returns true. The owner removes a co-owner.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+| `co_owner_id` | string |
+
+Raises: `not-owner`, `not-found`, `no-session`.
 
 ## Errors
 

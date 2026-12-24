@@ -181,6 +181,8 @@ heading = 90.0                     # degrees, clockwise from +Y
 behaviour = "stand"                # "stand", "guard", "wander", "wander:<m>" or "scenario:<hash>"
 ```
 
+With `mode = "online"` write `[[population."sites+"]]` and `[[population."sites+".npcs]]`. From 0.2.46 that mode has people of its own at its shops, and the plus adds yours to them. Without it, yours replace them all.
+
 The Online preset ships two commented-out placeholder sites (a bank and a military base): no real
 coordinates are known yet.
 
@@ -196,6 +198,11 @@ Permission `sixm.npcs`. Without `[population] enabled = true` every call raises
 | `msix.npcs.set_state{entity = id, state = "hands_up"}` | `normal`, `hands_up`, `cower`, `flee` or `dead`; every game applies it |
 | `msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}` | Adds an NPC at an active site (within its radius + 50 m); returns its entity id. It goes when the site deactivates |
 | `msix.npcs.remove{entity = id}` | Removes a site NPC now (a fixed one returns when the site activates again) |
+| `msix.npcs.near{session, radius}` | 0.2.46: the pedestrians on the street within 1-30 m of a player, nearest first, at most 8 |
+| `msix.npcs.street_car{session}` | 0.2.46: the traffic or parked car the player drives, else `nil` |
+| `msix.npcs.take_car{session, entity}` | 0.2.46: takes that car off the street for good, for its driver. `true` once: pay only then |
+
+To let players talk to these people, see [Press E](press-e.md).
 
 ```lua
 -- A holdup: the tellers put their hands up and the guards cower, for every player.

@@ -3,8 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.43**; pages say where an older server differs, and
-[Upgrading to 0.2.43](developers/upgrading.md) lists what changed since 0.2.42, 0.2.41 and 0.2.40.
+**SixM 0.2.46**; pages say where an older server differs, and
+[Upgrading to 0.2.46](developers/upgrading.md) lists what changed since 0.2.44 and in the versions before.
 Parts marked **Experimental** pass their tests but have not been played in game yet; **Planned**
 parts are designed, not built.
 
@@ -44,6 +44,7 @@ For people who write resources. Start with the [scripting manual's overview](dev
   [outbound HTTP to your own backend](developers/http.md)
 - **Pages:** [UI pages that talk to your resource](developers/ui-pages.md) ·
   [server-sent pages](developers/client-content.md)
+- **Players:** [press E](developers/press-e.md) · [texts, animations and routes](developers/reach-players.md)
 - **Whole servers:** [server modes](developers/server-modes.md) · [the roleplay base](developers/roleplay.md) ·
   [SixM Online for resource developers](developers/sixm-online.md)
 - **Workflow:** [testing with --test-resource](developers/testing.md) · [hot reload](developers/hot-reload.md) ·
@@ -81,6 +82,22 @@ See the [cookbook index](cookbook/README.md).
 | [A hot-reload workflow](cookbook/hot-reload.md) | Edit, save, see the result |
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
+
+## New in 0.2.46
+
+A 0.2.44 server updates to 0.2.46 by itself ([Upgrading to 0.2.46](developers/upgrading.md#from-0244-to-0246)).
+Seen in the game: the snow, the E prompts, street dealing, buying a business and a home, and Server Pages. Not yet: a whole courier run, selling a stolen car, texts with replies, other languages, your own spawn point, and anything with a second player.
+
+- **Press E:** prompts at people, players, places and objects from Lua ([Press E](developers/press-e.md)).
+- **Reach a player:** texts with replies, animations, and SixM's words in Italian, Spanish, German, French,
+  Portuguese or Dutch ([Texts, animations and routes](developers/reach-players.md)).
+- **The street:** `msix.npcs.near`, `street_car` and `take_car` for the people and cars every player sees.
+- **Winter:** snow on the ground, roofs and trees, and people in warm clothes, with a few lines in `gameplay.toml` ([Winter](hosting/configuration.md#winter)).
+- **SixM Online:** a courier job, businesses, a City page with the bank, street dealing and stolen cars.
+- **Servers:** SixM's resources update themselves, `mode = "roleplay"` works as one line, players can join at your
+  own spawn point, `[client.world]` and `[client.hud]` work in the game, and `restart schedule` restarts the
+  whole server.
+- **Pages:** players open every page from **F8 > Online > Server Pages**. Give yours the key F3 or F4.
 
 ## New in 0.2.43
 
