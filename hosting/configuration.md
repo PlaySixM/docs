@@ -301,6 +301,42 @@ story would see a different world. With `open_places = true` every player's game
 places while they are on your server, and closes the ones it opened when they leave, so their story
 is as it was. A few story places stay as the story has them.
 
+### Winter
+
+From 0.2.46. Snow lies on the ground, the roofs, the trees and the hedges for everyone on your server. Players download nothing extra. Put this in `gameplay.toml` and restart the server:
+
+```toml
+[world.capabilities]
+weathers = ["clear", "sunny", "highpressure", "scattered_clouds", "clouds", "mixed", "haze", "misty",
+            "overcast_light", "overcast", "drizzle", "shower", "rain", "heavyrain", "thunder", "thunder_storm", "fog",
+            "snow_clear", "snow_cloudy", "snow_light", "snow", "snow_heavy", "blizzard"]
+
+[world.dynamic_weather]
+enabled = true
+min_minutes = 10
+max_minutes = 20
+transition_s = 90
+step = 1
+types = [{name = "snow_clear", weight = 25, level = 0}, {name = "snow_cloudy", weight = 20, level = 1},
+         {name = "snow_light", weight = 20, level = 1}, {name = "snow", weight = 20, level = 2},
+         {name = "snow_heavy", weight = 10, level = 3}, {name = "blizzard", weight = 5, level = 3}]
+```
+
+**Does your file already have `[world.capabilities]` or `[world.dynamic_weather]`?** Then change the lines there. The same table twice is an error, and the server does not start. Keep the other lines you have under `[world.capabilities]`.
+
+| Weather | What players see |
+|---|---|
+| `snow_clear` | Snow on the ground, clear sky |
+| `snow_cloudy` | Snow on the ground, grey sky |
+| `snow_light`, `snow`, `snow_heavy` | Falling snow, from a little to a lot |
+| `blizzard` | Falling snow and strong wind |
+
+- **How often:** a higher `weight` comes more often. `min_minutes` and `max_minutes` say how long one weather lasts.
+- **Just for an evening:** leave `types` alone and add only the names to `weathers`. Then staff type `/weather snow`, and `/weather auto` goes back to normal ([in-game commands](ingame-commands.md)).
+- **The end of winter:** put your old `types` back and restart. The snow goes with the first other weather. It also goes when a player leaves your server.
+- Players need SixM 0.2.46. With an older version they see their game's own weather.
+- We saw the snow on the ground, roofs and trees in the game. The falling flakes are not checked in the game yet.
+
 ### `[vehicles]`
 
 `catalogue_file` (`vehicle-catalogue.json`, real game models only), `max_per_owner`,

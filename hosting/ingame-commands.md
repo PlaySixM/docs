@@ -33,7 +33,7 @@ the name matches more than one player, the server lists them, so type more of th
 | Command | Does |
 |---|---|
 | `/time <hour>[:<minute>]` | Sets the world time for everyone, for example `/time 21:30` |
-| `/weather <name>` | Sets the weather. The game runtime decides which weathers exist. The current freeroam preset lists none yet, so the server refuses this command |
+| `/weather <name>`, `/weather auto` | Sets the weather and holds it. `auto` gives it back to the server's weather cycle. Only names in `[world.capabilities] weathers` work: the `online` mode lists 23, with [winter](configuration.md#winter) (0.2.46); `freeroam` and `roleplay` list none, so the server refuses the command there until you add them |
 | `/density <0-1>` | Sets ambient traffic and pedestrians. `1` is the game's default and `0` is empty streets |
 | `/voicerange <metres>` | Sets the proximity voice range for everyone (1-50) |
 | `/resource restart <id>` | Restarts a resource, which reloads its files |

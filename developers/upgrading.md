@@ -82,6 +82,34 @@ They need other resources too: the courier job needs `online.activities`, the ci
 "start-" = ["online.underworld"]
 ```
 
+#### The people at the shops and corners
+
+In 0.2.46 a dealer, a supplier or a shop clerk stands at most places, and players press E there. Each person needs a `[[population.sites]]` block in your `gameplay.toml`. A new server has them. On an older server, also one with `mode = "online"`, copy them once: open `presets/freeroam/gameplay.toml` in the server package and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
+
+```toml
+[[population.sites]]
+name = "biz_down-time-cafe"
+x = -813.23
+y = -245.41
+z = 3.71
+radius_m = 80
+```
+
+Without the block nobody stands there. The deal still works: the prompt is at the place itself.
+
+To put a person on another spot, stand there in the game, facing the way they should look, and type this in the server console:
+
+```text
+script uw-spot <session> <place>
+script business-spot <session> <place>
+```
+
+`players` in the console lists the sessions. The server remembers the spot; `clear` instead of the session forgets it. The answer is the same spot as a line for the resource's `config.toml`, if you want to keep it there.
+
+#### Winter
+
+Snow for everyone, with a few lines in `gameplay.toml`: [Winter](../hosting/configuration.md#winter).
+
 #### Where new players join
 
 Until now everyone without a home joined at the marina. Give one of your spawn points `join = true` and they join there:
@@ -104,9 +132,9 @@ Your list replaces the mode's list. Players come back at these points after they
 
 ### The keys of your pages
 
-In 0.2.46 F8 is the SixM Menu, F11 is Noclip and F12 is First Person. The game ports use some of F5 to F10. So give your page **F3** or **F4** in its `manifest.json`, and never F7 to F12.
+In 0.2.46 F8 is the SixM Menu, F11 is Noclip and F12 is First Person. The game ports use some of F5 to F10. So a page gets only F2 to F6. Ask for **F3** or **F4** in its `manifest.json`. A page that still asks for F7 to F12 gets a free key from F2 to F6.
 
-Two pages with the same key are fine: the second one gets another free key. Players can always open every page from **F8 > Online > Server Pages**, also with a controller. So do not write "press F3" in your texts. Write where the page is in that list.
+Two pages with the same key are fine: the second one gets another free key. Players can always open every page from **F8 > Online > Server Pages**, also with a controller. So do not write "press F3" in your texts. Write where the page is in that list, or ask for the key this player has with [`msix.interact.page_key`](press-e.md#the-key-of-a-page).
 
 ### For people who write scripts
 

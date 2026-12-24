@@ -25,6 +25,7 @@ end)
 | [`msix.interact.hide`](#msixinteracthide) | `sixm.interact` |
 | [`msix.interact.supported`](#msixinteractsupported) | `sixm.interact` |
 | [`msix.interact.react`](#msixinteractreact) | `sixm.interact` |
+| [`msix.interact.page_key`](#msixinteractpage_key) | `sixm.interact` |
 
 ### msix.interact.show
 
@@ -104,6 +105,23 @@ Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server con
 | `kind` | string: greet, nod, refuse, handover or bye |
 
 Raises: interact.react({session, entity, kind = "greet"\|"nod"\|"refuse"\|"handover"\|"bye"}).
+
+### msix.interact.page_key
+
+```lua
+msix.interact.page_key{session, page}
+```
+
+Returns string, for example "F4", or nil when the page has no key or it is not known yet. The key that opens one of your server's pages on this player's PC. It can differ between players, so ask for it before you name a key in a text. Known a second or two after the player got the page. nil with an older launcher.
+
+Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `page` | string (the id in the page's manifest.json) |
+
+Raises: interact.page_key({session, page}).
 
 ## Errors
 

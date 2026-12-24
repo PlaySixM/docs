@@ -1,8 +1,8 @@
 # Press E
 
 A prompt on the player's screen when they walk up to a person, a player, a place or an object, and the
-answer in your script. From SixM 0.2.46, permission `sixm.interact`. **Experimental:** tested without
-the game, not played in it yet.
+answer in your script. From SixM 0.2.46, permission `sixm.interact`. **Experimental.** Seen in the game:
+the prompt at a person, the turn and the greeting. Not yet: prompts at objects (`models`) and at other players.
 
 ```lua
 msix.interact.show({session = session, id = "door", x = -30, y = 45, z = 2.8, title = "Back door",
@@ -64,6 +64,18 @@ if npc then msix.interact.react({session = session, entity = npc.entity, kind = 
 
 Everyone within 40 m sees it. The voice line plays only where the game has one. `false` means there is no
 such person.
+
+## The key of a page
+
+Your page asks for a key in its `manifest.json`, but a player can get another one when that key is taken. Do
+not write a key in a text. Ask for the one this player has:
+
+```lua
+local key = msix.interact.page_key({session = session, page = "shop"})   -- the id in the page's manifest.json
+msix.players.notify({session = session, text = key and ("Press " .. key .. " for the shop.") or "Open the shop in F8 > Online > Server Pages."})
+```
+
+`nil` means the page has no key, the player joined a second ago, or their launcher is older.
 
 ## A whole script
 

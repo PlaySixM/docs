@@ -1193,8 +1193,9 @@ A page is a folder with a `manifest.json`, an `api.json` and an entry HTML file:
 - `app.call:example.shop.*` lets the page call the resource's methods, and only those.
 - `app.events:example.shop.*` lets it receive the resource's events.
 - `sixm.kind`: `panel` (a box that takes the mouse and keyboard while open), `fullscreen`, or
-  `hud` (always on screen, never takes input). `hotkey` opens and closes it (ask for F3 or F4;
-  never F7 to F12, which SixM and the game ports use; a key already taken is replaced by a free one).
+  `hud` (always on screen, never takes input). `hotkey` opens and closes it (ask for F3 or F4.
+  A page gets only F2 to F6: when it asks for F7 to F12 or for a key that is taken, it gets a free one of those.
+  [`msix.interact.page_key`](press-e.md#the-key-of-a-page) tells which).
   Players also open every page from **F8 > Online > Server Pages** (0.2.46).
 
 `api.json` lists every method the page calls, each with the permission `app.call:<method>` (the
@@ -1317,8 +1318,8 @@ Page: developers/press-e.md
 # Press E
 
 A prompt on the player's screen when they walk up to a person, a player, a place or an object, and the
-answer in your script. From SixM 0.2.46, permission `sixm.interact`. **Experimental:** tested without
-the game, not played in it yet.
+answer in your script. From SixM 0.2.46, permission `sixm.interact`. **Experimental.** Seen in the game:
+the prompt at a person, the turn and the greeting. Not yet: prompts at objects (`models`) and at other players.
 
 ```lua
 msix.interact.show({session = session, id = "door", x = -30, y = 45, z = 2.8, title = "Back door",
@@ -1380,6 +1381,18 @@ if npc then msix.interact.react({session = session, entity = npc.entity, kind = 
 
 Everyone within 40 m sees it. The voice line plays only where the game has one. `false` means there is no
 such person.
+
+## The key of a page
+
+Your page asks for a key in its `manifest.json`, but a player can get another one when that key is taken. Do
+not write a key in a text. Ask for the one this player has:
+
+```lua
+local key = msix.interact.page_key({session = session, page = "shop"})   -- the id in the page's manifest.json
+msix.players.notify({session = session, text = key and ("Press " .. key .. " for the shop.") or "Open the shop in F8 > Online > Server Pages."})
+```
+
+`nil` means the page has no key, the player joined a second ago, or their launcher is older.
 
 ## A whole script
 
@@ -3357,8 +3370,8 @@ The 0.2.40 generator wrote neither: add both to a page made with it.
 4. The page runs in its own sandbox: a UI host and Windows AppContainer of its own (never SixM's
    menus or HUD), which may read only that page's folder. No network, no other files, and only the
    permissions below. The player's client checks the permissions again before showing the page.
-5. The player opens it with its `sixm.hotkey` (ask for F3 or F4, never F7 to F12; when another
-   page has the key, yours gets a free one) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
+5. The player opens it with its `sixm.hotkey` (ask for F3 or F4; a page gets only F2 to F6. When another
+   page has the key, or you ask for F7 to F12, yours gets a free one) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
    server sent it, so it is on.
 
 When you restart a resource (or hot reload saves a file), players already in the server get the
@@ -3788,6 +3801,34 @@ They need other resources too: the courier job needs `online.activities`, the ci
 "start-" = ["online.underworld"]
 ```
 
+#### The people at the shops and corners
+
+In 0.2.46 a dealer, a supplier or a shop clerk stands at most places, and players press E there. Each person needs a `[[population.sites]]` block in your `gameplay.toml`. A new server has them. On an older server, also one with `mode = "online"`, copy them once: open `presets/freeroam/gameplay.toml` in the server package and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
+
+```toml
+[[population.sites]]
+name = "biz_down-time-cafe"
+x = -813.23
+y = -245.41
+z = 3.71
+radius_m = 80
+```
+
+Without the block nobody stands there. The deal still works: the prompt is at the place itself.
+
+To put a person on another spot, stand there in the game, facing the way they should look, and type this in the server console:
+
+```text
+script uw-spot <session> <place>
+script business-spot <session> <place>
+```
+
+`players` in the console lists the sessions. The server remembers the spot; `clear` instead of the session forgets it. The answer is the same spot as a line for the resource's `config.toml`, if you want to keep it there.
+
+#### Winter
+
+Snow for everyone, with a few lines in `gameplay.toml`: [Winter](../hosting/configuration.md#winter).
+
 #### Where new players join
 
 Until now everyone without a home joined at the marina. Give one of your spawn points `join = true` and they join there:
@@ -3810,9 +3851,9 @@ Your list replaces the mode's list. Players come back at these points after they
 
 ### The keys of your pages
 
-In 0.2.46 F8 is the SixM Menu, F11 is Noclip and F12 is First Person. The game ports use some of F5 to F10. So give your page **F3** or **F4** in its `manifest.json`, and never F7 to F12.
+In 0.2.46 F8 is the SixM Menu, F11 is Noclip and F12 is First Person. The game ports use some of F5 to F10. So a page gets only F2 to F6. Ask for **F3** or **F4** in its `manifest.json`. A page that still asks for F7 to F12 gets a free key from F2 to F6.
 
-Two pages with the same key are fine: the second one gets another free key. Players can always open every page from **F8 > Online > Server Pages**, also with a controller. So do not write "press F3" in your texts. Write where the page is in that list.
+Two pages with the same key are fine: the second one gets another free key. Players can always open every page from **F8 > Online > Server Pages**, also with a controller. So do not write "press F3" in your texts. Write where the page is in that list, or ask for the key this player has with [`msix.interact.page_key`](press-e.md#the-key-of-a-page).
 
 ### For people who write scripts
 
@@ -8888,6 +8929,7 @@ end)
 | [`msix.interact.hide`](#msixinteracthide) | `sixm.interact` |
 | [`msix.interact.supported`](#msixinteractsupported) | `sixm.interact` |
 | [`msix.interact.react`](#msixinteractreact) | `sixm.interact` |
+| [`msix.interact.page_key`](#msixinteractpage_key) | `sixm.interact` |
 
 ### msix.interact.show
 
@@ -8967,6 +9009,23 @@ Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server con
 | `kind` | string: greet, nod, refuse, handover or bye |
 
 Raises: interact.react({session, entity, kind = "greet"\|"nod"\|"refuse"\|"handover"\|"bye"}).
+
+### msix.interact.page_key
+
+```lua
+msix.interact.page_key{session, page}
+```
+
+Returns string, for example "F4", or nil when the page has no key or it is not known yet. The key that opens one of your server's pages on this player's PC. It can differ between players, so ask for it before you name a key in a text. Known a second or two after the player got the page. nil with an older launcher.
+
+Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `page` | string (the id in the page's manifest.json) |
+
+Raises: interact.page_key({session, page}).
 
 ## Errors
 
@@ -9752,7 +9811,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
 | `sixm.cash.claim` | [`msix.combat.claim_cash`](msix.combat.md#msixcombatclaim_cash) |
-| `sixm.interact` | [`msix.interact.show`](msix.interact.md#msixinteractshow), [`msix.interact.hide`](msix.interact.md#msixinteracthide), [`msix.interact.supported`](msix.interact.md#msixinteractsupported), [`msix.interact.react`](msix.interact.md#msixinteractreact) |
+| `sixm.interact` | [`msix.interact.show`](msix.interact.md#msixinteractshow), [`msix.interact.hide`](msix.interact.md#msixinteracthide), [`msix.interact.supported`](msix.interact.md#msixinteractsupported), [`msix.interact.react`](msix.interact.md#msixinteractreact), [`msix.interact.page_key`](msix.interact.md#msixinteractpage_key) |
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
 | `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
 | `sixm.menu.read` | [`msix.menu.get_policy`](msix.menu.md#msixmenuget_policy) |

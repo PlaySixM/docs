@@ -36,8 +36,9 @@ A page is a folder with a `manifest.json`, an `api.json` and an entry HTML file:
 - `app.call:example.shop.*` lets the page call the resource's methods, and only those.
 - `app.events:example.shop.*` lets it receive the resource's events.
 - `sixm.kind`: `panel` (a box that takes the mouse and keyboard while open), `fullscreen`, or
-  `hud` (always on screen, never takes input). `hotkey` opens and closes it (ask for F3 or F4;
-  never F7 to F12, which SixM and the game ports use; a key already taken is replaced by a free one).
+  `hud` (always on screen, never takes input). `hotkey` opens and closes it (ask for F3 or F4.
+  A page gets only F2 to F6: when it asks for F7 to F12 or for a key that is taken, it gets a free one of those.
+  [`msix.interact.page_key`](press-e.md#the-key-of-a-page) tells which).
   Players also open every page from **F8 > Online > Server Pages** (0.2.46).
 
 `api.json` lists every method the page calls, each with the permission `app.call:<method>` (the

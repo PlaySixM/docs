@@ -27,7 +27,7 @@ resources/acme.taxi/
 ```
 
 With `--ui` (0.2.41), `resource.toml` also lists the page under `[client] ui`, so the server sends it
-to every player who joins (the `hotkey` in its `manifest.json` opens it: set it to `F3` or `F4`), and `api.json` lists the method the page calls
+to every player who joins (**F3** opens it; a server older than 0.2.46 wrote another key, so set `hotkey` in its `manifest.json` to `F3`), and `api.json` lists the method the page calls
 (`acme.taxi.hello`): a page can call only the methods listed there. Without `--ui` you get the same
 resource without the page.
 
