@@ -76,6 +76,9 @@ starts it. A **Restart** is an update. With Auto Update off, **Reinstall** updat
 A server installed before auto-update existed (SixM 0.2.37 and older) needs one **Reinstall** to
 get a server that updates itself.
 
+A 0.2.44 server updates to 0.2.46 at its next **Restart** with Auto Update on. From then on it also updates SixM's own resources in
+`sixm-data` that you never edited ([Upgrading to 0.2.46](../developers/upgrading.md#from-0244-to-0246)).
+
 A 0.2.42 server updates to 0.2.43 at its next **Restart** with Auto Update on; the 0.2.42 egg is
 enough. Copy the new SixM Online resources into `sixm-data` with the file manager afterwards
 ([Upgrading to 0.2.43](../developers/upgrading.md#from-0242-to-0243)).

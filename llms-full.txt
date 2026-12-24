@@ -3770,6 +3770,8 @@ Three resources you may already have need one more permission, `"sixm.interact"`
 "online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
 ```
 
+On a roleplay server with its own grants, add `"instances.read"` to the line of `roleplay.chat`. It stops neighbours in two flats with the same inside from hearing each other.
+
 | Resource | What players get | Command |
 |---|---|---|
 | `online.messages` | [Texts with replies](reach-players.md#a-text-with-replies) from your scripts | `texts` |
