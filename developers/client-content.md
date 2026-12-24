@@ -33,7 +33,7 @@ and the files it uses.
   "title": "Shop",
   "entry": "index.html",
   "permissions": ["app.call:acme.shop.*", "app.events:acme.shop.*", "ui.focus"],
-  "sixm": { "kind": "panel", "hotkey": "F7" }
+  "sixm": { "kind": "panel", "hotkey": "F3" }
 }
 ```
 
@@ -86,8 +86,8 @@ The 0.2.40 generator wrote neither: add both to a page made with it.
 4. The page runs in its own sandbox: a UI host and Windows AppContainer of its own (never SixM's
    menus or HUD), which may read only that page's folder. No network, no other files, and only the
    permissions below. The player's client checks the permissions again before showing the page.
-5. The player opens it with its `sixm.hotkey` (F2-F12; a key another interface already uses is not
-   given), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
+5. The player opens it with its `sixm.hotkey` (ask for F3 or F4, never F7 to F12; when another
+   page has the key, yours gets a free one) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
    server sent it, so it is on.
 
 When you restart a resource (or hot reload saves a file), players already in the server get the
@@ -123,7 +123,7 @@ each page laid out under `pages/<digest>/<id>/`. The launcher keeps it in its pr
 on the next join.
 
 The client's log says what happened to each page: `server page acme-shop (acme.shop) -> page-acme-shop,
-F7 opens it` when it is ready, or `server page ... refused: <reason>` (for example a page id that an
+F3 opens it` when it is ready, or `server page ... refused: <reason>` (for example a page id that an
 installed interface already uses, such as `dealership`, or a permission outside your resource).
 
 ## How it works (protocol)

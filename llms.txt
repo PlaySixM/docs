@@ -1,6 +1,6 @@
 # SixM scripting
 
-> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.43.
+> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.46.
 
 Use only functions, fields, events and permissions these pages list. The SDK (https://github.com/PlaySixM/sdk) has the same API as JSON (api/*.json) and as editor annotations (lua/sixm.lua).
 
@@ -20,6 +20,8 @@ Use only functions, fields, events and permissions these pages list. The SDK (ht
 - [The store](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/store.md): The per-resource key-value store
 - [Timers](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/timers.md): Timers instead of loops that wait
 - [UI pages that talk to your resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/ui-pages.md): Pages that call Lua methods and receive events
+- [Press E](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/press-e.md): Press-E prompts at people, players, places and objects (msix.interact, 0.2.46)
+- [Texts, animations and routes](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/reach-players.md): Texts with replies, GPS routes, tasks, animations and opening a page for one player
 - [Outbound HTTP for resources (`msix.http`)](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/http.md): Outbound HTTP to your own backend (msix.http), the owner's allow list
 - [SixM Online for resource developers](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/sixm-online.md): SixM Online: realms, msix.online, rewards through online.activities, apartments, races, PvP protection, robberies, player actions
 - [Frameworks: ESX, QBCore and SixM](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/frameworks.md): Frameworks: ESX and QBCore mapped to SixM, the built-in base, building your own framework
@@ -38,7 +40,7 @@ Use only functions, fields, events and permissions these pages list. The SDK (ht
 - [Package and share a resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/packaging.md): Versions, dependencies and checks before you share
 - [Performance and limits](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/performance.md): Every budget and limit a resource has
 - [Coming from FiveM](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/from-fivem.md): FiveM concepts mapped to SixM
-- [Upgrading to SixM 0.2.43](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.43, 0.2.42 and 0.2.41: updating, breaking changes, grants, player commands and settings
+- [Upgrading to SixM 0.2.46](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.43, 0.2.42 and 0.2.41: updating, breaking changes, grants, player commands and settings
 - [Lua API specification](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/lua-api-spec.md): The resource contract and the compatibility policy
 - [For tool authors: key bindings, capabilities and log lines](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/client-and-tools.md): For tool authors: key binding files, client capabilities, log lines
 - [Example resources](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/examples.md): Example resources with tests

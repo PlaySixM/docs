@@ -1,8 +1,138 @@
-# Upgrading to SixM 0.2.43
+# Upgrading to SixM 0.2.46
 
-What changes for server owners and resource developers between SixM 0.2.40, 0.2.41, 0.2.42 and
-0.2.43. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
+What changes for server owners and resource developers in SixM 0.2.46, and between 0.2.40, 0.2.41,
+0.2.42 and 0.2.43. Coming from a server older than 0.2.43? Read those parts too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.44 to 0.2.46
+
+The server updates itself, as before. The new part: from 0.2.46 it also updates the SixM resources in your `resources` folder. It does not touch files you edited, and it never changes your `gameplay.toml`.
+
+**Short version:** make a backup, restart, read the log for lines that start with `resource_`.
+
+### What happens by itself
+
+| What | Your server needs |
+|---|---|
+| SixM's own resources get their new version, if you never edited them | Nothing |
+| New SixM resources that your `mode` starts are added, with their permissions and commands | A `mode` line in `gameplay.toml` |
+| `mode = "roleplay"` works as one line. The server copies the roleplay folders if you have none of them yet | Nothing |
+| `restart schedule 10m` restarts the whole server and reads `gameplay.toml` again | On Windows: the server was started with `start.cmd` or `start.ps1` |
+
+The old files of an updated resource are kept in `sixm-data/backups/resources`, the last five times.
+
+To keep your resources as they are, add this to `gameplay.toml`:
+
+```toml
+[resources]
+update_unedited = false
+```
+
+### The new lines in the log
+
+| Line | Meaning | What you do |
+|---|---|---|
+| `resource_updated` | A resource has its new version | Nothing |
+| `resource_added` | A new resource was put in your folder | Nothing |
+| `resource_held` | The new version needs a permission you have not given. The old version still runs | Add the permission the line names under `[grants]`, restart |
+| `resource_outdated` | You edited this resource, so it was left alone | `resource update <id>` in the console updates the files you did not edit |
+| `resource_put_back` | The new version did not start. The old one is back | Read the error in the line |
+
+More: [Updating and backups](../hosting/updating.md#the-resource-lines-in-the-log).
+
+### What you may want to add
+
+#### A server without a `mode` line
+
+It gets new versions of the resources it has, but no new resources. To add one, copy its folder from `presets/freeroam/resources` in the server package to `sixm-data/resources`. Then add its grant and its command:
+
+```toml
+# under [grants]
+"online.messages" = ["sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+"online.texts" = ["sixm.ui.send"]
+"online.jobs.courier" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs", "sixm.interact"]
+"online.business" = ["economy.read", "economy.admin", "sessions.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "timers", "commands.register", "sixm.npcs", "sixm.interact"]
+"online.city" = ["economy.read", "economy.transfer", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "commands.register", "timers", "sixm.interact"]
+"online.underworld" = ["economy.read", "economy.admin", "sessions.read", "instances.read", "world.read", "vehicles.read", "vitals.read", "store", "sixm.ui.send", "sixm.npcs", "sixm.wanted", "ui.methods", "ui.events", "commands.register", "timers", "sixm.interact"]
+```
+
+Three resources you may already have need one more permission, `"sixm.interact"`, for their press-E prompts. Add it to the end of their lines. Until then the log says `resource_held` and the old version keeps running:
+
+```toml
+"online.property" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "timers", "sixm.interact"]
+"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+```
+
+| Resource | What players get | Command |
+|---|---|---|
+| `online.messages` | [Texts with replies](reach-players.md#a-text-with-replies) from your scripts | `texts` |
+| `online.texts` | SixM's words in [another language](reach-players.md#your-players-language) | |
+| `online.jobs.courier` | A delivery job | `courier` |
+| `online.business` | Businesses to buy, which earn while the owner plays | |
+| `online.city` | A page with the bank, sending money, jobs and the goals of the day | `city` |
+| `online.underworld` | Street dealing, a fence for stolen goods and stolen cars | `deal` |
+
+They need other resources too: the courier job needs `online.activities`, the city page needs the taxi and courier jobs, `online.business`, `online.property` and `online.progression`, and street dealing needs `online.activities` and `online.robberies` (it may stay switched off). `sixm-server --check-resources` names what is missing. Street dealing also needs people on the street: [`[population]`](shared-world.md). To leave any of them out on a server with `mode = "online"`:
+
+```toml
+[resources]
+"start-" = ["online.underworld"]
+```
+
+#### Where new players join
+
+Until now everyone without a home joined at the marina. Give one of your spawn points `join = true` and they join there:
+
+```toml
+[[vitals.spawn_points]]
+name = "spawn.city"
+x = 120.0
+y = -340.0
+z = 12.0
+heading = 90.0
+join = true
+```
+
+Your list replaces the mode's list. Players come back at these points after they die too. A player with a home still joins at home.
+
+#### Switch parts of the game off
+
+`[client.world]` and `[client.hud]` now work in the game: no stars, no police, no story people or cars, no money on the HUD. See [Client options](server-modes.md#client-options-client).
+
+### The keys of your pages
+
+In 0.2.46 F8 is the SixM Menu, F11 is Noclip and F12 is First Person. The game ports use some of F5 to F10. So give your page **F3** or **F4** in its `manifest.json`, and never F7 to F12.
+
+Two pages with the same key are fine: the second one gets another free key. Players can always open every page from **F8 > Online > Server Pages**, also with a controller. So do not write "press F3" in your texts. Write where the page is in that list.
+
+### For people who write scripts
+
+| New | What it does |
+|---|---|
+| [`msix.interact.show`](press-e.md), [`react`](press-e.md#make-a-person-react) | An E prompt at a person, a player or a place, and a person who answers |
+| [`msix.npcs.near`](../reference/msix.npcs.md) | The people on the street close to a player |
+| [`msix.npcs.street_car`](../reference/msix.npcs.md), [`take_car`](../reference/msix.npcs.md) | The street car a player drives, and taking it from them |
+| [`msix.players.set_client_options`](../reference/msix.players.md) | The client options for one player, like no stars for police on duty |
+| `online.messages.send` | [A text with up to three replies](reach-players.md#a-text-with-replies) |
+| `online.social.play` | [An animation](reach-players.md#an-animation) |
+
+Whole example scripts: https://sixm.win/docs/recipes/.
+
+Old scripts keep working. Nothing was removed.
+
+### Players with an older launcher
+
+They can still join a 0.2.46 server. They do not see the things that need the new launcher: E prompts (the chat commands do the same), client options, SixM's words in another language, and the look of the chat.
+
+### How to go back
+
+1. Stop the server.
+2. Set `SIXM_VERSION=0.2.44` where you set the other options ([Windows](../hosting/windows.md), [Linux](../hosting/linux.md), [Pterodactyl](../hosting/pterodactyl.md)). The next start or update fetches that version.
+3. Copy the folders inside the newest folder of `sixm-data/backups/resources` back into `sixm-data/resources`.
+4. Start the server.
+
+Take the `SIXM_VERSION` line out again when you want updates.
 
 ## From 0.2.42 to 0.2.43
 

@@ -3,7 +3,7 @@
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.43.
+needed. SixM 0.2.46.
 
 ```text
 sixm-server --test-resource resources/acme.taxi
@@ -70,7 +70,7 @@ resource's scripts run when the case first needs them: a command, an event, a pa
 |---|---|
 | `s:command(name, args [, invoker])` | Runs a command and returns its reply; an error fails the test. For a player command, put the session first in `args` and pass `{name = "Ada", console = false}` |
 | `s:try_command(name, args [, invoker])` | Returns `ok, reply_or_error` |
-| `s:emit(event, payload)` | A server event, `session.*` included |
+| `s:emit(event, payload [, source])` | A server event, `session.*` included. With `source` (**0.2.46**) it comes from that other resource, so you can test your `info.source` check |
 | `s:advance(ms)` | Moves the clock; due timers fire in order |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
 | `s:export(name, ...)` | Calls one of the resource's exports |

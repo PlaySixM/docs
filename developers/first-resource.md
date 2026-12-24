@@ -27,7 +27,7 @@ resources/acme.taxi/
 ```
 
 With `--ui` (0.2.41), `resource.toml` also lists the page under `[client] ui`, so the server sends it
-to every player who joins (F7 opens it), and `api.json` lists the method the page calls
+to every player who joins (the `hotkey` in its `manifest.json` opens it: set it to `F3` or `F4`), and `api.json` lists the method the page calls
 (`acme.taxi.hello`): a page can call only the methods listed there. Without `--ui` you get the same
 resource without the page.
 
@@ -189,17 +189,15 @@ uses apartments. The mode selector goes before the first table in `gameplay.toml
 A label under `[listing]` only describes the server. Check startup arguments and
 `SIXM_MODE` before editing the file because both can override the mode.
 
-On SixM server 0.2.43.1 or later, run these commands
-from your world folder, with the server binary on your path.
+Run this command from your data folder, with the server binary on your path:
 
 ```text
-sixm-server --print-config --data .
 sixm-server --check-resources resources --config gameplay.toml
 ```
 
-The summary shows the selected mode, startup list, menu policy, HUD, access settings and
-script limits. It omits private settings and reflects the files before transport overrides.
-Use `--mode online` on either command to preview a different mode without changing the world.
+It names every resource that is missing, has an error or lacks a grant. Add `--mode online` to check
+another mode without changing anything. In a running server, the `mode` line at the start of the log
+shows the mode it uses, and `resource list` shows what runs.
 If `acme.taxi` is inactive, review its grants and extend the mode in `gameplay.toml`.
 
 ```toml
@@ -217,9 +215,8 @@ log. Move inline JavaScript to `app.js`. Give `acme.taxi.hello` the exact permis
 `app.call:acme.taxi.hello` in `ui/taxi/api.json` and grant it in `ui/taxi/manifest.json`.
 The page must also have a matching method registered by the server resource.
 
-For a separate empty development folder, `sixm-server --init-config --data scratch` creates
-both commented files and an empty resources directory without starting a server. It refuses
-nonempty folders. Use the packaged setup for a world with game resources and catalogues.
+For a separate development server, unpack the server package into another folder and start it there:
+it makes its own data folder ([a server to develop on](host-your-server.md)).
 
 ## Next
 

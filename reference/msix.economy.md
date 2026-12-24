@@ -32,6 +32,7 @@ return string.format("Paid. Your bank: %d", r.from_balance)
 | [`msix.economy.grant`](#msixeconomygrant) | `economy.admin` |
 | [`msix.economy.take`](#msixeconomytake) | `economy.admin` |
 | [`msix.economy.currencies`](#msixeconomycurrencies) | `economy.read` |
+| [`msix.economy.define_currency`](#msixeconomydefine_currency) | `gameplay.define` |
 
 ### msix.economy.balance
 
@@ -201,6 +202,25 @@ msix.economy.currencies()
 Returns array of {code, name, max_balance, max_transaction}.
 
 Permission: `economy.read`. Status: alpha server contract.
+
+### msix.economy.define_currency
+
+```lua
+msix.economy.define_currency{code, name?, max_balance?, max_transaction?}
+```
+
+Returns true. Defines or updates a currency.
+
+Permission: `gameplay.define`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `code` | string |
+| `name` | string? |
+| `max_balance` | integer? |
+| `max_transaction` | integer? |
+
+Raises: `invalid`.
 
 ## Errors
 

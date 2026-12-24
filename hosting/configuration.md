@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.43 server.
+listed keep their defaults. This page describes the SixM 0.2.46 server.
 
 ## The data directory
 
@@ -232,6 +232,10 @@ the resources to start (the others stay stopped). `[client]` holds the options s
 player's game: name tags, keybinds, F8 menu sections, native HUD parts, world features. All three
 are described in [Server modes](../developers/server-modes.md).
 
+`[resources] update_unedited` (0.2.46, default `true`): the server updates SixM's own resources in your
+`resources` folder when you never edited them. `false` leaves them alone. See
+[Updating](updating.md#the-resource-lines-in-the-log).
+
 ### `[development]`
 
 `watch_resources = true` turns on hot reload at start (`resource watch on`): a running resource
@@ -259,7 +263,8 @@ Discord status).
 ### `[vitals]`
 
 `runtime_respawn` (true: the game respawns the player), `respawn_health`,
-`respawn_clears_armor`, and `[[vitals.spawn_points]]` (the marina spawn).
+`respawn_clears_armor`, and `[[vitals.spawn_points]]` (the marina spawn). From 0.2.46 a point with
+`join = true` is also where players without a home join.
 
 `max_health` (0.2.43; default 100, **200 in the `freeroam`, `online` and `roleplay` modes and the
 preset**): a character's health and its maximum. 200 is twice the game's base health, as GTA Online
@@ -508,7 +513,8 @@ Type these into the server window or the panel console (`help` lists them all):
 | `resource ensure <id>` | Start, or restart when running. A new folder is found by a rescan |
 | `resource info <id>` | State, version, dependencies, permissions requested, granted and missing, last error |
 | `resource watch on/off/status` | Hot reload: a saved file restarts its resource ([developers](../developers/host-your-server.md)) |
-| `restart schedule <delay> [reason]` | Restart with warnings to players |
+| `restart schedule <delay> [reason]` | Restart with warnings to players. From 0.2.46 the whole server starts again and reads `gameplay.toml` again; on Windows it must have been started with `start.cmd` or `start.ps1` |
+| `resource update <id>` | 0.2.46: updates the files of a SixM resource that you did not edit |
 | `restart notice <minutes, or 90s> [reason]` | 0.2.41.7: tells every player the server restarts, now, 1 minute and 10 seconds before, and at zero. It restarts nothing: you restart the server when it reaches zero (`sudo sixm restart --in 5` does both). `restart notice cancel`, `restart notice status` |
 | `restart reason [text]` | 0.2.41.7: what players are told when the server closes. Without it they read "The server is restarting. Reconnect in a minute." |
 | `gameplay backup` | Back up the gameplay database into `state/backups` |

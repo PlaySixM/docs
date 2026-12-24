@@ -46,6 +46,7 @@ only from the server. `msix.emit` refuses them, so no resource can fake a login 
 | `session.suspended` | `session`, `character_id`, `until` | The connection dropped; the character waits for a reconnection |
 | `session.closed` | `session`, `account_id`, `reason` | The session ended |
 | `session.save` | `session`, `character_id` | Autosave, and before deactivation: write what you keep in memory |
+| `interact.used` | `session`, `id`, `option`, `resource` | A player pressed the key of a [prompt](press-e.md) (0.2.46). Keep only `info.source == "host"` and your own `resource` |
 | `resource.started`, `resource.stopped` | `id` | Any resource started or stopped |
 | `resource.stop` | `id` | Only to the stopping resource, before it unloads |
 

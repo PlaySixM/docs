@@ -34,6 +34,8 @@ end
 | [`msix.players.allowed`](#msixplayersallowed) | `sixm.players.permissions` |
 | [`msix.players.notify`](#msixplayersnotify) | `players.notify` |
 | [`msix.players.game_wallet`](#msixplayersgame_wallet) | `sixm.players.wallet` |
+| [`msix.players.set_client_options`](#msixplayersset_client_options) | `sixm.players.client` |
+| [`msix.players.revive`](#msixplayersrevive) | `vitals.manage` |
 
 ### msix.players.vitals
 
@@ -219,6 +221,40 @@ Permission: `sixm.players.wallet`. New in SixM 0.2.43. Status: alpha server cont
 
 Raises: players.game_wallet(session).
 
+### msix.players.set_client_options
+
+```lua
+msix.players.set_client_options(session, options?)
+```
+
+Returns true. Changes the [client.world] options for one player, for example no wanted level for police on duty. It lasts until they leave; nil gives the server's options back. The player needs the 0.2.46 launcher or newer. An older one ignores it.
+
+Permission: `sixm.players.client`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Argument | Accepts |
+|---|---|
+| `session` | string |
+| `options` | table? ({world = {wanted_level = false, ...}}: any of the [client.world] options; nil gives the server's own back) |
+
+Raises: `invalid_argument` (players.set_client_options: unknown option or a value of the wrong type), `not-found` (the session is not playing).
+
+### msix.players.revive
+
+```lua
+msix.players.revive{character_id, health}
+```
+
+Returns vitals. Gets a downed character up again. It exists only on servers with [vitals] on_death = "downed".
+
+Permission: `vitals.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `health` | integer 1-max |
+
+Raises: `invalid`, `not-found`.
+
 ## Errors
 
 A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
@@ -226,3 +262,4 @@ A call without the permission raises `<function> requires permission '<permissio
 | Code | Meaning |
 |---|---|
 | `invalid` | A malformed argument: a missing field, a wrong type, a bad name or a value out of range. The message names the field |
+| `not-found` | An unknown character, account, item, shop, property or offer |

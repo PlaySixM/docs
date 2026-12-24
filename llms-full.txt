@@ -1,4 +1,4 @@
-# SixM scripting: the whole API for coding agents (SixM 0.2.43)
+# SixM scripting: the whole API for coding agents (SixM 0.2.46)
 
 SixM servers run resources: Lua 5.4 scripts on the server, like FiveM resources but server side only. This file holds the rules a resource must follow, the core guides and every msix.* function with its permission and errors. If something is not in this file, it does not exist: ask instead of inventing it.
 
@@ -749,6 +749,7 @@ only from the server. `msix.emit` refuses them, so no resource can fake a login 
 | `session.suspended` | `session`, `character_id`, `until` | The connection dropped; the character waits for a reconnection |
 | `session.closed` | `session`, `account_id`, `reason` | The session ended |
 | `session.save` | `session`, `character_id` | Autosave, and before deactivation: write what you keep in memory |
+| `interact.used` | `session`, `id`, `option`, `resource` | A player pressed the key of a [prompt](press-e.md) (0.2.46). Keep only `info.source == "host"` and your own `resource` |
 | `resource.started`, `resource.stopped` | `id` | Any resource started or stopped |
 | `resource.stop` | `id` | Only to the stopping resource, before it unloads |
 
@@ -1185,15 +1186,16 @@ A page is a folder with a `manifest.json`, an `api.json` and an entry HTML file:
   "title": "Corner shop",
   "entry": "index.html",
   "permissions": ["app.call:example.shop.*", "app.events:example.shop.*", "ui.focus"],
-  "sixm": { "kind": "panel", "width": 460, "height": 420, "hotkey": "F7" }
+  "sixm": { "kind": "panel", "width": 460, "height": 420, "hotkey": "F3" }
 }
 ```
 
 - `app.call:example.shop.*` lets the page call the resource's methods, and only those.
 - `app.events:example.shop.*` lets it receive the resource's events.
 - `sixm.kind`: `panel` (a box that takes the mouse and keyboard while open), `fullscreen`, or
-  `hud` (always on screen, never takes input). `hotkey` opens and closes it (F2-F12; the built-in
-  interfaces take some keys, F9 is reserved, and a key already taken is skipped with a log line).
+  `hud` (always on screen, never takes input). `hotkey` opens and closes it (ask for F3 or F4;
+  never F7 to F12, which SixM and the game ports use; a key already taken is replaced by a free one).
+  Players also open every page from **F8 > Online > Server Pages** (0.2.46).
 
 `api.json` lists every method the page calls, each with the permission `app.call:<method>` (the
 method itself, no `*`). The page's UI host lets `msix.request` call only these; any other call fails
@@ -1298,7 +1300,7 @@ end)
 1. Put the resource in the server's `resources/` folder, grant it, and `resource ensure example.shop`.
 2. List the page under `[client] ui` in `resource.toml` (`ui = ["ui/shop"]`): the server sends it to
    every player who joins ([Send your pages to players](client-content.md)).
-3. Join your server and press F7.
+3. Join your server and press F3, or open it from **F8 > Online > Server Pages** (0.2.46).
 
 A page a player installs by hand (copied into the game's `ui_host/ui/<id>` folder) works too, but
 `[client] ui` needs no install and updates itself when you change the page.
@@ -1307,6 +1309,300 @@ A page a player installs by hand (copied into the game's `ui_host/ui/<id>` folde
 
 Pages can also call the server's own methods (bank, inventory, characters, chat, player list) with
 the matching `app.call` permission. The [SDK](https://github.com/PlaySixM/sdk)'s `api/ui.json` lists them with their permissions.
+
+---
+
+Page: developers/press-e.md
+
+# Press E
+
+A prompt on the player's screen when they walk up to a person, a player, a place or an object, and the
+answer in your script. From SixM 0.2.46, permission `sixm.interact`. **Experimental:** tested without
+the game, not played in it yet.
+
+```lua
+msix.interact.show({session = session, id = "door", x = -30, y = 45, z = 2.8, title = "Back door",
+  options = {{id = "open", label = "Open"}, {id = "knock", label = "Knock"}}})
+
+msix.on("interact.used", function(e, info)
+  if info.source ~= "host" or e.resource ~= msix.resource.id then return end   -- every resource hears every press
+  if e.id == "door" and e.option == "open" then
+    msix.players.notify({session = e.session, text = "It is locked."})
+  end
+end)
+```
+
+## Show a prompt
+
+| Field | |
+|---|---|
+| `session` | The player who sees it. Each player has their own prompts |
+| `id` | Your name for it: 1-64 of `a-z A-Z 0-9 _ . : -` |
+| `options` | 1 to 4 of `{id, label}`. A label is at most 40 bytes. The keys are **E**, **G**, **B** and **M**, in this order; on a controller the D-pad: right, left, up, down |
+| `title` | Optional, at most 40 bytes |
+| Where | Exactly one of: `entity` (a shared NPC from `msix.npcs.near` or `msix.npcs.list`), `player` (another player's session), `x, y, z` (a place), `models` (1-8 names of objects, such as a cash machine) |
+| `radius` | 0.5-60 m, 2.2 if you leave it out. At most 10 for `entity`, `player` and `models` |
+| `height` | How far above or below still counts: 0.5-20 m, 2.5 if you leave it out |
+| `vehicle` | `false` (default): on foot only. `true`: also in a vehicle. `"only"`: only in one |
+
+- `show` returns `true`, or `false` when the player's launcher is too old, or they or the target are not
+  in the world yet. **Keep a command or a page for those players.** `msix.interact.supported({session = s})`
+  tells whether a player's game can draw prompts.
+- The same `id` again changes the prompt in place. An unchanged one is not sent, so a timer that shows it
+  every few seconds costs nothing, and it reaches players who just joined.
+- A player has at most 16 prompts, from all resources together. When several are near, the game shows one.
+- `msix.interact.hide({session = s, id = "door"})` takes one away; without `id`, all of yours. They also go by
+  themselves when the person is gone, the player changes character or your resource stops.
+
+## When the key is pressed
+
+`interact.used` carries `session`, `id`, `option` and `resource`, and `entity` or `player` when the prompt
+sits on one. The server has checked that the prompt is still shown, that the choice exists and that the
+player is close (with some room for lag). Check your own rules, such as money and stock, yourself.
+
+With `models` the server cannot know where the object is. The event then has `unchecked = true`: fine to open
+a page, never enough to give something away.
+
+## Make a person react
+
+```lua
+local npc = msix.npcs.near({session = session, radius = 3})[1]
+if npc then msix.interact.react({session = session, entity = npc.entity, kind = "greet"}) end
+```
+
+| `kind` | The person |
+|---|---|
+| `greet` | stops, turns to the player and greets |
+| `nod` | stops and turns |
+| `refuse` | turns, with an annoyed line |
+| `handover` | turns, and says thanks |
+| `bye` | says goodbye and walks on |
+
+Everyone within 40 m sees it. The voice line plays only where the game has one. `false` means there is no
+such person.
+
+## A whole script
+
+A person you can talk to. `/guide` does the same for players without the prompt. The manifest asks for
+`commands.register`, `sessions.read`, `world.read`, `players.notify`, `sixm.npcs` and `sixm.interact`; the
+place, the name and the answers are in its `config.toml`.
+
+```lua
+-- Press E next to a person and they answer. /guide does the same, for players whose game has no E prompt.
+local cfg = msix.config
+
+local function near(session)
+  local p = msix.world.player_pose({session = session})
+  if not p then return false end
+  local dx, dy, dz = p.x - cfg.x, p.y - cfg.y, p.z - cfg.z
+  local reach = cfg.reach_m + 3                 -- the server sees a player a little later than they see themselves
+  return dx * dx + dy * dy + dz * dz <= reach * reach
+end
+
+-- The NPC itself. It exists only while a player is close, so ask for it each time.
+local function person()
+  local ok, list = pcall(msix.npcs.list, {site = cfg.site})
+  return ok and list[1] or nil
+end
+
+local function answer(session, topic_id)
+  if not near(session) then return "There is nobody here to talk to." end
+  for _, topic in ipairs(cfg.topics) do
+    if topic.id == topic_id then
+      local npc = person()
+      if npc and msix.interact then
+        pcall(msix.interact.react, {session = session, entity = npc.entity, kind = "greet"})
+      end
+      return cfg.name .. ": " .. topic.says
+    end
+  end
+  return "Ask about something else."
+end
+
+-- The prompt. The player's game shows it when they walk up to the place.
+local function show_prompt(session)
+  local options = {}
+  for i, topic in ipairs(cfg.topics) do options[i] = {id = topic.id, label = topic.label} end
+  msix.interact.show({session = session, id = "acme.guide", x = cfg.x, y = cfg.y, z = cfg.z,
+    radius = cfg.reach_m, title = cfg.name, options = options})
+end
+
+-- Offered again every 3 seconds: a player who just joined is not in the world yet, and an unchanged prompt is not sent twice.
+if msix.interact then                           -- nil on a server older than 0.2.46
+  msix.timer.every(3000, function()
+    for _, s in ipairs(msix.session.list({})) do
+      if s.state == "active" then show_prompt(s.session) end
+    end
+  end)
+end
+
+-- Every resource hears every press: take only the server's own word, and only for your prompts.
+msix.on("interact.used", function(e, info)
+  if info.source ~= "host" or e.resource ~= msix.resource.id then return end
+  msix.players.notify({session = e.session, text = answer(e.session, e.option)})
+end)
+
+msix.commands.register("guide", "guide <work or rules>: ask the guide", function(args)
+  return answer(args[1], args[2] or cfg.topics[1].id)
+end)
+```
+
+The same script with its manifest, settings and tests, and a shop that works the same way, are on
+https://sixm.win/docs/recipes/.
+
+## Good prompts
+
+- A verb and a thing, one to three words, the price last: `Buy water  $2.50`.
+- One choice is best. For more than four, open [your page](reach-players.md#open-your-page).
+- Something happens at once. No extra "are you sure", except for a lot of money.
+- When it does not work, one short line: `Not enough cash`.
+
+---
+
+Page: developers/reach-players.md
+
+# Texts, animations and routes
+
+Your script runs on the server. This page shows what it can make one player see or do. Texts with replies, animations for scripts and other languages are new in 0.2.46. We tested it on a real server with test players, but **not yet in the game itself**.
+
+| You want | Use | From |
+|---|---|---|
+| A line of text on their screen | [`msix.players.notify`](../reference/msix.players.md) | Older servers too |
+| A text they can answer | [`online.messages`](#a-text-with-replies) | 0.2.46 |
+| A route on their map | [`online.player.waypoint`](#a-route-on-the-map) | Older servers too |
+| A task that stays on screen | [`online.objective`](#a-task-on-screen) | Older servers too |
+| Your page, opened for them | [`online.page.open`](#open-your-page) | Older servers too |
+| An animation others see | [`online.social`](#an-animation) | 0.2.46 |
+
+## A text with replies
+
+The player reads it in the corner, and on the page **F8 > Online > Server Pages > Texts**. They answer there, or in the chat with `/texts 1`.
+
+```lua
+msix.emit("online.messages.send", {
+  session = session,                  -- or character_id = character: it then waits until they come back
+  from = "Rico",                      -- up to 32 bytes
+  text = "Need a driver tonight?",    -- one line, up to 240 bytes
+  choices = {"Yes", "Not today"},     -- up to 3, each up to 24 bytes. Leave out for no replies
+  id = "job-7",                       -- your own id: it comes back with the answer
+  expires_s = 600,                    -- after this they can no longer answer
+  place = {x = 10.0, y = 20.0, z = 3.0, name = "Garage"},   -- adds a "Set route" button
+})
+
+msix.on("online.messages.reply", function(e, info)
+  if info.source ~= "online.messages" or e.resource ~= msix.resource.id then return end
+  if e.id == "job-7" and e.choice == 1 then msix.log.info(e.session, "said", e.label) end
+end)
+```
+
+Your resource needs no permission for this.
+
+- **Keep the line with `info.source`.** Every resource hears every answer. The server sets `info.source`, so another resource cannot fake one.
+- **Check again when the answer comes.** Is the player still near? Is the job still free? They may answer minutes later.
+- **Not too many.** One resource can send a player 5 texts at once, then one every 3 seconds. The rest is dropped, and the log says so.
+- A player keeps 10 conversations with 8 texts each, for 14 days. You can change this, and every word, in the resource's `config.toml`.
+
+`mode = "online"` starts `online.messages` for you. On another server, copy its folder from `presets/freeroam/resources` and add:
+
+```toml
+[resources]
+"start+" = ["online.messages"]
+
+[player_commands]
+"allowed+" = ["texts"]
+
+[grants]
+"online.messages" = ["sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+```
+
+## A route on the map
+
+```lua
+msix.ui.send({session = session, name = "online.player.waypoint", data = {x = 10.0, y = 20.0, z = 3.0, name = "Garage"}})
+```
+
+It sets the game's own waypoint once. The player can move or remove it. Permission: `sixm.ui.send`, like everything that uses `msix.ui.send`.
+
+## A task on screen
+
+```lua
+msix.ui.send({session = session, name = "online.objective", data = {text = "Drive to the garage", x = 10.0, y = 20.0, z = 3.0}})
+msix.ui.send({session = session, name = "online.objective", data = {text = ""}})   -- take it away
+```
+
+## Open your page
+
+```lua
+msix.ui.send({session = session, name = "online.page.open", data = {page = "acme-notes"}})
+```
+
+`page` is the `id` in the page's `manifest.json`. Do this when the player asked for it, for example with a command. Nobody likes a window that opens while they drive.
+
+## An animation
+
+`online.social` plays the game's own animations, and everyone near sees them. The things a character holds, like a mop, come with it.
+
+```lua
+msix.emit("online.social.play", {session = session, emote = "mop", seconds = 8, ref = "floor-3"})
+msix.emit("online.social.stop", {session = session})      -- only stops what your resource started
+
+msix.on("online.social.state", function(e, info)
+  if info.source ~= "online.social" or e.resource ~= msix.resource.id then return end
+  if e.ref == "floor-3" and e.state == "ended" and e.why == "time" then msix.log.info(e.session, "cleaned the floor") end
+end)
+```
+
+`seconds` is 1 to 3600. Without it the animation goes on until someone stops it. The player must stand still and be on foot. `e.state` is `playing`, `refused` or `ended`:
+
+| `e.why` | Meaning |
+|---|---|
+| `time` | It played to the end. Now you can pay for the work |
+| `walked off`, `cancelled in game`, `in a vehicle` | The player stopped early. Do not pay |
+| `stopped`, `replaced` | Someone stopped it, or another animation started |
+| `left`, `gone`, `new body` | The player is no longer there |
+| `moving`, `vehicle`, `not-ready` | Refused: they were moving, in a car or not in the world yet |
+| `unknown`, `too-fast` | Refused: no such animation, or two within half a second |
+
+| For | `emote` |
+|---|---|
+| Fun | `dance`, `dance_techno`, `dance_rock`, `dance_latin`, `cheer`, `smoke`, `drink`, `eat`, `selfie`, `yoga` |
+| Standing around | `arms_crossed`, `wait`, `lean`, `guard`, `phone`, `read`, `map`, `exhausted`, `sit`, `sleep` |
+| Work | `mop`, `sweep`, `rake`, `leaf_blower`, `weld`, `hammer`, `drill`, `inspect`, `clipboard`, `notebook`, `tablet` |
+| Outdoors | `photo`, `binoculars`, `fish` |
+
+Players use the same list with `/emote mop`. To keep one for your scripts only, set `players = false` on it in the `config.toml` of `online.social`. An animation is only something to look at: give money by your own rules, not because an animation played.
+
+## Your players' language
+
+SixM draws some words in the game itself: who killed you, the microphone, the race panel, the chat box. `online.texts` changes them for everyone on your server:
+
+```toml
+[resource_config."online.texts"]
+language = "it"      # it, es, de, fr, pt or nl
+
+[resource_config."online.texts".texts]
+"death.killed" = "{name} ti ha steso"      # change a single word or line
+```
+
+`mode = "online"` starts it. On another server copy its folder from `presets/freeroam/resources`, add it to `"start+"`, and grant it `["sixm.ui.send"]`. The words in the F8 menu stay English for now, and the game's own texts follow the game's language setting.
+
+## The look of the chat
+
+These settings belong to `online.chat`:
+
+```toml
+[resource_config."online.chat"]
+format = "[Lobby] {name}: {text}"   # "" is SixM's own look
+name_color = "yellow"               # white, grey, yellow, blue, red, green, orange, pink, purple, cyan
+text_color = "white"
+place = "top-left"                  # bottom-left, top-left, right or top-right
+show_s = 15                         # seconds a line stays, 3 to 60
+
+[resource_config."online.chat".role_colors]
+moderator = "green"                 # owner, admin, developer, moderator, viewer
+```
+
+Players need the 0.2.46 launcher to see it.
 
 ---
 
@@ -1624,8 +1920,8 @@ trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a c
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
 also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
 robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
-beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.43
-([what changed](upgrading.md#from-0242-to-0243)).
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.46
+([what changed](upgrading.md#from-0244-to-0246)).
 
 ## The resources
 
@@ -1643,6 +1939,12 @@ beside them, add activity types, and talk to the SixM Online interface. SixM 0.2
 | `online.street` | Street races between two drivers in free roam, with optional bets, street rep and car meets (0.2.43, Experimental) | `streetrace` |
 | `online.jobs.taxi` | Taxi fares in your own car, and rides other players call (0.2.43, Experimental) | `taxi` |
 | `online.robberies` | The game's own store and bank robberies made shared; off in its config (0.2.43, Experimental) | `rob`, `rob-site` |
+| `online.jobs.courier` | Parcels: load at a depot, five drops, paid for each one (0.2.46, Experimental) | `courier` |
+| `online.business` | Businesses to buy; they earn while the owner plays, more after a supply run (0.2.46, Experimental) | |
+| `online.city` | The City page: bank, sending money, homes, businesses, jobs, goals of the day (0.2.46, Experimental) | `city` |
+| `online.underworld` | Street dealing, a buyer for stolen goods, stolen cars (0.2.46, Experimental) | `deal` |
+| `online.messages` | [Texts with replies](reach-players.md#a-text-with-replies) from any resource (0.2.46) | `texts` |
+| `online.texts` | SixM's words in [another language](reach-players.md#your-players-language) (0.2.46) | |
 | `online.creator` | The character creator: one of the game's own people in one of their outfits, with body shape, body type, body parts and face shape, kept with the character | `creator`, `creator-set`, `creator-reset` |
 | `online.missions` | Co-op missions: a lobby with a ready step, player caps, objectives checked from the server's positions, capped rewards (0.2.40) | `mission` |
 | `online.minigolf` | Minigolf for 2-4 players: the server owns the turns, checks every shot and keeps the scorecard (0.2.40) | `minigolf` |
@@ -2895,6 +3197,11 @@ Permission `sixm.npcs`. Without `[population] enabled = true` every call raises
 | `msix.npcs.set_state{entity = id, state = "hands_up"}` | `normal`, `hands_up`, `cower`, `flee` or `dead`; every game applies it |
 | `msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}` | Adds an NPC at an active site (within its radius + 50 m); returns its entity id. It goes when the site deactivates |
 | `msix.npcs.remove{entity = id}` | Removes a site NPC now (a fixed one returns when the site activates again) |
+| `msix.npcs.near{session, radius}` | 0.2.46: the pedestrians on the street within 1-30 m of a player, nearest first, at most 8 |
+| `msix.npcs.street_car{session}` | 0.2.46: the traffic or parked car the player drives, else `nil` |
+| `msix.npcs.take_car{session, entity}` | 0.2.46: takes that car off the street for good, for its driver. `true` once: pay only then |
+
+To let players talk to these people, see [Press E](press-e.md).
 
 ```lua
 -- A holdup: the tellers put their hands up and the guards cower, for every player.
@@ -2997,7 +3304,7 @@ and the files it uses.
   "title": "Shop",
   "entry": "index.html",
   "permissions": ["app.call:acme.shop.*", "app.events:acme.shop.*", "ui.focus"],
-  "sixm": { "kind": "panel", "hotkey": "F7" }
+  "sixm": { "kind": "panel", "hotkey": "F3" }
 }
 ```
 
@@ -3050,8 +3357,8 @@ The 0.2.40 generator wrote neither: add both to a page made with it.
 4. The page runs in its own sandbox: a UI host and Windows AppContainer of its own (never SixM's
    menus or HUD), which may read only that page's folder. No network, no other files, and only the
    permissions below. The player's client checks the permissions again before showing the page.
-5. The player opens it with its `sixm.hotkey` (F2-F12; a key another interface already uses is not
-   given), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
+5. The player opens it with its `sixm.hotkey` (ask for F3 or F4, never F7 to F12; when another
+   page has the key, yours gets a free one) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
    server sent it, so it is on.
 
 When you restart a resource (or hot reload saves a file), players already in the server get the
@@ -3087,7 +3394,7 @@ each page laid out under `pages/<digest>/<id>/`. The launcher keeps it in its pr
 on the next join.
 
 The client's log says what happened to each page: `server page acme-shop (acme.shop) -> page-acme-shop,
-F7 opens it` when it is ready, or `server page ... refused: <reason>` (for example a page id that an
+F3 opens it` when it is ready, or `server page ... refused: <reason>` (for example a page id that an
 installed interface already uses, such as `dealership`, or a permission outside your resource).
 
 ## How it works (protocol)
@@ -3130,7 +3437,7 @@ Page: developers/testing.md
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.43.
+needed. SixM 0.2.46.
 
 ```text
 sixm-server --test-resource resources/acme.taxi
@@ -3197,7 +3504,7 @@ resource's scripts run when the case first needs them: a command, an event, a pa
 |---|---|
 | `s:command(name, args [, invoker])` | Runs a command and returns its reply; an error fails the test. For a player command, put the session first in `args` and pass `{name = "Ada", console = false}` |
 | `s:try_command(name, args [, invoker])` | Returns `ok, reply_or_error` |
-| `s:emit(event, payload)` | A server event, `session.*` included |
+| `s:emit(event, payload [, source])` | A server event, `session.*` included. With `source` (**0.2.46**) it comes from that other resource, so you can test your `info.source` check |
 | `s:advance(ms)` | Moves the clock; due timers fire in order |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
 | `s:export(name, ...)` | Calls one of the resource's exports |
@@ -3397,11 +3704,141 @@ to the API.
 
 Page: developers/upgrading.md
 
-# Upgrading to SixM 0.2.43
+# Upgrading to SixM 0.2.46
 
-What changes for server owners and resource developers between SixM 0.2.40, 0.2.41, 0.2.42 and
-0.2.43. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
+What changes for server owners and resource developers in SixM 0.2.46, and between 0.2.40, 0.2.41,
+0.2.42 and 0.2.43. Coming from a server older than 0.2.43? Read those parts too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.44 to 0.2.46
+
+The server updates itself, as before. The new part: from 0.2.46 it also updates the SixM resources in your `resources` folder. It does not touch files you edited, and it never changes your `gameplay.toml`.
+
+**Short version:** make a backup, restart, read the log for lines that start with `resource_`.
+
+### What happens by itself
+
+| What | Your server needs |
+|---|---|
+| SixM's own resources get their new version, if you never edited them | Nothing |
+| New SixM resources that your `mode` starts are added, with their permissions and commands | A `mode` line in `gameplay.toml` |
+| `mode = "roleplay"` works as one line. The server copies the roleplay folders if you have none of them yet | Nothing |
+| `restart schedule 10m` restarts the whole server and reads `gameplay.toml` again | On Windows: the server was started with `start.cmd` or `start.ps1` |
+
+The old files of an updated resource are kept in `sixm-data/backups/resources`, the last five times.
+
+To keep your resources as they are, add this to `gameplay.toml`:
+
+```toml
+[resources]
+update_unedited = false
+```
+
+### The new lines in the log
+
+| Line | Meaning | What you do |
+|---|---|---|
+| `resource_updated` | A resource has its new version | Nothing |
+| `resource_added` | A new resource was put in your folder | Nothing |
+| `resource_held` | The new version needs a permission you have not given. The old version still runs | Add the permission the line names under `[grants]`, restart |
+| `resource_outdated` | You edited this resource, so it was left alone | `resource update <id>` in the console updates the files you did not edit |
+| `resource_put_back` | The new version did not start. The old one is back | Read the error in the line |
+
+More: [Updating and backups](../hosting/updating.md#the-resource-lines-in-the-log).
+
+### What you may want to add
+
+#### A server without a `mode` line
+
+It gets new versions of the resources it has, but no new resources. To add one, copy its folder from `presets/freeroam/resources` in the server package to `sixm-data/resources`. Then add its grant and its command:
+
+```toml
+# under [grants]
+"online.messages" = ["sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register"]
+"online.texts" = ["sixm.ui.send"]
+"online.jobs.courier" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs", "sixm.interact"]
+"online.business" = ["economy.read", "economy.admin", "sessions.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "timers", "commands.register", "sixm.npcs", "sixm.interact"]
+"online.city" = ["economy.read", "economy.transfer", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "commands.register", "timers", "sixm.interact"]
+"online.underworld" = ["economy.read", "economy.admin", "sessions.read", "instances.read", "world.read", "vehicles.read", "vitals.read", "store", "sixm.ui.send", "sixm.npcs", "sixm.wanted", "ui.methods", "ui.events", "commands.register", "timers", "sixm.interact"]
+```
+
+Three resources you may already have need one more permission, `"sixm.interact"`, for their press-E prompts. Add it to the end of their lines. Until then the log says `resource_held` and the old version keeps running:
+
+```toml
+"online.property" = ["economy.read", "economy.admin", "sessions.read", "store", "sixm.ui.send", "ui.methods", "ui.events", "commands.register", "timers", "sixm.interact"]
+"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+```
+
+| Resource | What players get | Command |
+|---|---|---|
+| `online.messages` | [Texts with replies](reach-players.md#a-text-with-replies) from your scripts | `texts` |
+| `online.texts` | SixM's words in [another language](reach-players.md#your-players-language) | |
+| `online.jobs.courier` | A delivery job | `courier` |
+| `online.business` | Businesses to buy, which earn while the owner plays | |
+| `online.city` | A page with the bank, sending money, jobs and the goals of the day | `city` |
+| `online.underworld` | Street dealing, a fence for stolen goods and stolen cars | `deal` |
+
+They need other resources too: the courier job needs `online.activities`, the city page needs the taxi and courier jobs, `online.business`, `online.property` and `online.progression`, and street dealing needs `online.activities` and `online.robberies` (it may stay switched off). `sixm-server --check-resources` names what is missing. Street dealing also needs people on the street: [`[population]`](shared-world.md). To leave any of them out on a server with `mode = "online"`:
+
+```toml
+[resources]
+"start-" = ["online.underworld"]
+```
+
+#### Where new players join
+
+Until now everyone without a home joined at the marina. Give one of your spawn points `join = true` and they join there:
+
+```toml
+[[vitals.spawn_points]]
+name = "spawn.city"
+x = 120.0
+y = -340.0
+z = 12.0
+heading = 90.0
+join = true
+```
+
+Your list replaces the mode's list. Players come back at these points after they die too. A player with a home still joins at home.
+
+#### Switch parts of the game off
+
+`[client.world]` and `[client.hud]` now work in the game: no stars, no police, no story people or cars, no money on the HUD. See [Client options](server-modes.md#client-options-client).
+
+### The keys of your pages
+
+In 0.2.46 F8 is the SixM Menu, F11 is Noclip and F12 is First Person. The game ports use some of F5 to F10. So give your page **F3** or **F4** in its `manifest.json`, and never F7 to F12.
+
+Two pages with the same key are fine: the second one gets another free key. Players can always open every page from **F8 > Online > Server Pages**, also with a controller. So do not write "press F3" in your texts. Write where the page is in that list.
+
+### For people who write scripts
+
+| New | What it does |
+|---|---|
+| [`msix.interact.show`](press-e.md), [`react`](press-e.md#make-a-person-react) | An E prompt at a person, a player or a place, and a person who answers |
+| [`msix.npcs.near`](../reference/msix.npcs.md) | The people on the street close to a player |
+| [`msix.npcs.street_car`](../reference/msix.npcs.md), [`take_car`](../reference/msix.npcs.md) | The street car a player drives, and taking it from them |
+| [`msix.players.set_client_options`](../reference/msix.players.md) | The client options for one player, like no stars for police on duty |
+| `online.messages.send` | [A text with up to three replies](reach-players.md#a-text-with-replies) |
+| `online.social.play` | [An animation](reach-players.md#an-animation) |
+
+Whole example scripts: https://sixm.win/docs/recipes/.
+
+Old scripts keep working. Nothing was removed.
+
+### Players with an older launcher
+
+They can still join a 0.2.46 server. They do not see the things that need the new launcher: E prompts (the chat commands do the same), client options, SixM's words in another language, and the look of the chat.
+
+### How to go back
+
+1. Stop the server.
+2. Set `SIXM_VERSION=0.2.44` where you set the other options ([Windows](../hosting/windows.md), [Linux](../hosting/linux.md), [Pterodactyl](../hosting/pterodactyl.md)). The next start or update fetches that version.
+3. Copy the folders inside the newest folder of `sixm-data/backups/resources` back into `sixm-data/resources`.
+4. Start the server.
+
+Take the `SIXM_VERSION` line out again when you want updates.
 
 ## From 0.2.42 to 0.2.43
 
@@ -3837,7 +4274,7 @@ Page: developers/api-reference.md
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.43. Functions marked
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.46. Functions marked
 **0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
@@ -3988,7 +4425,9 @@ if msix.has_permission("store") then ... end
 | `sixm.players.wallet` | `msix.players.game_wallet`: the game's own wallet as the player's game reports it (**0.2.43**) |
 | `sixm.menu.read` / `sixm.menu.manage` | `msix.menu.get_policy` / `msix.menu.set_policy` (**0.2.43**, [Menu policy](menu-policy.md)) |
 | `sixm.wanted` | `msix.combat.raise_wanted` (**0.2.43**) |
-| `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**, experimental, [Shared world](shared-world.md)) |
+| `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**), people and cars on the street (**0.2.46**); experimental, [Shared world](shared-world.md) |
+| `sixm.interact` | `msix.interact.*`: press-E prompts (**0.2.46**, experimental, [Press E](press-e.md)) |
+| `sixm.players.client` | `msix.players.set_client_options` (**0.2.46**) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -4014,6 +4453,7 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.menu.set_policy(session, {enabled, roles, features} \| nil)` **0.2.43** | `sixm.menu.manage` | This resource's word on one player's menu (`nil` clears it); the game is told at once. Returns the new policy |
 | `msix.combat.raise_wanted{session, level, label?}` **0.2.43** | `sixm.wanted` | Raises a playing player's wanted level (1-5) as a shared level labelled `label`; never lowers. `true` when they have at least that level now |
 | `msix.players.spectate{session, target?}` **0.2.41** | `sixm.players.spectate` | What the player's game streams follows `target`, another player of the same instance, at any distance; the player's own character stays in scope. Without `target`: back to its own surroundings. `{entity}` (the target's entity, `"0"` when cleared) or `false` (not in the world, itself, another instance). The camera is up to the game: `online.chat` sends it the target's position |
+| `msix.players.set_client_options(session, {world = {...}} \| nil)` **0.2.46** | `sixm.players.client` | Changes the [`[client.world]`](server-modes.md#client-options-client) options for one player until they leave, for example `{world = {wanted_level = false}}` for a police officer on duty. Replaces what was set before; `nil` gives the server's own options back |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
 
@@ -4023,6 +4463,20 @@ comes from the server: never trust a session or character id sent by a page or t
 `remove{entity}` (permission `sixm.npcs`, **0.2.43**): the NPCs of `[[population.sites]]` places,
 the same for every player. They need `[population] enabled = true`; otherwise each raises
 `population is off`. See [Shared world](shared-world.md#npc-sites).
+
+From **0.2.46**, for the people and cars on the street:
+
+| Function | Does |
+|---|---|
+| `msix.npcs.near{session, radius}` | The shared pedestrians within `radius` (1-30 m) of a player, nearest first, at most 8: `{entity, model, x, y, z, distance}` |
+| `msix.npcs.street_car{session}` | The street car (traffic or parked) the player drives: `{entity, key, model, parked, x, y, z, heading, speed}`, else `nil`. A garage or spawned car is never one |
+| `msix.npcs.take_car{session, entity}` | Takes that car from the street for good. `true` once, for its driver only |
+
+## Press E (experimental)
+
+`msix.interact.show{session, id, options, ...}`, `hide{session, id?}`, `supported{session}` and
+`react{session, entity, kind}` (permission `sixm.interact`, **0.2.46**), and the event `interact.used`
+`{session, id, option, resource}`. See [Press E](press-e.md).
 
 ## SixM Online
 
@@ -4231,7 +4685,7 @@ first needs them (or at `s:start()`).
 |---|---|
 | `s:command(name, args [, invoker])` | Runs a command, returns its reply; an error fails the test |
 | `s:try_command(name, args)` | Returns `ok, reply_or_error` |
-| `s:emit(event, payload)` | A server event (any name, `session.*` included) |
+| `s:emit(event, payload [, source])` | A server event (any name, `session.*` included). With `source` (**0.2.46**) it comes from that other resource, as its `msix.emit` would send it |
 | `s:advance(ms)` | Moves the clock; due timers fire in order; `msix.http` responses arrive |
 | `s:http_flush()`, `s:http_requests()` | Delivers `msix.http` responses now; the requests made so far |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
@@ -4991,6 +5445,8 @@ end
 | [`msix.players.allowed`](#msixplayersallowed) | `sixm.players.permissions` |
 | [`msix.players.notify`](#msixplayersnotify) | `players.notify` |
 | [`msix.players.game_wallet`](#msixplayersgame_wallet) | `sixm.players.wallet` |
+| [`msix.players.set_client_options`](#msixplayersset_client_options) | `sixm.players.client` |
+| [`msix.players.revive`](#msixplayersrevive) | `vitals.manage` |
 
 ### msix.players.vitals
 
@@ -5176,6 +5632,40 @@ Permission: `sixm.players.wallet`. New in SixM 0.2.43. Status: alpha server cont
 
 Raises: players.game_wallet(session).
 
+### msix.players.set_client_options
+
+```lua
+msix.players.set_client_options(session, options?)
+```
+
+Returns true. Changes the [client.world] options for one player, for example no wanted level for police on duty. It lasts until they leave; nil gives the server's options back. The player needs the 0.2.46 launcher or newer. An older one ignores it.
+
+Permission: `sixm.players.client`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Argument | Accepts |
+|---|---|
+| `session` | string |
+| `options` | table? ({world = {wanted_level = false, ...}}: any of the [client.world] options; nil gives the server's own back) |
+
+Raises: `invalid_argument` (players.set_client_options: unknown option or a value of the wrong type), `not-found` (the session is not playing).
+
+### msix.players.revive
+
+```lua
+msix.players.revive{character_id, health}
+```
+
+Returns vitals. Gets a downed character up again. It exists only on servers with [vitals] on_death = "downed".
+
+Permission: `vitals.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `health` | integer 1-max |
+
+Raises: `invalid`, `not-found`.
+
 ## Errors
 
 A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
@@ -5183,6 +5673,7 @@ A call without the permission raises `<function> requires permission '<permissio
 | Code | Meaning |
 |---|---|
 | `invalid` | A malformed argument: a missing field, a wrong type, a bad name or a value out of range. The message names the field |
+| `not-found` | An unknown character, account, item, shop, property or offer |
 
 ---
 
@@ -6693,6 +7184,12 @@ msix.log.info(c.name, xp)
 | [`msix.characters.data.set`](#msixcharactersdataset) | `characters.data` |
 | [`msix.characters.data.delete`](#msixcharactersdatadelete) | `characters.data` |
 | [`msix.characters.data.keys`](#msixcharactersdatakeys) | `characters.data` |
+| [`msix.characters.retire`](#msixcharactersretire) | `characters.manage` |
+| [`msix.characters.find`](#msixcharactersfind) | `characters.lookup` |
+| [`msix.characters.set_appearance`](#msixcharactersset_appearance) | `characters.manage` |
+| [`msix.characters.set_metadata`](#msixcharactersset_metadata) | `characters.manage` |
+| [`msix.characters.capabilities`](#msixcharacterscapabilities) | `characters.read` |
+| [`msix.characters.validate_appearance`](#msixcharactersvalidate_appearance) | `characters.read` |
 
 ### msix.characters.get
 
@@ -6924,6 +7421,98 @@ Permission: `characters.data`. Status: alpha server contract.
 |---|---|
 | `character_id` | string |
 
+### msix.characters.retire
+
+```lua
+msix.characters.retire{account_id, character_id}
+```
+
+Returns true. Removes a character for good. The player must not be playing it.
+
+Permission: `characters.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `account_id` | string |
+| `character_id` | string |
+
+Raises: `in-use` (the character is in a session), `not-owner`, `not-found`.
+
+### msix.characters.find
+
+```lua
+msix.characters.find{query, limit?}
+```
+
+Returns array of {character_id, name}. Active characters whose name equals or starts with query (ids and names only).
+
+Permission: `characters.lookup`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `query` | string |
+| `limit` | integer? 1-20 |
+
+Raises: limit must be 1-20.
+
+### msix.characters.set_appearance
+
+```lua
+msix.characters.set_appearance{character_id, appearance}
+```
+
+Returns true. Replaces the character's look after checking it.
+
+Permission: `characters.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `appearance` | table |
+
+Raises: `invalid`, `unsupported`, `not-found`, `no-session`.
+
+### msix.characters.set_metadata
+
+```lua
+msix.characters.set_metadata{character_id, metadata}
+```
+
+Returns true. Replaces the free table a character carries.
+
+Permission: `characters.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `metadata` | table |
+
+Raises: `invalid`, `not-found`.
+
+### msix.characters.capabilities
+
+```lua
+msix.characters.capabilities()
+```
+
+Returns table. What looks this server accepts (the old, schema 1 form).
+
+Permission: `characters.read`. Status: alpha server contract.
+
+### msix.characters.validate_appearance
+
+```lua
+msix.characters.validate_appearance{appearance}
+```
+
+Returns {ok = true} or {ok = false, error}. Checks an appearance without saving it.
+
+Permission: `characters.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `appearance` | table |
+
 ## Errors
 
 A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
@@ -6937,6 +7526,8 @@ A call without the permission raises `<function> requires permission '<permissio
 | `unsupported` | The game runtime does not support this appearance feature |
 | `no-session` | The character is not active in a session (or the session is unknown or suspended). Act only for a session's active character |
 | `too_large` | An event or value is too big |
+| `in-use` | The character is active in another session |
+| `not-owner` | The character does not own it or may not use it |
 
 ---
 
@@ -6974,6 +7565,7 @@ return string.format("Paid. Your bank: %d", r.from_balance)
 | [`msix.economy.grant`](#msixeconomygrant) | `economy.admin` |
 | [`msix.economy.take`](#msixeconomytake) | `economy.admin` |
 | [`msix.economy.currencies`](#msixeconomycurrencies) | `economy.read` |
+| [`msix.economy.define_currency`](#msixeconomydefine_currency) | `gameplay.define` |
 
 ### msix.economy.balance
 
@@ -7143,6 +7735,25 @@ msix.economy.currencies()
 Returns array of {code, name, max_balance, max_transaction}.
 
 Permission: `economy.read`. Status: alpha server contract.
+
+### msix.economy.define_currency
+
+```lua
+msix.economy.define_currency{code, name?, max_balance?, max_transaction?}
+```
+
+Returns true. Defines or updates a currency.
+
+Permission: `gameplay.define`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `code` | string |
+| `name` | string? |
+| `max_balance` | integer? |
+| `max_transaction` | integer? |
+
+Raises: `invalid`.
 
 ## Errors
 
@@ -7503,6 +8114,15 @@ msix.property.grant_access({character_id = character_id, property_id = p.propert
 | [`msix.property.revoke_access`](#msixpropertyrevoke_access) | `property.manage` |
 | [`msix.property.storage`](#msixpropertystorage) | `property.manage` |
 | [`msix.property.define`](#msixpropertydefine) | `gameplay.define` |
+| [`msix.property.instance_id`](#msixpropertyinstance_id) | `property.read` |
+| [`msix.property.offers`](#msixpropertyoffers) | `property.read` |
+| [`msix.property.access_list`](#msixpropertyaccess_list) | `property.read` |
+| [`msix.property.offer_sale`](#msixpropertyoffer_sale) | `property.manage` |
+| [`msix.property.accept_offer`](#msixpropertyaccept_offer) | `property.manage` |
+| [`msix.property.cancel_offer`](#msixpropertycancel_offer) | `property.manage` |
+| [`msix.property.expire_rentals`](#msixpropertyexpire_rentals) | `property.manage` |
+| [`msix.property.add_co_owner`](#msixpropertyadd_co_owner) | `property.manage` |
+| [`msix.property.remove_co_owner`](#msixpropertyremove_co_owner) | `property.manage` |
 
 ### msix.property.get
 
@@ -7740,6 +8360,156 @@ Permission: `gameplay.define`. Status: alpha server contract.
 
 Raises: `invalid`.
 
+### msix.property.instance_id
+
+```lua
+msix.property.instance_id{character_id, property_id}
+```
+
+Returns string. The name of the private copy of the interior this character would enter.
+
+Permission: `property.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+
+Raises: `not-found`.
+
+### msix.property.offers
+
+```lua
+msix.property.offers{character_id}
+```
+
+Returns array of {offer_id, property_id, seller_id, buyer_id, price, expires_at}. Open sale offers to or from a character.
+
+Permission: `property.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+
+### msix.property.access_list
+
+```lua
+msix.property.access_list{character_id, property_id}
+```
+
+Returns array of {character_id, name, level, granted_by, expires_at}. Who was given access. Only managers and above may ask.
+
+Permission: `property.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+
+Raises: `not-owner`, `no-session`.
+
+### msix.property.offer_sale
+
+```lua
+msix.property.offer_sale{character_id, property_id, buyer_id, price, valid_s?}
+```
+
+Returns {offer_id, property_id, seller_id, buyer_id, price, expires_at}. The owner offers the property to another character.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+| `buyer_id` | string |
+| `price` | integer (cents) |
+| `valid_s` | integer? (default 3600) |
+
+Raises: `not-owner`, `not-found`, `no-session`.
+
+### msix.property.accept_offer
+
+```lua
+msix.property.accept_offer{character_id, offer_id, payment?, request_key?}
+```
+
+Returns {transaction_id, from_balance, to_balance, replayed}. The buyer accepts an offer.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `offer_id` | string |
+| `payment` | string? (cash or bank, default bank) |
+| `request_key` | string? 1-128 |
+
+Raises: `not-found`, `insufficient-funds`, `no-session`.
+
+### msix.property.cancel_offer
+
+```lua
+msix.property.cancel_offer{character_id, offer_id}
+```
+
+Returns true. The seller or buyer cancels an offer.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `offer_id` | string |
+
+Raises: `not-found`, `no-session`.
+
+### msix.property.expire_rentals
+
+```lua
+msix.property.expire_rentals()
+```
+
+Returns array of property id. Ends every rental whose time is up and returns their ids.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+### msix.property.add_co_owner
+
+```lua
+msix.property.add_co_owner{character_id, property_id, co_owner_id}
+```
+
+Returns true. The owner adds a co-owner.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+| `co_owner_id` | string |
+
+Raises: `not-owner`, `not-found`, `no-session`.
+
+### msix.property.remove_co_owner
+
+```lua
+msix.property.remove_co_owner{character_id, property_id, co_owner_id}
+```
+
+Returns true. The owner removes a co-owner.
+
+Permission: `property.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `property_id` | string |
+| `co_owner_id` | string |
+
+Raises: `not-owner`, `not-found`, `no-session`.
+
 ## Errors
 
 A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
@@ -7925,6 +8695,13 @@ end
 -- A guard at the door while the site is active.
 local guard = msix.npcs.spawn{site = "bank_downtown", model = "s_m_x_aa_securityguardbank_00",
   x = 120.5, y = -340.2, z = 12.0, heading = 90, behaviour = "guard"}
+
+-- From 0.2.46: the people around one player, and the street car they drive.
+for _, npc in ipairs(msix.npcs.near({session = session, radius = 8})) do
+  msix.log.info(npc.entity, npc.distance)
+end
+local car = msix.npcs.street_car({session = session})
+if car and msix.npcs.take_car({session = session, entity = car.entity}) then msix.log.info("sold", car.model) end
 ```
 
 ## Functions
@@ -7936,6 +8713,9 @@ local guard = msix.npcs.spawn{site = "bank_downtown", model = "s_m_x_aa_security
 | [`msix.npcs.set_state`](#msixnpcsset_state) | `sixm.npcs` |
 | [`msix.npcs.spawn`](#msixnpcsspawn) | `sixm.npcs` |
 | [`msix.npcs.remove`](#msixnpcsremove) | `sixm.npcs` |
+| [`msix.npcs.near`](#msixnpcsnear) | `sixm.npcs` |
+| [`msix.npcs.street_car`](#msixnpcsstreet_car) | `sixm.npcs` |
+| [`msix.npcs.take_car`](#msixnpcstake_car) | `sixm.npcs` |
 
 ### msix.npcs.sites
 
@@ -8021,6 +8801,846 @@ Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contrac
 
 Raises: population is off ([population] enabled = false), npcs.remove({entity = id}).
 
+### msix.npcs.near
+
+```lua
+msix.npcs.near{session, radius}
+```
+
+Returns array of at most 8 {entity, model, x, y, z, distance}; model is 16 hex digits. The people on the street close to a player, nearest first. Only calm, living ones that every player sees. Needs [population] with pedestrians. NPCs who fight, flee or lie dead are left out.
+
+Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `radius` | number (1-30 metres) |
+
+Raises: population is off ([population] enabled = false), npcs.near({session, radius = 1-30}).
+
+### msix.npcs.street_car
+
+```lua
+msix.npcs.street_car{session}
+```
+
+Returns {entity, key, model, parked, x, y, z, heading, speed}, or nil when they drive no street car. model is the name in the vehicle catalogue, "" when it is not in it; key is 16 hex digits; speed is in metres per second. The street car a player is driving now: traffic or a parked car, never a car from a garage or a script. Only for the driver. Needs [population] with traffic or parked cars.
+
+Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: population is off ([population] enabled = false), npcs.street_car({session}).
+
+### msix.npcs.take_car
+
+```lua
+msix.npcs.take_car{session, entity}
+```
+
+Returns true once; false when this player does not drive that car, or it was taken before. Pay only on true. Takes the street car a player is driving, for example because they sold it. It disappears for everyone when nobody sits in it any more.
+
+Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `entity` | integer (from npcs.street_car) |
+
+Raises: population is off ([population] enabled = false), npcs.take_car({session, entity}).
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
+Page: reference/msix.interact.md
+
+# msix.interact: Press E prompts
+
+A prompt at a person, another player, a place or an object, and what people do when spoken to. The press arrives as the event interact.used.
+
+Guide: [Press E](../developers/press-e.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+msix.interact.show({session = session, id = "door", x = -30, y = 45, z = 2.8, title = "Back door",
+  options = {{id = "open", label = "Open"}}})
+msix.on("interact.used", function(e, info)
+  if info.source ~= "host" or e.resource ~= msix.resource.id then return end
+  msix.players.notify({session = e.session, text = "It is locked."})
+end)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.interact.show`](#msixinteractshow) | `sixm.interact` |
+| [`msix.interact.hide`](#msixinteracthide) | `sixm.interact` |
+| [`msix.interact.supported`](#msixinteractsupported) | `sixm.interact` |
+| [`msix.interact.react`](#msixinteractreact) | `sixm.interact` |
+
+### msix.interact.show
+
+```lua
+msix.interact.show{session, id, options, title?, entity?, player?, x?, y?, z?, models?, radius?, height?, vehicle?}
+```
+
+Returns true, or false when the player's launcher is too old, or the player or the target is not in the world (yet). Shows a player the press-E prompt at a person, another player, a place or an object. The same id again changes it in place. The press comes back as the event interact.used {session, id, option, resource}. The prompt goes away by itself when the NPC is gone, the player changes character or your resource stops.
+
+Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `id` | string (1-64 of a-z A-Z 0-9 _ . : -) |
+| `options` | list of 1-4 {id, label} (a label is at most 40 bytes; the keys are E, G, B and M) |
+| `title` | string? (at most 40 bytes) |
+| `entity` | integer? (a shared NPC, from npcs.near or npcs.list) |
+| `player` | string? (another player's session) |
+| `x` | number? (with y and z: a place) |
+| `y` | number? |
+| `z` | number? |
+| `models` | list of 1-8 object model names? |
+| `radius` | number? 0.5-60 (metres, default 2.2; at most 10 for entity, player and models) |
+| `height` | number? 0.5-20 (metres above or below, default 2.5) |
+| `vehicle` | false, true or "only"? (false: on foot only, the default; true: also in a vehicle; "only": only in one) |
+
+Raises: interact.show: exactly one of entity, player, x y z, or models is needed, interact.show: options is a list of 1 to 4 {id, label}, interact.show: limit: a player has at most 16 prompts.
+
+### msix.interact.hide
+
+```lua
+msix.interact.hide{session, id?}
+```
+
+Returns true when it was shown. Takes a prompt away. Without an id: every prompt of this resource for that player.
+
+Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `id` | string? |
+
+Raises: interact.hide({session, id}).
+
+### msix.interact.supported
+
+```lua
+msix.interact.supported{session}
+```
+
+Returns boolean. Whether this player's game can draw prompts. If not, give them a command or a page.
+
+Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: interact.supported({session}).
+
+### msix.interact.react
+
+```lua
+msix.interact.react{session, entity, kind}
+```
+
+Returns true, or false when there is no such NPC or nobody's game can show it. A person turns to the player and greets, nods, refuses, says thanks or says goodbye. Everyone within 40 m sees it. The voice line plays only where the game has one.
+
+Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `entity` | integer (a shared NPC) |
+| `kind` | string: greet, nod, refuse, handover or bye |
+
+Raises: interact.react({session, entity, kind = "greet"\|"nod"\|"refuse"\|"handover"\|"bye"}).
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
+Page: reference/msix.accounts.md
+
+# msix.accounts: Accounts
+
+The SixM account behind a character or a session.
+
+Guide: [Lua API reference](../developers/api-reference.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+local info = msix.session.get({session = session})
+local account = msix.accounts.get({account_id = info.account_id})
+msix.log.info(account.display_name, account.identity)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.accounts.get`](#msixaccountsget) | `accounts.resolve` |
+
+### msix.accounts.get
+
+```lua
+msix.accounts.get{account_id}
+```
+
+Returns {account_id, identity, display_name}. An account's id, identity and display name.
+
+Permission: `accounts.resolve`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `account_id` | string |
+
+Raises: `not-found`.
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+| Code | Meaning |
+|---|---|
+| `not-found` | An unknown character, account, item, shop, property or offer |
+
+---
+
+Page: reference/msix.appearance.md
+
+# msix.appearance: Appearance
+
+A character's look: read it, change it, dress it in outfits, and preview it before saving. Needs a [character_appearance] catalogue in gameplay.toml; without one every function answers "unsupported".
+
+Guide: [Lua API reference](../developers/api-reference.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+local record = msix.appearance.get({character_id = character})
+msix.appearance.outfits.save_current({character_id = character, name = "work"})
+msix.log.info("revision", record.revision)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.appearance.catalogue`](#msixappearancecatalogue) | `appearance.read` |
+| [`msix.appearance.model`](#msixappearancemodel) | `appearance.read` |
+| [`msix.appearance.items`](#msixappearanceitems) | `appearance.read` |
+| [`msix.appearance.item`](#msixappearanceitem) | `appearance.read` |
+| [`msix.appearance.default`](#msixappearancedefault) | `appearance.read` |
+| [`msix.appearance.validate`](#msixappearancevalidate) | `appearance.read` |
+| [`msix.appearance.migrate`](#msixappearancemigrate) | `appearance.read` |
+| [`msix.appearance.get`](#msixappearanceget) | `appearance.read` |
+| [`msix.appearance.set`](#msixappearanceset) | `appearance.manage` |
+| [`msix.appearance.update`](#msixappearanceupdate) | `appearance.manage` |
+| [`msix.appearance.outfits.save_current`](#msixappearanceoutfitssave_current) | `appearance.manage` |
+| [`msix.appearance.outfits.apply`](#msixappearanceoutfitsapply) | `appearance.manage` |
+| [`msix.appearance.outfits.wear`](#msixappearanceoutfitswear) | `appearance.manage` |
+| [`msix.appearance.entitlements`](#msixappearanceentitlements) | `appearance.read` |
+| [`msix.appearance.may_wear`](#msixappearancemay_wear) | `appearance.read` |
+| [`msix.appearance.grant`](#msixappearancegrant) | `appearance.admin` |
+| [`msix.appearance.revoke`](#msixappearancerevoke) | `appearance.admin` |
+| [`msix.appearance.preview.begin`](#msixappearancepreviewbegin) | `appearance.manage` |
+| [`msix.appearance.preview.update`](#msixappearancepreviewupdate) | `appearance.manage` |
+| [`msix.appearance.preview.view`](#msixappearancepreviewview) | `appearance.manage` |
+| [`msix.appearance.preview.get`](#msixappearancepreviewget) | `appearance.read` |
+| [`msix.appearance.preview.commit`](#msixappearancepreviewcommit) | `appearance.manage` |
+| [`msix.appearance.preview.cancel`](#msixappearancepreviewcancel) | `appearance.manage` |
+
+### msix.appearance.catalogue
+
+```lua
+msix.appearance.catalogue()
+```
+
+Returns {etag, runtime, models [{id, label, archetype, support, parameters (count), slots, presets}], items (count)}. The people and clothes this server knows.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+Raises: unsupported (no catalogue).
+
+### msix.appearance.model
+
+```lua
+msix.appearance.model{model}
+```
+
+Returns model. What can be changed on one person, and in which range.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `model` | string |
+
+Raises: unsupported, not-found.
+
+### msix.appearance.items
+
+```lua
+msix.appearance.items{model?, slot?, tag?, character_id?, offset?, limit?}
+```
+
+Returns {items [item], total, offset}; planned items are left out. Items filtered by model, slot and tag, paged (offset, limit 1-100); with character_id each has allowed.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `model` | string? |
+| `slot` | string? |
+| `tag` | string? |
+| `character_id` | string? |
+| `offset` | integer? >= 0 |
+| `limit` | integer? 1-100 (50) |
+
+Raises: invalid, not-found, unsupported.
+
+### msix.appearance.item
+
+```lua
+msix.appearance.item{item_id}
+```
+
+Returns item. One item: slot, label, models, variants, tints, tags, requires, conflicts, covers, support, price.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `item_id` | string |
+
+Raises: not-found, unsupported.
+
+### msix.appearance.default
+
+```lua
+msix.appearance.default{model}
+```
+
+Returns {appearance, resolved}. A person's starting look.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `model` | string |
+
+Raises: unsupported.
+
+### msix.appearance.validate
+
+```lua
+msix.appearance.validate{appearance}
+```
+
+Returns {ok = true, resolved} or {ok = false, error, reason}. Checks a look without saving it.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `appearance` | table (an appearance) |
+
+Raises: unsupported (no catalogue).
+
+### msix.appearance.migrate
+
+```lua
+msix.appearance.migrate{appearance}
+```
+
+Returns {appearance, dropped [paths]}. Turns an old (schema 1) look into today's form.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `appearance` | table (a schema 1 appearance) |
+
+Raises: invalid, unsupported.
+
+### msix.appearance.get
+
+```lua
+msix.appearance.get{character_id}
+```
+
+Returns the saved appearance record: {character_id, revision, appearance, resolved}. A character's appearance: {character_id, revision, schema, appearance, resolved, valid, problem}.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+
+Raises: not-found.
+
+### msix.appearance.set
+
+```lua
+msix.appearance.set{character_id, appearance, expected_revision?, force?}
+```
+
+Returns the saved appearance record: {character_id, revision, appearance, resolved}. Replaces a character's whole look after checking it. On a server with no [character_appearance] catalogue every msix.appearance function answers "unsupported".
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `appearance` | table (an appearance) |
+| `expected_revision` | integer? |
+| `force` | boolean? |
+
+Raises: invalid, unsupported, conflict, restricted, stale, retired, not-found, no-session.
+
+### msix.appearance.update
+
+```lua
+msix.appearance.update{character_id, patch, expected_revision?, force?}
+```
+
+Returns the saved appearance record: {character_id, revision, appearance, resolved}. Changes only the named parts of a look.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `patch` | table (only what changes) |
+| `expected_revision` | integer? |
+| `force` | boolean? |
+
+Raises: invalid, unsupported, conflict, restricted, stale, retired, not-found, no-session.
+
+### msix.appearance.outfits.save_current
+
+```lua
+msix.appearance.outfits.save_current{character_id, name}
+```
+
+Returns true. Saves what the character wears (outfit slots and preset) as a named outfit.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `name` | string 1-32 |
+
+Raises: invalid, slot-limit, retired, not-found, no-session.
+
+### msix.appearance.outfits.apply
+
+```lua
+msix.appearance.outfits.apply{character_id, name, expected_revision?, force?}
+```
+
+Returns the saved appearance record: {character_id, revision, appearance, resolved}. Applies a saved outfit with the same checks as appearance.set; returns the record.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `name` | string |
+| `expected_revision` | integer? |
+| `force` | boolean? |
+
+Raises: not-found, unsupported, conflict, restricted, stale, no-session.
+
+### msix.appearance.outfits.wear
+
+```lua
+msix.appearance.outfits.wear{character_id, outfit, expected_revision?, force?}
+```
+
+Returns the saved appearance record: {character_id, revision, appearance, resolved}. Puts an outfit on without saving it.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `outfit` | table (an outfit) |
+| `expected_revision` | integer? |
+| `force` | boolean? |
+
+Raises: invalid, unsupported, conflict, restricted, stale, no-session.
+
+### msix.appearance.entitlements
+
+```lua
+msix.appearance.entitlements{character_id}
+```
+
+Returns array of tags. The tags that let a character wear restricted pieces.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+
+Raises: not-found.
+
+### msix.appearance.may_wear
+
+```lua
+msix.appearance.may_wear{character_id, item_id}
+```
+
+Returns boolean. Whether a character may wear a piece.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `item_id` | string |
+
+Raises: not-found, unsupported.
+
+### msix.appearance.grant
+
+```lua
+msix.appearance.grant{character_id, tag}
+```
+
+Returns true (also when already held). Gives a character such a tag, for example "police".
+
+Permission: `appearance.admin`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `tag` | string 1-64 (a-z 0-9 . _ - :) |
+
+Raises: invalid, not-found, capacity.
+
+### msix.appearance.revoke
+
+```lua
+msix.appearance.revoke{character_id, tag}
+```
+
+Returns true. Takes a tag away.
+
+Permission: `appearance.admin`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `tag` | string |
+
+Raises: not-found.
+
+### msix.appearance.preview.begin
+
+```lua
+msix.appearance.preview.begin{owner, character_id?, base?}
+```
+
+Returns preview. Starts trying looks on without saving anything.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `owner` | string 1-128 (the session id in SixM) |
+| `character_id` | string? (absent: a draft) |
+| `base` | string or table? (a model id or an appearance; required for a draft) |
+
+Raises: invalid, unsupported, not-found, capacity.
+
+### msix.appearance.preview.update
+
+```lua
+msix.appearance.preview.update{preview_id, patch?, appearance?}
+```
+
+Returns preview. Changes the look being tried on.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `preview_id` | string |
+| `patch` | table? (only what changes) |
+| `appearance` | table? (replaces the whole appearance) |
+
+Raises: not-found, invalid, unsupported, conflict.
+
+### msix.appearance.preview.view
+
+```lua
+msix.appearance.preview.view{preview_id, camera?, heading?, lighting?}
+```
+
+Returns preview. Turns the preview or changes its camera.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `preview_id` | string |
+| `camera` | string? |
+| `heading` | number? 0-360 |
+| `lighting` | string? |
+
+Raises: not-found, invalid, unsupported.
+
+### msix.appearance.preview.get
+
+```lua
+msix.appearance.preview.get{preview_id?, owner?}
+```
+
+Returns preview (nil for an owner without one). The preview a player has open.
+
+Permission: `appearance.read`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `preview_id` | string? (or give owner instead) |
+| `owner` | string? (the session the preview was begun for) |
+
+Raises: not-found.
+
+### msix.appearance.preview.commit
+
+```lua
+msix.appearance.preview.commit{preview_id, force?}
+```
+
+Returns the saved appearance record: {character_id, revision, appearance, resolved}. Saves the look being tried on.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `preview_id` | string |
+| `force` | boolean? |
+
+Raises: not-found, unavailable (draft), stale, restricted, no-session.
+
+### msix.appearance.preview.cancel
+
+```lua
+msix.appearance.preview.cancel{preview_id}
+```
+
+Returns true. Ends the preview and keeps the old look.
+
+Permission: `appearance.manage`. Status: alpha server contract.
+
+| Field | Accepts |
+|---|---|
+| `preview_id` | string |
+
+Raises: not-found.
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
+Page: reference/msix.sound.md
+
+# msix.sound: Sounds (experimental)
+
+Play a sound from this resource's stream folder for one player, everyone, or everyone near a place. Hearing it in the game has not been verified yet.
+
+Guide: [Send your pages to players](../developers/client-content.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+local id = msix.sound.play({name = "bell", to = "near", at = {x = 10, y = 20, z = 3}, range = 40})
+msix.timer.after(5000, function() msix.sound.stop({id = id}) end)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.sound.play`](#msixsoundplay) | `sixm.sound` |
+| [`msix.sound.move`](#msixsoundmove) | `sixm.sound` |
+| [`msix.sound.stop`](#msixsoundstop) | `sixm.sound` |
+
+### msix.sound.play
+
+```lua
+msix.sound.play{name, to, at?, range?, volume?, loop?}
+```
+
+Returns the sound's id. Plays a sound from this resource's stream folder for one player, several, everyone or everyone near a place. The server part works. Hearing it in the game has not been verified by us yet.
+
+Permission: `sixm.sound`. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `name` | string (the file's path in the stream folder without .opus) |
+| `to` | string or array (a session, a list of sessions, "all" or "near") |
+| `at` | table? ({x, y, z}; needed with "near") |
+| `range` | number? 1-200 (metres) |
+| `volume` | number? 0-1 |
+| `loop` | boolean? |
+
+Raises: `unavailable` (server content is off (gameplay.toml [stream] enabled)), `not-found` (<resource> sends no sound "<name>" (a .opus file in its stream folder, named by its path without .opus)), `invalid` (to = "near" needs at), `busy` (at most 10 sounds every 5 seconds per resource).
+
+### msix.sound.move
+
+```lua
+msix.sound.move{id, at}
+```
+
+Returns true, or false when the sound is not playing. Moves a playing sound of this resource.
+
+Permission: `sixm.sound`. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `id` | integer |
+| `at` | table ({x, y, z}) |
+
+Raises: `invalid` (at is {x = .., y = .., z = ..}).
+
+### msix.sound.stop
+
+```lua
+msix.sound.stop{id}
+```
+
+Returns true, or false when the sound is not playing. Stops a sound of this resource for everyone who hears it.
+
+Permission: `sixm.sound`. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `id` | integer |
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+| Code | Meaning |
+|---|---|
+| `unavailable` | The property is not for sale or rent, or the offer expired |
+| `not-found` | An unknown character, account, item, shop, property or offer |
+| `invalid` | A malformed argument: a missing field, a wrong type, a bad name or a value out of range. The message names the field |
+
+---
+
+Page: reference/msix.robbery_world.md
+
+# msix.robbery_world: Robbery places (experimental)
+
+The shared state of the game's own robbery places: what is broken, open or taken.
+
+Guide: [Shared world](../developers/shared-world.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+for _, thing in ipairs(msix.robbery_world.state({site = site})) do
+  msix.log.info(thing.kind, thing.flags)
+end
+msix.robbery_world.reset({site = site})   -- everything whole again
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.robbery_world.state`](#msixrobbery_worldstate) | `sixm.robbery_world` |
+| [`msix.robbery_world.reset`](#msixrobbery_worldreset) | `sixm.robbery_world` |
+| [`msix.robbery_world.hold`](#msixrobbery_worldhold) | `sixm.robbery_world` |
+| [`msix.robbery_world.client`](#msixrobbery_worldclient) | `sixm.robbery_world` |
+
+### msix.robbery_world.state
+
+```lua
+msix.robbery_world.state{site, instance?}
+```
+
+Returns array of {kind, model, flags, value, x, y, z, instance}; empty when robbery world state is off. What players broke, opened or took at a robbery place.
+
+Permission: `sixm.robbery_world`. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `site` | number or hex string (the place) |
+| `instance` | string? |
+
+### msix.robbery_world.reset
+
+```lua
+msix.robbery_world.reset{site, instance?}
+```
+
+Returns how many places were put back. Puts a robbed place back as it was for every player.
+
+Permission: `sixm.robbery_world`. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `site` | number or hex string (0: every place) |
+| `instance` | string? |
+
+### msix.robbery_world.hold
+
+```lua
+msix.robbery_world.hold{site, instance?, ms}
+```
+
+Returns true, or false when robbery world state is off. Keeps a robbed place as it is for a time, so it does not reset by itself.
+
+Permission: `sixm.robbery_world`. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `site` | number or hex string (the place) |
+| `instance` | string? |
+| `ms` | number (0 to 30 days; 0 ends it) |
+
+### msix.robbery_world.client
+
+```lua
+msix.robbery_world.client{session}
+```
+
+Returns boolean. Whether this player's game reports what it changes at a robbery place.
+
+Permission: `sixm.robbery_world`. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
 ## Errors
 
 A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
@@ -8077,6 +9697,7 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `sixm.police.arrested` | server police ([population.police] arrest, 0.2.43): one of the player's own officers held them on foot; their stars are cleared with reason arrested and the units retire | `session`, `character_id`, `level` |
 | `sixm.menu.blocked` | server (gameplay.toml [menu]): a player tried an F8 menu feature the policy blocks; at most once per player and feature every 2 s (0.2.43) | `session`, `character_id`, `feature`, `method`, `source` |
 | `sixm.wallet.rise` | server ([economy] game_wallet and NPC loot): a rise of a player's game wallet that the NPC-loot rules did not credit (no kill, too large, no kill data); or one a resource claimed with msix.combat.claim_cash (outcome claimed); a robbery resource counts it as its take (0.2.43) | `session`, `character_id`, `rise`, `outcome` |
+| `interact.used` | server (msix.interact): a player pressed the key of a prompt a resource shows them, after the server checked it: the prompt is still shown, the option exists and the player is close (0.2.46). Every resource hears it: keep only info.source == "host" and resource == msix.resource.id. entity: the NPC, or player: the other player, when the prompt sits on one; unchecked = true for a prompt on object models, whose place the server cannot check | `session`, `id`, `option`, `resource`, `entity?`, `player?`, `unchecked?` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.
 
@@ -8097,9 +9718,14 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 
 | Permission | Unlocks |
 |---|---|
+| `accounts.resolve` | [`msix.accounts.get`](msix.accounts.md#msixaccountsget) |
+| `appearance.admin` | [`msix.appearance.grant`](msix.appearance.md#msixappearancegrant), [`msix.appearance.revoke`](msix.appearance.md#msixappearancerevoke) |
+| `appearance.manage` | [`msix.appearance.set`](msix.appearance.md#msixappearanceset), [`msix.appearance.update`](msix.appearance.md#msixappearanceupdate), [`msix.appearance.outfits.save_current`](msix.appearance.md#msixappearanceoutfitssave_current), [`msix.appearance.outfits.apply`](msix.appearance.md#msixappearanceoutfitsapply), [`msix.appearance.outfits.wear`](msix.appearance.md#msixappearanceoutfitswear), [`msix.appearance.preview.begin`](msix.appearance.md#msixappearancepreviewbegin), [`msix.appearance.preview.update`](msix.appearance.md#msixappearancepreviewupdate), [`msix.appearance.preview.view`](msix.appearance.md#msixappearancepreviewview), [`msix.appearance.preview.commit`](msix.appearance.md#msixappearancepreviewcommit), [`msix.appearance.preview.cancel`](msix.appearance.md#msixappearancepreviewcancel) |
+| `appearance.read` | [`msix.appearance.catalogue`](msix.appearance.md#msixappearancecatalogue), [`msix.appearance.model`](msix.appearance.md#msixappearancemodel), [`msix.appearance.items`](msix.appearance.md#msixappearanceitems), [`msix.appearance.item`](msix.appearance.md#msixappearanceitem), [`msix.appearance.default`](msix.appearance.md#msixappearancedefault), [`msix.appearance.validate`](msix.appearance.md#msixappearancevalidate), [`msix.appearance.migrate`](msix.appearance.md#msixappearancemigrate), [`msix.appearance.get`](msix.appearance.md#msixappearanceget), [`msix.appearance.entitlements`](msix.appearance.md#msixappearanceentitlements), [`msix.appearance.may_wear`](msix.appearance.md#msixappearancemay_wear), [`msix.appearance.preview.get`](msix.appearance.md#msixappearancepreviewget) |
 | `characters.data` | [`msix.characters.data.get`](msix.characters.md#msixcharactersdataget), [`msix.characters.data.set`](msix.characters.md#msixcharactersdataset), [`msix.characters.data.delete`](msix.characters.md#msixcharactersdatadelete), [`msix.characters.data.keys`](msix.characters.md#msixcharactersdatakeys) |
-| `characters.manage` | [`msix.characters.create`](msix.characters.md#msixcharacterscreate), [`msix.characters.set_attribute`](msix.characters.md#msixcharactersset_attribute), [`msix.characters.add_attribute`](msix.characters.md#msixcharactersadd_attribute), [`msix.characters.outfits.save`](msix.characters.md#msixcharactersoutfitssave), [`msix.characters.outfits.apply`](msix.characters.md#msixcharactersoutfitsapply), [`msix.characters.outfits.delete`](msix.characters.md#msixcharactersoutfitsdelete) |
-| `characters.read` | [`msix.characters.get`](msix.characters.md#msixcharactersget), [`msix.characters.list`](msix.characters.md#msixcharacterslist), [`msix.characters.attributes`](msix.characters.md#msixcharactersattributes), [`msix.characters.outfits.list`](msix.characters.md#msixcharactersoutfitslist) |
+| `characters.lookup` | [`msix.characters.find`](msix.characters.md#msixcharactersfind) |
+| `characters.manage` | [`msix.characters.create`](msix.characters.md#msixcharacterscreate), [`msix.characters.set_attribute`](msix.characters.md#msixcharactersset_attribute), [`msix.characters.add_attribute`](msix.characters.md#msixcharactersadd_attribute), [`msix.characters.outfits.save`](msix.characters.md#msixcharactersoutfitssave), [`msix.characters.outfits.apply`](msix.characters.md#msixcharactersoutfitsapply), [`msix.characters.outfits.delete`](msix.characters.md#msixcharactersoutfitsdelete), [`msix.characters.retire`](msix.characters.md#msixcharactersretire), [`msix.characters.set_appearance`](msix.characters.md#msixcharactersset_appearance), [`msix.characters.set_metadata`](msix.characters.md#msixcharactersset_metadata) |
+| `characters.read` | [`msix.characters.get`](msix.characters.md#msixcharactersget), [`msix.characters.list`](msix.characters.md#msixcharacterslist), [`msix.characters.attributes`](msix.characters.md#msixcharactersattributes), [`msix.characters.outfits.list`](msix.characters.md#msixcharactersoutfitslist), [`msix.characters.capabilities`](msix.characters.md#msixcharacterscapabilities), [`msix.characters.validate_appearance`](msix.characters.md#msixcharactersvalidate_appearance) |
 | `commands.register` | [`msix.commands.register`](msix.commands.md#msixcommandsregister) |
 | `economy.admin` | [`msix.economy.grant`](msix.economy.md#msixeconomygrant), [`msix.economy.take`](msix.economy.md#msixeconomytake) |
 | `economy.read` | [`msix.economy.balance`](msix.economy.md#msixeconomybalance), [`msix.economy.accounts`](msix.economy.md#msixeconomyaccounts), [`msix.economy.ledger`](msix.economy.md#msixeconomyledger), [`msix.economy.currencies`](msix.economy.md#msixeconomycurrencies) |
@@ -8108,7 +9734,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `events.listen` (baseline) | [`msix.on`](msix.md#msixon), [`msix.off`](msix.md#msixoff) |
 | `exports` (baseline) | [`msix.exports.define`](msix.exports.md#msixexportsdefine) |
 | `files.read` (baseline) | [`msix.files.read`](msix.files.md#msixfilesread) |
-| `gameplay.define` | [`msix.inventory.define_item`](msix.inventory.md#msixinventorydefine_item), [`msix.shops.define`](msix.shops.md#msixshopsdefine), [`msix.property.define`](msix.property.md#msixpropertydefine) |
+| `gameplay.define` | [`msix.economy.define_currency`](msix.economy.md#msixeconomydefine_currency), [`msix.inventory.define_item`](msix.inventory.md#msixinventorydefine_item), [`msix.shops.define`](msix.shops.md#msixshopsdefine), [`msix.property.define`](msix.property.md#msixpropertydefine) |
 | `http.request` | [`msix.http.request`](msix.http.md#msixhttprequest), [`msix.http.result`](msix.http.md#msixhttpresult), [`msix.http.poll`](msix.http.md#msixhttppoll), [`msix.http.cancel`](msix.http.md#msixhttpcancel), [`msix.http.allowed`](msix.http.md#msixhttpallowed) |
 | `instances.manage` | [`msix.instances.place`](msix.instances.md#msixinstancesplace), [`msix.instances.return_to_world`](msix.instances.md#msixinstancesreturn_to_world), [`msix.instances.enter_property`](msix.instances.md#msixinstancesenter_property), [`msix.instances.exit_property`](msix.instances.md#msixinstancesexit_property) |
 | `instances.read` | [`msix.instances.of`](msix.instances.md#msixinstancesof), [`msix.instances.members`](msix.instances.md#msixinstancesmembers), [`msix.instances.list`](msix.instances.md#msixinstanceslist) |
@@ -8117,23 +9743,27 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `inventory.read` | [`msix.inventory.definitions`](msix.inventory.md#msixinventorydefinitions), [`msix.inventory.container`](msix.inventory.md#msixinventorycontainer), [`msix.inventory.items`](msix.inventory.md#msixinventoryitems) |
 | `log` (baseline) | [`msix.log.debug`](msix.log.md#msixlogdebug), [`msix.log.info`](msix.log.md#msixloginfo), [`msix.log.warn`](msix.log.md#msixlogwarn), [`msix.log.error`](msix.log.md#msixlogerror) |
 | `players.notify` | [`msix.players.notify`](msix.players.md#msixplayersnotify) |
-| `property.manage` | [`msix.property.purchase`](msix.property.md#msixpropertypurchase), [`msix.property.sell`](msix.property.md#msixpropertysell), [`msix.property.rent`](msix.property.md#msixpropertyrent), [`msix.property.end_rental`](msix.property.md#msixpropertyend_rental), [`msix.property.grant_access`](msix.property.md#msixpropertygrant_access), [`msix.property.revoke_access`](msix.property.md#msixpropertyrevoke_access), [`msix.property.storage`](msix.property.md#msixpropertystorage) |
-| `property.read` | [`msix.property.get`](msix.property.md#msixpropertyget), [`msix.property.list`](msix.property.md#msixpropertylist), [`msix.property.of_character`](msix.property.md#msixpropertyof_character), [`msix.property.access_level`](msix.property.md#msixpropertyaccess_level), [`msix.property.can_enter`](msix.property.md#msixpropertycan_enter) |
+| `property.manage` | [`msix.property.purchase`](msix.property.md#msixpropertypurchase), [`msix.property.sell`](msix.property.md#msixpropertysell), [`msix.property.rent`](msix.property.md#msixpropertyrent), [`msix.property.end_rental`](msix.property.md#msixpropertyend_rental), [`msix.property.grant_access`](msix.property.md#msixpropertygrant_access), [`msix.property.revoke_access`](msix.property.md#msixpropertyrevoke_access), [`msix.property.storage`](msix.property.md#msixpropertystorage), [`msix.property.offer_sale`](msix.property.md#msixpropertyoffer_sale), [`msix.property.accept_offer`](msix.property.md#msixpropertyaccept_offer), [`msix.property.cancel_offer`](msix.property.md#msixpropertycancel_offer), [`msix.property.expire_rentals`](msix.property.md#msixpropertyexpire_rentals), [`msix.property.add_co_owner`](msix.property.md#msixpropertyadd_co_owner), [`msix.property.remove_co_owner`](msix.property.md#msixpropertyremove_co_owner) |
+| `property.read` | [`msix.property.get`](msix.property.md#msixpropertyget), [`msix.property.list`](msix.property.md#msixpropertylist), [`msix.property.of_character`](msix.property.md#msixpropertyof_character), [`msix.property.access_level`](msix.property.md#msixpropertyaccess_level), [`msix.property.can_enter`](msix.property.md#msixpropertycan_enter), [`msix.property.instance_id`](msix.property.md#msixpropertyinstance_id), [`msix.property.offers`](msix.property.md#msixpropertyoffers), [`msix.property.access_list`](msix.property.md#msixpropertyaccess_list) |
 | `resources.call` (baseline) | [`msix.resources.call`](msix.resources.md#msixresourcescall) |
 | `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick) |
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
 | `sixm.cash.claim` | [`msix.combat.claim_cash`](msix.combat.md#msixcombatclaim_cash) |
+| `sixm.interact` | [`msix.interact.show`](msix.interact.md#msixinteractshow), [`msix.interact.hide`](msix.interact.md#msixinteracthide), [`msix.interact.supported`](msix.interact.md#msixinteractsupported), [`msix.interact.react`](msix.interact.md#msixinteractreact) |
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
 | `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
 | `sixm.menu.read` | [`msix.menu.get_policy`](msix.menu.md#msixmenuget_policy) |
-| `sixm.npcs` | [`msix.npcs.sites`](msix.npcs.md#msixnpcssites), [`msix.npcs.list`](msix.npcs.md#msixnpcslist), [`msix.npcs.set_state`](msix.npcs.md#msixnpcsset_state), [`msix.npcs.spawn`](msix.npcs.md#msixnpcsspawn), [`msix.npcs.remove`](msix.npcs.md#msixnpcsremove) |
+| `sixm.npcs` | [`msix.npcs.sites`](msix.npcs.md#msixnpcssites), [`msix.npcs.list`](msix.npcs.md#msixnpcslist), [`msix.npcs.set_state`](msix.npcs.md#msixnpcsset_state), [`msix.npcs.spawn`](msix.npcs.md#msixnpcsspawn), [`msix.npcs.remove`](msix.npcs.md#msixnpcsremove), [`msix.npcs.near`](msix.npcs.md#msixnpcsnear), [`msix.npcs.street_car`](msix.npcs.md#msixnpcsstreet_car), [`msix.npcs.take_car`](msix.npcs.md#msixnpcstake_car) |
 | `sixm.online.policy` | [`msix.online.resources`](msix.online.md#msixonlineresources) |
 | `sixm.online.spawn` | [`msix.online.set_spawn`](msix.online.md#msixonlineset_spawn), [`msix.online.clear_spawn`](msix.online.md#msixonlineclear_spawn) |
+| `sixm.players.client` | [`msix.players.set_client_options`](msix.players.md#msixplayersset_client_options) |
 | `sixm.players.permissions` | [`msix.players.allowed`](msix.players.md#msixplayersallowed) |
 | `sixm.players.spectate` | [`msix.players.spectate`](msix.players.md#msixplayersspectate) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
 | `sixm.players.wallet` | [`msix.players.game_wallet`](msix.players.md#msixplayersgame_wallet) |
+| `sixm.robbery_world` | [`msix.robbery_world.state`](msix.robbery_world.md#msixrobbery_worldstate), [`msix.robbery_world.reset`](msix.robbery_world.md#msixrobbery_worldreset), [`msix.robbery_world.hold`](msix.robbery_world.md#msixrobbery_worldhold), [`msix.robbery_world.client`](msix.robbery_world.md#msixrobbery_worldclient) |
+| `sixm.sound` | [`msix.sound.play`](msix.sound.md#msixsoundplay), [`msix.sound.move`](msix.sound.md#msixsoundmove), [`msix.sound.stop`](msix.sound.md#msixsoundstop) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |
 | `sixm.wanted` | [`msix.combat.raise_wanted`](msix.combat.md#msixcombatraise_wanted) |
 | `store` | [`msix.store.get`](msix.store.md#msixstoreget), [`msix.store.set`](msix.store.md#msixstoreset), [`msix.store.delete`](msix.store.md#msixstoredelete), [`msix.store.incr`](msix.store.md#msixstoreincr), [`msix.store.set_many`](msix.store.md#msixstoreset_many), [`msix.store.delete_many`](msix.store.md#msixstoredelete_many), [`msix.store.keys`](msix.store.md#msixstorekeys) |
@@ -8143,7 +9773,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `vehicles.admin` | [`msix.vehicles.register`](msix.vehicles.md#msixvehiclesregister), [`msix.vehicles.transfer`](msix.vehicles.md#msixvehiclestransfer), [`msix.vehicles.remove`](msix.vehicles.md#msixvehiclesremove), [`msix.vehicles.grant_model`](msix.vehicles.md#msixvehiclesgrant_model), [`msix.vehicles.revoke_model`](msix.vehicles.md#msixvehiclesrevoke_model) |
 | `vehicles.manage` | [`msix.vehicles.set_plate`](msix.vehicles.md#msixvehiclesset_plate), [`msix.vehicles.set_metadata`](msix.vehicles.md#msixvehiclesset_metadata), [`msix.vehicles.grant_key`](msix.vehicles.md#msixvehiclesgrant_key), [`msix.vehicles.revoke_key`](msix.vehicles.md#msixvehiclesrevoke_key), [`msix.vehicles.set_locked`](msix.vehicles.md#msixvehiclesset_locked), [`msix.vehicles.set_condition`](msix.vehicles.md#msixvehiclesset_condition), [`msix.vehicles.repair`](msix.vehicles.md#msixvehiclesrepair), [`msix.vehicles.spawn`](msix.vehicles.md#msixvehiclesspawn), [`msix.vehicles.spawn_temporary`](msix.vehicles.md#msixvehiclesspawn_temporary), [`msix.vehicles.despawn`](msix.vehicles.md#msixvehiclesdespawn), [`msix.vehicles.move`](msix.vehicles.md#msixvehiclesmove), [`msix.vehicles.drive`](msix.vehicles.md#msixvehiclesdrive), [`msix.vehicles.report_damage`](msix.vehicles.md#msixvehiclesreport_damage), [`msix.vehicles.set_health`](msix.vehicles.md#msixvehiclesset_health), [`msix.vehicles.enter`](msix.vehicles.md#msixvehiclesenter), [`msix.vehicles.leave`](msix.vehicles.md#msixvehiclesleave), [`msix.vehicles.spawn_driven`](msix.vehicles.md#msixvehiclesspawn_driven) |
 | `vehicles.read` | [`msix.vehicles.models`](msix.vehicles.md#msixvehiclesmodels), [`msix.vehicles.model_key`](msix.vehicles.md#msixvehiclesmodel_key), [`msix.vehicles.get`](msix.vehicles.md#msixvehiclesget), [`msix.vehicles.by_plate`](msix.vehicles.md#msixvehiclesby_plate), [`msix.vehicles.owned`](msix.vehicles.md#msixvehiclesowned), [`msix.vehicles.keys`](msix.vehicles.md#msixvehicleskeys), [`msix.vehicles.has_access`](msix.vehicles.md#msixvehicleshas_access), [`msix.vehicles.model_entitlements`](msix.vehicles.md#msixvehiclesmodel_entitlements), [`msix.vehicles.may_drive`](msix.vehicles.md#msixvehiclesmay_drive), [`msix.vehicles.spawned`](msix.vehicles.md#msixvehiclesspawned), [`msix.vehicles.seat_of`](msix.vehicles.md#msixvehiclesseat_of) |
-| `vitals.manage` | [`msix.players.damage`](msix.players.md#msixplayersdamage), [`msix.players.heal`](msix.players.md#msixplayersheal), [`msix.players.set_armor`](msix.players.md#msixplayersset_armor), [`msix.players.kill`](msix.players.md#msixplayerskill), [`msix.players.respawn`](msix.players.md#msixplayersrespawn) |
+| `vitals.manage` | [`msix.players.damage`](msix.players.md#msixplayersdamage), [`msix.players.heal`](msix.players.md#msixplayersheal), [`msix.players.set_armor`](msix.players.md#msixplayersset_armor), [`msix.players.kill`](msix.players.md#msixplayerskill), [`msix.players.respawn`](msix.players.md#msixplayersrespawn), [`msix.players.revive`](msix.players.md#msixplayersrevive) |
 | `vitals.read` | [`msix.players.vitals`](msix.players.md#msixplayersvitals), [`msix.players.spawn_points`](msix.players.md#msixplayersspawn_points) |
 | `world.manage` | [`msix.world.set_time`](msix.world.md#msixworldset_time), [`msix.world.set_time_scale`](msix.world.md#msixworldset_time_scale), [`msix.world.freeze_time`](msix.world.md#msixworldfreeze_time), [`msix.world.set_weather`](msix.world.md#msixworldset_weather), [`msix.world.set_weather_cycle`](msix.world.md#msixworldset_weather_cycle), [`msix.world.set_density`](msix.world.md#msixworldset_density) |
 | `world.read` | [`msix.world.state`](msix.world.md#msixworldstate), [`msix.world.capabilities`](msix.world.md#msixworldcapabilities), [`msix.world.player_pose`](msix.world.md#msixworldplayer_pose), [`msix.world.visible_players`](msix.world.md#msixworldvisible_players) |

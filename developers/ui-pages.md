@@ -29,15 +29,16 @@ A page is a folder with a `manifest.json`, an `api.json` and an entry HTML file:
   "title": "Corner shop",
   "entry": "index.html",
   "permissions": ["app.call:example.shop.*", "app.events:example.shop.*", "ui.focus"],
-  "sixm": { "kind": "panel", "width": 460, "height": 420, "hotkey": "F7" }
+  "sixm": { "kind": "panel", "width": 460, "height": 420, "hotkey": "F3" }
 }
 ```
 
 - `app.call:example.shop.*` lets the page call the resource's methods, and only those.
 - `app.events:example.shop.*` lets it receive the resource's events.
 - `sixm.kind`: `panel` (a box that takes the mouse and keyboard while open), `fullscreen`, or
-  `hud` (always on screen, never takes input). `hotkey` opens and closes it (F2-F12; the built-in
-  interfaces take some keys, F9 is reserved, and a key already taken is skipped with a log line).
+  `hud` (always on screen, never takes input). `hotkey` opens and closes it (ask for F3 or F4;
+  never F7 to F12, which SixM and the game ports use; a key already taken is replaced by a free one).
+  Players also open every page from **F8 > Online > Server Pages** (0.2.46).
 
 `api.json` lists every method the page calls, each with the permission `app.call:<method>` (the
 method itself, no `*`). The page's UI host lets `msix.request` call only these; any other call fails
@@ -142,7 +143,7 @@ end)
 1. Put the resource in the server's `resources/` folder, grant it, and `resource ensure example.shop`.
 2. List the page under `[client] ui` in `resource.toml` (`ui = ["ui/shop"]`): the server sends it to
    every player who joins ([Send your pages to players](client-content.md)).
-3. Join your server and press F7.
+3. Join your server and press F3, or open it from **F8 > Online > Server Pages** (0.2.46).
 
 A page a player installs by hand (copied into the game's `ui_host/ui/<id>` folder) works too, but
 `[client] ui` needs no install and updates itself when you change the page.
