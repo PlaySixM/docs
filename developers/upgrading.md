@@ -84,18 +84,23 @@ They need other resources too: the courier job needs `online.activities`, the ci
 
 #### The people at the shops and corners
 
-In 0.2.46 a dealer, a supplier or a shop clerk stands at most places, and players press E there. Each person needs a `[[population.sites]]` block in your `gameplay.toml`. A new server has them. On an older server, also one with `mode = "online"`, copy them once: open `presets/freeroam/gameplay.toml` in the server package and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
+In 0.2.46 a dealer, a supplier or a shop clerk stands at most places, and players press E there. Each person needs a `[[population.sites]]` block.
+
+- **Your `gameplay.toml` has `mode = "online"`:** the mode brings them. You have nothing to copy.
+- **It has no `mode` line, or another mode, and you start `online.business` or `online.underworld`:** copy them once. Open `presets/freeroam/gameplay.toml` in the server package and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
 
 ```toml
 [[population.sites]]
-name = "biz_down-time-cafe"
-x = -813.23
-y = -245.41
-z = 3.71
+name = "biz_washed-ashore"
+x = -213.62
+y = -68.58
+z = 4.21
 radius_m = 80
 ```
 
-Without the block nobody stands there. The deal still works: the prompt is at the place itself.
+**Do you have people of your own on a server with `mode = "online"`?** Then change `[[population.sites]]` to `[[population."sites+"]]`, and `[[population.sites.npcs]]` to `[[population."sites+".npcs]]`. That adds yours to the mode's. Without the plus, yours replace all of them, and nobody stands at the shops and corners. Write the plus only with `mode = "online"`: elsewhere there is no list to add to, and the server does not start.
+
+Where nobody stands, the deal still works: the prompt is at the place itself. Down Time Cafe has no block because the game has its own clerk there.
 
 To put a person on another spot, stand there in the game, facing the way they should look, and type this in the server console:
 

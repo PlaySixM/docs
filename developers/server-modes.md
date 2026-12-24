@@ -67,6 +67,19 @@ replacing it, add `+` or `-` to its name:
 "acme.taxi" = ["commands.register", "store"]
 ```
 
+From 0.2.46 the `online` mode also brings the people at its shops and street places (`[[population.sites]]`). Add yours with the same plus:
+
+```toml
+[[population."sites+"]]
+name = "my_bank"
+x = 100.0
+y = 200.0
+z = 3.0
+radius_m = 80
+```
+
+`[[population.sites]]` without the plus replaces them all, and then nobody stands at those places. A plus needs a list to add to: `freeroam` and `roleplay` have no sites, so there write `[[population.sites]]`.
+
 A `gameplay.toml` written before modes sets almost every section, so it hides most of a mode. The
 `mode` event lists every setting `gameplay.toml` replaced (`replaced_by_gameplay_toml`). Remove
 those sections, or start from the resources repository's `modes/gameplay.toml`.
@@ -172,7 +185,7 @@ newer. Older ones ignore them.
 | `ambient_peds = false` | None of the game's own people. Shop staff and the server's own people stay |
 | `ambient_vehicles = false` | None of the game's own traffic, parked cars and trains. The server's cars stay |
 | `lock_on = false` | Aiming does not lock on to people. Not tried in the game yet |
-| `idle_camera = false` | Ends the camera that starts when nobody touches anything. Not tried in the game yet |
+| `idle_camera = false` | Ends the camera that starts when nobody touches anything. While a page is open it always ends. Not tried in the game yet |
 | `hide = ["money"]` | No cash on SixM's panel |
 | `hide = ["minimap"]` | No minimap on foot. In a car the game still shows it |
 

@@ -73,7 +73,7 @@ msix.ui.send({session = session, name = "online.objective", data = {text = ""}})
 msix.ui.send({session = session, name = "online.page.open", data = {page = "acme-notes"}})
 ```
 
-`page` is the `id` in the page's `manifest.json`. Do this when the player asked for it, for example with a command. Nobody likes a window that opens while they drive.
+`page` is the `id` in the page's `manifest.json`. Do this when the player asked for it, for example with a command. Nobody likes a window that opens while they drive. A page you open after a press on E closes by itself when the player is more than 30 m from where they pressed.
 
 ## An animation
 

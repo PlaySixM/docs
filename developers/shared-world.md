@@ -181,6 +181,8 @@ heading = 90.0                     # degrees, clockwise from +Y
 behaviour = "stand"                # "stand", "guard", "wander", "wander:<m>" or "scenario:<hash>"
 ```
 
+With `mode = "online"` write `[[population."sites+"]]` and `[[population."sites+".npcs]]`. From 0.2.46 that mode has people of its own at its shops, and the plus adds yours to them. Without it, yours replace them all.
+
 The Online preset ships two commented-out placeholder sites (a bank and a military base): no real
 coordinates are known yet.
 

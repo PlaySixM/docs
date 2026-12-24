@@ -86,7 +86,7 @@ See the [cookbook index](cookbook/README.md).
 ## New in 0.2.46
 
 A 0.2.44 server updates to 0.2.46 by itself ([Upgrading to 0.2.46](developers/upgrading.md#from-0244-to-0246)).
-The E prompt at people and the snow are seen in the game. The rest has been tested without it and is not played in it yet.
+Seen in the game: the snow, the E prompts, street dealing, buying a business and a home, and Server Pages. Not yet: a whole courier run, selling a stolen car, texts with replies, other languages, your own spawn point, and anything with a second player.
 
 - **Press E:** prompts at people, players, places and objects from Lua ([Press E](developers/press-e.md)).
 - **Reach a player:** texts with replies, animations, and SixM's words in Italian, Spanish, German, French,

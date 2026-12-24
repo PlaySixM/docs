@@ -41,7 +41,7 @@ Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server con
 |---|---|
 | `session` | string |
 | `id` | string (1-64 of a-z A-Z 0-9 _ . : -) |
-| `options` | list of 1-4 {id, label} (a label is at most 40 bytes; the keys are E, G, B and M) |
+| `options` | list of 1-4 {id, label, key?} (a label is at most 40 bytes; the keys are E, G, B and M in this order; key = "G" keeps an option on that key) |
 | `title` | string? (at most 40 bytes) |
 | `entity` | integer? (a shared NPC, from npcs.near or npcs.list) |
 | `player` | string? (another player's session) |
@@ -53,7 +53,7 @@ Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server con
 | `height` | number? 0.5-20 (metres above or below, default 2.5) |
 | `vehicle` | false, true or "only"? (false: on foot only, the default; true: also in a vehicle; "only": only in one) |
 
-Raises: interact.show: exactly one of entity, player, x y z, or models is needed, interact.show: options is a list of 1 to 4 {id, label}, interact.show: limit: a player has at most 16 prompts.
+Raises: interact.show: exactly one of entity, player, x y z, or models is needed, interact.show: options is a list of 1 to 4 {id, label}, interact.show: an option's key is "E", "G", "B" or "M", interact.show: two options have the key "E", interact.show: limit: a player has at most 16 prompts.
 
 ### msix.interact.hide
 
@@ -94,7 +94,7 @@ Raises: interact.supported({session}).
 msix.interact.react{session, entity, kind}
 ```
 
-Returns true, or false when there is no such NPC or nobody's game can show it. A person turns to the player and greets, nods, refuses, says thanks or says goodbye. Everyone within 40 m sees it. The voice line plays only where the game has one.
+Returns true, or false when there is no such NPC or nobody's game can show it. A person turns to the player and greets, nods, refuses, says goodbye, or takes and hands over something with a thank you (the player reaches out too, nothing is in their hands). Everyone within 40 m sees the turn. The voice line plays only where the game has one.
 
 Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
 

@@ -1319,7 +1319,7 @@ Page: developers/press-e.md
 
 A prompt on the player's screen when they walk up to a person, a player, a place or an object, and the
 answer in your script. From SixM 0.2.46, permission `sixm.interact`. **Experimental.** Seen in the game:
-the prompt at a person, the turn and the greeting. Not yet: prompts at objects (`models`) and at other players.
+prompts at people and places, the greeting and the hand-over. Not yet: prompts at objects (`models`) and at other players.
 
 ```lua
 msix.interact.show({session = session, id = "door", x = -30, y = 45, z = 2.8, title = "Back door",
@@ -1339,7 +1339,8 @@ end)
 |---|---|
 | `session` | The player who sees it. Each player has their own prompts |
 | `id` | Your name for it: 1-64 of `a-z A-Z 0-9 _ . : -` |
-| `options` | 1 to 4 of `{id, label}`. A label is at most 40 bytes. The keys are **E**, **G**, **B** and **M**, in this order; on a controller the D-pad: right, left, up, down |
+| `options` | 1 to 4 of `{id, label, key?}`. A label is at most 40 bytes. The keys are **E**, **G**, **B** and **M**, in this order; on a controller the D-pad: right, left, up, down |
+| `key` of an option | Optional: `"E"`, `"G"`, `"B"` or `"M"`. This option then always has this key. No two the same; options without one take the free keys in order |
 | `title` | Optional, at most 40 bytes |
 | Where | Exactly one of: `entity` (a shared NPC from `msix.npcs.near` or `msix.npcs.list`), `player` (another player's session), `x, y, z` (a place), `models` (1-8 names of objects, such as a cash machine) |
 | `radius` | 0.5-60 m, 2.2 if you leave it out. At most 10 for `entity`, `player` and `models` |
@@ -1351,6 +1352,12 @@ end)
   tells whether a player's game can draw prompts.
 - The same `id` again changes the prompt in place. An unchanged one is not sent, so a timer that shows it
   every few seconds costs nothing, and it reaches players who just joined.
+- Do some of your choices come and go? Give every option its `key`. Otherwise the others move up, and a player
+  who learned **G** presses something else.
+- Nothing shows, and no key counts, while a page, the F8 menu, the chat, the phone or the pause menu is open,
+  while the player aims or is down, and on a dark screen.
+- No prompt shows at a person who fights, runs away or is down, or while the player fights. It comes back after 3 calm
+  seconds. A person the player hurt on foot talks to them again after a minute. The game does all this for you.
 - A player has at most 16 prompts, from all resources together. When several are near, the game shows one.
 - `msix.interact.hide({session = s, id = "door"})` takes one away; without `id`, all of yours. They also go by
   themselves when the person is gone, the player changes character or your resource stops.
@@ -1373,13 +1380,16 @@ if npc then msix.interact.react({session = session, entity = npc.entity, kind = 
 
 | `kind` | The person |
 |---|---|
-| `greet` | stops, turns to the player and greets |
-| `nod` | stops and turns |
+| `greet` | stops, turns to the player, nods and greets |
+| `nod` | stops, turns and nods, without a word |
 | `refuse` | turns, with an annoyed line |
-| `handover` | turns, and says thanks |
+| `handover` | turns and reaches out, as the player does, and says thanks |
 | `bye` | says goodbye and walks on |
 
-Everyone within 40 m sees it. The voice line plays only where the game has one. `false` means there is no
+The person keeps facing the player who pressed last, also when that player walks round them. They stay while the
+player stands at the prompt and 8 seconds longer, then go on with what they did.
+
+Everyone within 40 m sees the turn. The two arms may show only to the player who pressed. Nothing is in their hands. The voice line plays only where the game has one. `false` means there is no
 such person.
 
 ## The key of a page
@@ -1549,7 +1559,7 @@ msix.ui.send({session = session, name = "online.objective", data = {text = ""}})
 msix.ui.send({session = session, name = "online.page.open", data = {page = "acme-notes"}})
 ```
 
-`page` is the `id` in the page's `manifest.json`. Do this when the player asked for it, for example with a command. Nobody likes a window that opens while they drive.
+`page` is the `id` in the page's `manifest.json`. Do this when the player asked for it, for example with a command. Nobody likes a window that opens while they drive. A page you open after a press on E closes by itself when the player is more than 30 m from where they pressed.
 
 ## An animation
 
@@ -3195,6 +3205,8 @@ heading = 90.0                     # degrees, clockwise from +Y
 behaviour = "stand"                # "stand", "guard", "wander", "wander:<m>" or "scenario:<hash>"
 ```
 
+With `mode = "online"` write `[[population."sites+"]]` and `[[population."sites+".npcs]]`. From 0.2.46 that mode has people of its own at its shops, and the plus adds yours to them. Without it, yours replace them all.
+
 The Online preset ships two commented-out placeholder sites (a bank and a military base): no real
 coordinates are known yet.
 
@@ -3803,18 +3815,23 @@ They need other resources too: the courier job needs `online.activities`, the ci
 
 #### The people at the shops and corners
 
-In 0.2.46 a dealer, a supplier or a shop clerk stands at most places, and players press E there. Each person needs a `[[population.sites]]` block in your `gameplay.toml`. A new server has them. On an older server, also one with `mode = "online"`, copy them once: open `presets/freeroam/gameplay.toml` in the server package and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
+In 0.2.46 a dealer, a supplier or a shop clerk stands at most places, and players press E there. Each person needs a `[[population.sites]]` block.
+
+- **Your `gameplay.toml` has `mode = "online"`:** the mode brings them. You have nothing to copy.
+- **It has no `mode` line, or another mode, and you start `online.business` or `online.underworld`:** copy them once. Open `presets/freeroam/gameplay.toml` in the server package and copy every block whose name starts with `uw_` (street dealing) or `biz_` (businesses). One looks like this:
 
 ```toml
 [[population.sites]]
-name = "biz_down-time-cafe"
-x = -813.23
-y = -245.41
-z = 3.71
+name = "biz_washed-ashore"
+x = -213.62
+y = -68.58
+z = 4.21
 radius_m = 80
 ```
 
-Without the block nobody stands there. The deal still works: the prompt is at the place itself.
+**Do you have people of your own on a server with `mode = "online"`?** Then change `[[population.sites]]` to `[[population."sites+"]]`, and `[[population.sites.npcs]]` to `[[population."sites+".npcs]]`. That adds yours to the mode's. Without the plus, yours replace all of them, and nobody stands at the shops and corners. Write the plus only with `mode = "online"`: elsewhere there is no list to add to, and the server does not start.
+
+Where nobody stands, the deal still works: the prompt is at the place itself. Down Time Cafe has no block because the game has its own clerk there.
 
 To put a person on another spot, stand there in the game, facing the way they should look, and type this in the server console:
 
@@ -8945,7 +8962,7 @@ Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server con
 |---|---|
 | `session` | string |
 | `id` | string (1-64 of a-z A-Z 0-9 _ . : -) |
-| `options` | list of 1-4 {id, label} (a label is at most 40 bytes; the keys are E, G, B and M) |
+| `options` | list of 1-4 {id, label, key?} (a label is at most 40 bytes; the keys are E, G, B and M in this order; key = "G" keeps an option on that key) |
 | `title` | string? (at most 40 bytes) |
 | `entity` | integer? (a shared NPC, from npcs.near or npcs.list) |
 | `player` | string? (another player's session) |
@@ -8957,7 +8974,7 @@ Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server con
 | `height` | number? 0.5-20 (metres above or below, default 2.5) |
 | `vehicle` | false, true or "only"? (false: on foot only, the default; true: also in a vehicle; "only": only in one) |
 
-Raises: interact.show: exactly one of entity, player, x y z, or models is needed, interact.show: options is a list of 1 to 4 {id, label}, interact.show: limit: a player has at most 16 prompts.
+Raises: interact.show: exactly one of entity, player, x y z, or models is needed, interact.show: options is a list of 1 to 4 {id, label}, interact.show: an option's key is "E", "G", "B" or "M", interact.show: two options have the key "E", interact.show: limit: a player has at most 16 prompts.
 
 ### msix.interact.hide
 
@@ -8998,7 +9015,7 @@ Raises: interact.supported({session}).
 msix.interact.react{session, entity, kind}
 ```
 
-Returns true, or false when there is no such NPC or nobody's game can show it. A person turns to the player and greets, nods, refuses, says thanks or says goodbye. Everyone within 40 m sees it. The voice line plays only where the game has one.
+Returns true, or false when there is no such NPC or nobody's game can show it. A person turns to the player and greets, nods, refuses, says goodbye, or takes and hands over something with a thank you (the player reaches out too, nothing is in their hands). Everyone within 40 m sees the turn. The voice line plays only where the game has one.
 
 Permission: `sixm.interact`. New in SixM 0.2.46. Status: experimental server contract.
 

@@ -335,7 +335,7 @@ types = [{name = "snow_clear", weight = 25, level = 0}, {name = "snow_cloudy", w
 - **Just for an evening:** leave `types` alone and add only the names to `weathers`. Then staff type `/weather snow`, and `/weather auto` goes back to normal ([in-game commands](ingame-commands.md)).
 - **The end of winter:** put your old `types` back and restart. The snow goes with the first other weather. It also goes when a player leaves your server.
 - Players need SixM 0.2.46. With an older version they see their game's own weather.
-- We saw the snow on the ground, roofs and trees in the game. The falling flakes are not checked in the game yet.
+- We saw it in the game: snow on the ground, roofs and trees, thick white flakes, also while driving, and tracks from feet and tyres.
 
 ### `[vehicles]`
 
