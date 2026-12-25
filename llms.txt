@@ -1,6 +1,6 @@
 # SixM scripting
 
-> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.46.
+> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.47.
 
 Use only functions, fields, events and permissions these pages list. The SDK (https://github.com/PlaySixM/sdk) has the same API as JSON (api/*.json) and as editor annotations (lua/sixm.lua).
 

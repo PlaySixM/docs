@@ -1,4 +1,4 @@
-# SixM scripting: the whole API for coding agents (SixM 0.2.46)
+# SixM scripting: the whole API for coding agents (SixM 0.2.47)
 
 SixM servers run resources: Lua 5.4 scripts on the server, like FiveM resources but server side only. This file holds the rules a resource must follow, the core guides and every msix.* function with its permission and errors. If something is not in this file, it does not exist: ask instead of inventing it.
 
@@ -3394,7 +3394,6 @@ reaches your Lua. The server still sends such a page and prints a `content_warni
 Your Lua side registers the same method name with `msix.ui.register_method`. A complete page:
 
 ```html
-
 <script src="/_msix/msix-ui.js"></script>
 <button id="buy">Buy</button>
 <script src="shop.js"></script>
