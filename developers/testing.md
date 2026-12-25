@@ -3,7 +3,7 @@
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.46.
+needed. SixM 0.2.47.
 
 ```text
 sixm-server --test-resource resources/acme.taxi
@@ -61,7 +61,7 @@ resource's scripts run when the case first needs them: a command, an event, a pa
 | `s:dependency(id, {exports = {name = fn}})` | Provides a declared dependency and its exports |
 | `s:config{key = value}` | Overrides keys of `config.toml` |
 | `s:deny(permission)` | A server that did not grant it |
-| `s:menu{mode, roles, features}` **0.2.43** | The server's `[menu]` table for `msix.menu.*`; `s:player{roles = {...}}` gives a player roles, `s:menu_policy(session)` and `s:menu_set(session, t)` call `msix.menu.*` as the resource would. `s:player{game_wallet = {...}}` is what `msix.players.game_wallet` returns. Stub `msix.npcs.*` and `msix.combat.raise_wanted` with `s:stub` |
+| `s:menu{mode, roles, features}` **0.2.43** | The server's `[menu]` table for `msix.menu.*`; `s:player{roles = {...}}` gives a player roles, `s:menu_policy(session)` and `s:menu_set(session, t)` call `msix.menu.*` as the resource would. `s:player{game_wallet = {...}}` is what `msix.players.game_wallet` returns. Stub `msix.npcs.*`, `msix.powers.*`, `msix.hoverbike.*` and `msix.combat.raise_wanted` with `s:stub` |
 | `s:player{session, name, character_id?, account_id?}` | A player who is online (any time) |
 
 **Drive:**
@@ -71,6 +71,7 @@ resource's scripts run when the case first needs them: a command, an event, a pa
 | `s:command(name, args [, invoker])` | Runs a command and returns its reply; an error fails the test. For a player command, put the session first in `args` and pass `{name = "Ada", console = false}` |
 | `s:try_command(name, args [, invoker])` | Returns `ok, reply_or_error` |
 | `s:emit(event, payload [, source])` | A server event, `session.*` included. With `source` (**0.2.46**) it comes from that other resource, so you can test your `info.source` check |
+| `s:cut(name [, nth])` **0.2.47** | Ends a call at its time limit at a place you choose: `s:cut("economy.grant")` lets the next payment go through and stops the script right after it. `pcall` does not help, as on a real server. Use it to test that nobody is paid twice or not at all |
 | `s:advance(ms)` | Moves the clock; due timers fire in order |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
 | `s:export(name, ...)` | Calls one of the resource's exports |

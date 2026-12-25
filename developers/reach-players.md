@@ -7,6 +7,7 @@ Your script runs on the server. This page shows what it can make one player see 
 | A line of text on their screen | [`msix.players.notify`](../reference/msix.players.md) | Older servers too |
 | A text they can answer | [`online.messages`](#a-text-with-replies) | 0.2.46 |
 | A route on their map | [`online.player.waypoint`](#a-route-on-the-map) | Older servers too |
+| Icons on their map | [`online.blips`](#places-on-the-map) | Older servers too, more kinds from 0.2.47 |
 | A task that stays on screen | [`online.objective`](#a-task-on-screen) | Older servers too |
 | Your page, opened for them | [`online.page.open`](#open-your-page) | Older servers too |
 | An animation others see | [`online.social`](#an-animation) | 0.2.46 |
@@ -59,6 +60,40 @@ msix.ui.send({session = session, name = "online.player.waypoint", data = {x = 10
 ```
 
 It sets the game's own waypoint once. The player can move or remove it. Permission: `sixm.ui.send`, like everything that uses `msix.ui.send`.
+
+## Places on the map
+
+```lua
+msix.ui.send({session = session, name = "online.blips", data = {layer = "acme_jobs", blips = {
+  {id = "depot", kind = "mission", as = "courier", x = -1622.4, y = 437.3, z = 3.4},
+  {id = "shop", kind = "business_sale", x = -816.0, y = -242.6, z = 2.9},
+}}})
+msix.ui.send({session = session, name = "online.blips", data = {layer = "acme_jobs", blips = {}}})   -- take them away
+```
+
+- **`layer`** is your own name for this group of icons. Sending it again replaces the whole group. Put your resource's name in it, so two resources never use the same one.
+- **`kind`** gives the icon and the name on the map. The names come from the game, in the player's language. You cannot write your own.
+- **`as`** is for the new kinds: players on 0.2.47 see `as`, older ones see `kind`. Without `as`, an older game leaves out a kind it does not know.
+
+| kind | Name on the map | On the minimap |
+|---|---|---|
+| `player` | Player | Always |
+| `home`, `vehicle` | Apartment, Personal Vehicle | Always |
+| `race`, `pool`, `golf` | Races, Pool, Mini Golf | Always |
+| `mission` | Work | Always |
+| `objective`, `objective_minor`, `race_finish` | The game's own | Always |
+| `courier`, `taxi` (0.2.47) | Courier, Taxi | Always: for the place to drive to now |
+| `home_sale`, `business_sale` (0.2.47) | For Sale | When near |
+| `business` (0.2.47) | Investments | When near |
+| `supplier`, `dealer`, `pawn`, `yard` (0.2.47) | Stash House, Narcotics, Pawn Shop, Scrapyard | When near |
+| `robbery`, `mission_start`, `car_meet` (0.2.47) | Robbery, Work, Car Meet | When near |
+
+On the big map all of them show. Players find them in its **Online** tab and choose with **O** what the map shows.
+
+- One message holds about 50 places. A larger one is not sent, and only the server's log says so (`ui_event_dropped`). Use a second layer.
+- A player's game shows 256 icons of all layers together (96 before 0.2.47).
+- Send a layer when it changed, not on a timer.
+- A place on the map is known to the player. Leave out what they should find.
 
 ## A task on screen
 

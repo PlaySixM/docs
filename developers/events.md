@@ -47,6 +47,8 @@ only from the server. `msix.emit` refuses them, so no resource can fake a login 
 | `session.closed` | `session`, `account_id`, `reason` | The session ended |
 | `session.save` | `session`, `character_id` | Autosave, and before deactivation: write what you keep in memory |
 | `interact.used` | `session`, `id`, `option`, `resource` | A player pressed the key of a [prompt](press-e.md) (0.2.46). Keep only `info.source == "host"` and your own `resource` |
+| `powers.changed`, `powers.hit` | `session`, `power`, ... | A player took off, landed or hit something with a [superpower](powers.md) (0.2.47) |
+| `hoverbike.fired`, `hoverbike.hit` | `session`, `entity`, ... | A [hoverbike](hoverbike.md) rocket was fired or hit something (0.2.47) |
 | `resource.started`, `resource.stopped` | `id` | Any resource started or stopped |
 | `resource.stop` | `id` | Only to the stopping resource, before it unloads |
 

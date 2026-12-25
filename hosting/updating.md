@@ -8,6 +8,10 @@ updates SixM's own resources in `sixm-data/resources` when you never edited them
 
 `https://downloads.sixm.win/server/latest.txt` names the newest version.
 
+**From 0.2.46 to 0.2.47:** automatic, SixM's resources included. Does your `[grants]` table have lines for
+`online.races`, `online.street`, `online.jobs.taxi` or `online.missions`? Each needs one more permission, or it stays at its
+old version: [the four lines to copy](../developers/upgrading.md#four-lines-under-grants).
+
 **From 0.2.44 to 0.2.46:** automatic, like every update before it. SixM's resources update themselves from
 now on, your `gameplay.toml` is never changed. Does your `[grants]` table have lines for `online.property`,
 `online.races` or `online.street`? Add `"sixm.interact"` to each, best before the update, or those three stay at
@@ -86,7 +90,7 @@ Linux installer:
 1. `sudo sixm stop`.
 2. Move `/srv/sixm/server.previous` back to `/srv/sixm/server`.
 3. Set `SIXM_VERSION` to the old version in `/etc/sixm/sixm.env`, so the timer does not update again.
-4. Going back from 0.2.46: copy the folders inside the newest folder of `sixm-data/backups/resources` back
+4. Going back from 0.2.46 or newer: copy the folders inside the newest folder of `sixm-data/backups/resources` back
    into `sixm-data/resources`.
 5. If the new version changed the database, extract the matching backup from
    `sixm-data/backups/` over `sixm-data/state`.

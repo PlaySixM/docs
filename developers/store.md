@@ -96,7 +96,8 @@ on an idle SSD, but ten or twenty times that on a busy disk. Reads are much chea
   on `session.save`, or when the character leaves.
 - Spread big jobs over several `msix.timer.after` calls.
 
-A script call's time budget (250 ms by default on a SixM server) includes its database time.
+A script call has 250 ms by default on a SixM server. Up to 0.2.46 that includes its database time; from 0.2.47 waiting
+for the disk hardly counts.
 [Performance and limits](performance.md) has the rest.
 
 ## Per-character data: the store or `characters.data`?

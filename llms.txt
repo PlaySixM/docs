@@ -40,7 +40,7 @@ Use only functions, fields, events and permissions these pages list. The SDK (ht
 - [Package and share a resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/packaging.md): Versions, dependencies and checks before you share
 - [Performance and limits](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/performance.md): Every budget and limit a resource has
 - [Coming from FiveM](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/from-fivem.md): FiveM concepts mapped to SixM
-- [Upgrading to SixM 0.2.46](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.43, 0.2.42 and 0.2.41: updating, breaking changes, grants, player commands and settings
+- [Upgrading to SixM 0.2.47](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.43, 0.2.42 and 0.2.41: updating, breaking changes, grants, player commands and settings
 - [Lua API specification](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/lua-api-spec.md): The resource contract and the compatibility policy
 - [For tool authors: key bindings, capabilities and log lines](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/client-and-tools.md): For tool authors: key binding files, client capabilities, log lines
 - [Example resources](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/examples.md): Example resources with tests

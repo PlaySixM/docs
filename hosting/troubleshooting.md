@@ -49,7 +49,7 @@ The server writes one JSON object per line. The `event` field says what happened
 | `resource_failed` for a resource your mode starts | The mode starts a resource that is not installed. Copy it into `resources/` ([Server modes](../developers/server-modes.md#resources-a-mode-needs)) |
 | `resource_permissions_missing` | The resource asks for permissions you did not grant. The line shows the `[grants]` entry to add. Grant only what you agree with, then restart |
 | `resource_problem` | A folder under `resources/` has an invalid `resource.toml`. The message says what is wrong |
-| `time limit exceeded` in a resource's error | One call took too long. On a slow disk or a busy host, raise `[gameplay] script_time_per_call_ms` in `gameplay.toml` (default 250, at most 1000). If it keeps happening, the resource does too much in one call ([Performance and limits](../developers/performance.md)) |
+| `time limit exceeded` in a resource's error | The resource does too much in one call ([Performance and limits](../developers/performance.md)). `[gameplay] script_time_per_call_ms` in `gameplay.toml` gives it more (default 250, at most 1000). With `(real time: ...)` behind it, the disk or the machine is too slow. Up to 0.2.46 a slow disk alone could cause it |
 | `instruction limit exceeded` or `not enough memory` | The resource ran into its budget. Report it to the resource's author |
 | A resource stops after many errors | 20 errors in 10 seconds stop a resource. `resource info <id>` shows the last error; `resource ensure <id>` starts it again |
 

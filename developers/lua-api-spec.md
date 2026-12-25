@@ -2,7 +2,7 @@
 
 This page is the contract between a SixM server and the resources it runs: what a resource may
 rely on, what the server guarantees, and how the contract changes between versions. It matches
-SixM 0.2.46 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
+SixM 0.2.47 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
 
 The guides explain how to use each part; the [scripting reference](../reference/README.md) gives
 every function's arguments, results and errors. Where this page and the reference disagree, the
@@ -83,8 +83,8 @@ pages and exits with code 1 on an error. Full guide: [Resources and resource.tom
   data: `nil`, booleans, numbers, strings and tables of these, at most 32 levels deep and 1 MiB. A
   table is a list or a record with string keys, never both. Functions and cycles are refused. An
   empty table travels as an empty record.
-- **Budgets.** Each call into the resource has 5,000,000 instructions and 250 ms (the owner may set
-  50 to 1000 ms); loading has 50,000,000 instructions and 1 s. Each resource has 16 MiB of memory
+- **Budgets.** Each call into the resource has 5,000,000 instructions and 250 ms of processor time (the owner may set
+  50 to 1000 ms; real time up to 0.2.46); loading has 50,000,000 instructions and 1 s. Each resource has 16 MiB of memory
   unless `[limits]` lowers it. Every other limit is in [Performance and limits](performance.md).
 
 ## Permissions and grants
@@ -488,7 +488,15 @@ Press-E prompts and what people do when spoken to. [Guide](press-e.md), [referen
 | `msix.interact.hide{session, id?}` | `sixm.interact` | experimental (0.2.46) |
 | `msix.interact.supported{session}` | `sixm.interact` | experimental (0.2.46) |
 | `msix.interact.react{session, entity, kind}` | `sixm.interact` | experimental (0.2.46) |
-
+| `msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}` | `sixm.powers` | experimental (0.2.47) |
+| `msix.powers.revoke{session, powers?}` | `sixm.powers` | experimental (0.2.47) |
+| `msix.powers.get{session}` | `sixm.powers` | experimental (0.2.47) |
+| `msix.powers.supported{session}` | `sixm.powers` | experimental (0.2.47) |
+| `msix.powers.enabled()` | `sixm.powers` | experimental (0.2.47) |
+| `msix.hoverbike.enabled()` | `sixm.hoverbike` | experimental (0.2.47) |
+| `msix.hoverbike.spawn{character_id, location, idle_despawn_s?, replace?, generation?, bound?}` | `sixm.hoverbike` | experimental (0.2.47) |
+| `msix.hoverbike.status{session}` | `sixm.hoverbike` | experimental (0.2.47) |
+| `msix.hoverbike.refill{session, rockets?, flares?}` | `sixm.hoverbike` | experimental (0.2.47) |
 **experimental functions** may change or go in any release until they have been checked in game.
 
 ### msix.characters

@@ -44,6 +44,8 @@ How to read a signature:
 | [`msix.appearance`](msix.appearance.md) | A character's look: read it, change it, dress it in outfits, and preview it before saving. Needs a [character_appearance] catalogue in gameplay.toml; without one every function answers "unsupported". | 23 |
 | [`msix.sound`](msix.sound.md) | Play a sound from this resource's stream folder for one player, everyone, or everyone near a place. Hearing it in the game has not been verified yet. | 3 |
 | [`msix.robbery_world`](msix.robbery_world.md) | The shared state of the game's own robbery places: what is broken, open or taken. | 4 |
+| [`msix.powers`](msix.powers.md) | Flight, super jumps, super strength and heat vision for a player, seen by everyone near. Off unless [powers] enabled = true. | 5 |
+| [`msix.hoverbike`](msix.hoverbike.md) | A flying bike with rockets and flares. Off unless [hoverbike] enabled = true. | 4 |
 
 Also generated from the SDK:
 

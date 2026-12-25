@@ -45,7 +45,7 @@ Permission: `sixm.wanted`. New in SixM 0.2.43. Status: alpha server contract.
 |---|---|
 | `session` | string |
 | `level` | integer 1-5 |
-| `label` | string? (at most 48 bytes; the game shows "Wanted: you are with <label>") |
+| `label` | string? (at most 48 bytes; the game shows "Wanted: <label>", up to 0.2.46 "Wanted: you are with <label>") |
 
 Raises: combat.raise_wanted expects {session = string, level = 1-5, label = string (at most 48 bytes)?}.
 

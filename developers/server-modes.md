@@ -4,7 +4,7 @@ A **mode** says what kind of server this is: freeroam, SixM Online, roleplay, or
 It decides which resources run, which commands players have, the interface and HUD, spawn and
 respawn, the world, and options every player's game receives (name tags, keybinds, F8 menu, world
 features). Everything a mode decides can be changed in `gameplay.toml`, and a mode is plain TOML,
-so you can write your own. SixM 0.2.46.
+so you can write your own. SixM 0.2.47.
 
 ## Pick a mode: one line
 
@@ -39,6 +39,7 @@ examples of changes. The same folder has the built-in modes as files, to read or
 | `freeroam` | `gameplay.characters`, `gameplay.lifecycle`, `vehicles.freeroam`, `online.freeroam`, `online.chat` | Drive and explore: one character, your own car from F8, lobby chat, the player list and its player actions (waypoint, teleport, spectate) |
 | `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.missions`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` and, from 0.2.43, `online.property`, `online.furniture`, `online.bank`, `online.street`, `online.jobs.taxi`, `online.robberies` (off in its config), and from 0.2.46 `online.jobs.courier`, `online.business`, `online.city`, `online.underworld`, `online.messages`, `online.texts` | SixM Online: activities, trials, co-op missions, minigolf, pool, sessions, homes for sale, a garage, furniture, staff money, street races, taxi and courier jobs, businesses, a city page with the bank, street dealing, texts with replies, the character creator, emotes and name tags, a respawn at your home's door (`[combat] respawn_home_first`, 0.2.41), the game's pocket cash kept as SixM cash (`[economy] game_wallet = "sync"`, 0.2.43) (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
 | `roleplay` | `gameplay.characters`, `gameplay.lifecycle`, `gameplay.shops`, `gameplay.apartments`, `online.chat` (player list only, no player actions), `roleplay.core`, `roleplay.chat`, `roleplay.jobs` | Roleplay: characters chosen at join, jobs and duty, money and `/pay`, shops, apartments, `/me` `/do` `/ooc`. See [Roleplay](roleplay.md) |
+| `heroes` (0.2.47, Experimental) | freeroam's, plus `powers.freeroam` | A superhero server: everyone picks a hero with **F5** and flies, super-jumps, throws cars or uses heat vision, with people and traffic on the street. See [Superpowers](powers.md) |
 
 Resources that are installed but not in the mode stay **stopped**: a server can ship every resource
 and run only its mode's. `resource ensure <id>` starts one by hand. Without a mode, every installed
@@ -121,6 +122,13 @@ file with the resources it starts.
 `sixm-server --check-resources resources --mode townlife` checks that every resource the mode
 starts is installed and that its grants cover what each one requests.
 
+Two common mistakes. From 0.2.47 the server names them in a `mode_warning` line at start:
+
+- The `mode` line stands below a `[section]`. Then no mode is on: move it to the very top. `[listing] mode` is only
+  the word the server list shows.
+- `allowed` under `[player_commands]` replaces the mode's list, so the mode's own commands do not work. Add them, or
+  write `"allowed+"` with only yours.
+
 ## What a mode controls
 
 | What | Where | Applied by |
@@ -160,7 +168,7 @@ push_to_talk = "N"
 sections = ["players", "chat", "voice", "controls", "server_info"]   # also "vehicles"
 
 [client.hud]            # native HUD parts to hide
-hide = ["wanted", "money"]   # minimap, health, armour, wanted, weapon, money, area_name, vehicle_name
+hide = ["wanted", "money"]   # minimap, health, armour, wanted, weapon, money, online_map, area_name, vehicle_name
 
 [client.world]          # game features to turn off (false) or keep (true)
 wanted_level = false
@@ -187,6 +195,7 @@ newer. Older ones ignore them.
 | `lock_on = false` | Aiming does not lock on to people. Not tried in the game yet |
 | `idle_camera = false` | Ends the camera that starts when nobody touches anything. While a page is open it always ends. Not tried in the game yet |
 | `hide = ["money"]` | No cash on SixM's panel |
+| `hide = ["online_map"]` | No Online tab in the game's own map. From 0.2.47. Not tried in the game yet |
 | `hide = ["minimap"]` | No minimap on foot. In a car the game still shows it |
 
 For one player only, use [`msix.players.set_client_options`](../reference/msix.players.md). The other values of

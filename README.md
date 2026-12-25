@@ -3,8 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.46**; pages say where an older server differs, and
-[Upgrading to 0.2.46](developers/upgrading.md) lists what changed since 0.2.44 and in the versions before.
+**SixM 0.2.47**; pages say where an older server differs, and
+[Upgrading to 0.2.47](developers/upgrading.md) lists what changed since 0.2.46 and in the versions before.
 Parts marked **Experimental** pass their tests but have not been played in game yet; **Planned**
 parts are designed, not built.
 
@@ -44,8 +44,8 @@ For people who write resources. Start with the [scripting manual's overview](dev
   [outbound HTTP to your own backend](developers/http.md)
 - **Pages:** [UI pages that talk to your resource](developers/ui-pages.md) ·
   [server-sent pages](developers/client-content.md)
-- **Players:** [press E](developers/press-e.md) · [texts, animations and routes](developers/reach-players.md)
-- **Whole servers:** [server modes](developers/server-modes.md) · [the roleplay base](developers/roleplay.md) ·
+- **Players:** [press E](developers/press-e.md) · [texts, animations, routes and places on the map](developers/reach-players.md)
+- **Whole servers:** [server modes](developers/server-modes.md) · [superhero server](developers/powers.md) · [hoverbike](developers/hoverbike.md) · [the roleplay base](developers/roleplay.md) ·
   [SixM Online for resource developers](developers/sixm-online.md)
 - **Workflow:** [testing with --test-resource](developers/testing.md) · [hot reload](developers/hot-reload.md) ·
   [package and share](developers/packaging.md) · [example resources](developers/examples.md)
@@ -82,6 +82,21 @@ See the [cookbook index](cookbook/README.md).
 | [A hot-reload workflow](cookbook/hot-reload.md) | Edit, save, see the result |
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
+
+## New in 0.2.47
+
+A 0.2.46 server updates to 0.2.47 by itself. Four lines under `[grants]` need one more permission
+([Upgrading to 0.2.47](developers/upgrading.md#from-0246-to-0247)).
+Seen in the game: the Online tab of the map, races, missions with E, the taxi and courier jobs, dealing, businesses, and
+the powers and the hoverbike with one player. Not yet: powers and the hoverbike with a second player, and the hoverbike with a controller.
+
+- **Map:** an Online tab in the game's own map, and an icon for every kind of place. Your resource can use the
+  same icons ([Places on the map](developers/reach-players.md#places-on-the-map)).
+- **Superhero server:** `mode = "heroes"`. Players fly, super-jump, throw cars and use heat vision, and choose a hero with
+  a costume. Off unless you switch it on ([Superpowers](developers/powers.md)).
+- **Hoverbike:** a flying bike with rockets and flares. Off unless you switch it on ([Hoverbike](developers/hoverbike.md)).
+- **Money:** a payment that is cut off is finished later, once. Races have a limit on prize money.
+- **Scripts:** the time limit of a call counts processor time, so a slow disk no longer ends a purchase halfway.
 
 ## New in 0.2.46
 

@@ -5,7 +5,7 @@ trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a c
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
 also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
 robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
-beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.46
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.47
 ([what changed](upgrading.md#from-0244-to-0246)).
 
 ## The resources
@@ -123,6 +123,7 @@ To pay players from your own activity:
 | `invite(instance_id, session)`, `join(instance_id, session)`, `leave(session, reason)` | Invitations and participants |
 | `finish(instance_id, character_id, {time_ms, cash?, rp?})` | A participant finished: paid at once by position. Refused unless the instance is active and the character still racing. `cash` and `rp` (0.2.40) replace the reward by position for this participant, so a co-op type decides each player's share; the per-instance caps still apply |
 | `start(instance_id)` | 0.2.40. A lobby with at least `min_players` goes to its countdown now (a type's own ready step). `create(..., {start_when_full = false})` keeps a full lobby waiting for it |
+| `finish_all(instance_id, {{character_id, time_ms, cash?, rp?, place?}, ...})` | 0.2.47 (`online.activities` 1.5). Everybody's finish at once, and the end of the activity. All of it is written down first, then paid one player at a time, so a call that is cut off or a restart loses nothing and pays nobody twice. `online.activity.ended` then has what each was paid |
 | `complete(instance_id, "finished" \| "cancelled")` | Ends the instance; participants still racing get the DNF reward on `finished` |
 | `instance(instance_id)`, `list()` | Snapshots |
 | `activity_of(character_id)` | 0.2.42 (`online.activities` 1.3.0). The instance id of the activity the character is in, or `nil`. Ask it before you offer your own activity to a player |
@@ -154,12 +155,12 @@ player's game. The game understands these:
 |---|---|---|
 | `online.notify` | `{text}` | A notification. `~y~`, `~b~`, `~s~` colour the text |
 | `online.objective` | `{text, x?, y?, z?}` | The objective line, and a GPS route when a point is given. `text = ""` clears it |
-| `online.blips` | `{layer, blips = {{id, kind, x, y, z}, ...}}` | Map blips for one layer (up to 32 characters), replacing that layer. `kind`: `home`, `race`, `race_finish`, `player`, `objective`, `objective_minor`, `vehicle`, and from 0.2.40 `mission`, `golf`, `pool` |
+| `online.blips` | `{layer, blips = {{id, kind, x, y, z}, ...}}` | Map blips for one layer (up to 32 characters), replacing that layer. `kind`: `home`, `race`, `race_finish`, `player`, `objective`, `objective_minor`, `vehicle`, and from 0.2.40 `mission`, `golf`, `pool`. 0.2.47 adds more: [Places on the map](reach-players.md#places-on-the-map) |
 
 From 0.2.41 the pause map shows a name when the pointer is over a SixM blip. The name comes from the
 blip's `kind` and the game's own text (for example Apartment, Races, Work for `mission`, Pool, Mini
 Golf, Player, Personal Vehicle), not from your data: free text is never shown on the map. The
-map's legend has a Free Roam section that lists these kinds. `online.chat`'s player actions add
+map has an Online tab from 0.2.47 that lists these kinds (up to 0.2.46 a Free Roam section). `online.chat`'s player actions add
 three events of their own (`online.player.waypoint`, `online.player.teleport`,
 `online.player.spectate`): see [Player actions](#player-actions-onlinechat).
 
@@ -187,10 +188,10 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
   `stage_resources`, with the exports `stage_done(run_id, stage)` and `fail(run_id, reason)`. That is
   how a minigame plugs into a mission.
 - **Lobby and ready.** `mission start <id>` opens a lobby or joins the open one; walking into a
-  start area joins an open lobby. The mission starts when everyone is ready (`mission ready`) or
+  start area joins an open lobby. From 0.2.47 **E** in the start area does all of it: Start with the pay, Ready and Leave. The mission starts when everyone is ready (`mission ready`) or
   when the lobby time runs out with at least `min_players` ready.
 - **Leaving the mission area** (0.2.41, `[abandon]`): see [Leaving the route](#leaving-the-route-abandon).
-- **Rewards** are paid only by `online.activities` (`finish` with each player's share). A player's
+- **Rewards** are paid only by `online.activities` (`finish_all` with each player's share). A player's
   share is the mission's reward times min(team, `full_team`) / `full_team`; nothing for a run that
   was too short or a player who took no part. Per account, kept in the store: a cooldown after a
   paid run, `daily_runs` per UTC day and daily cash and RP caps. `online.missions` holds no economy
@@ -205,7 +206,7 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
 | `mission kick <name>` | The host kicks at once; the others vote (a majority, at least two) |
 
 Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store`, `sixm.ui.send`,
-`commands.register`, `timers`; `online.activities` lists it in `type_resources`.
+`commands.register`, `timers`, and from 0.2.47 `sixm.interact`; `online.activities` lists it in `type_resources`.
 
 ## Races (online.races, 0.2.42)
 
@@ -474,7 +475,7 @@ vehicle.
 
 **Raising a wanted level (0.2.43).** `msix.combat.raise_wanted{session, level, label?}` (permission
 `sixm.wanted`) gives a playing player at least `level` (1-5) as a shared level labelled `label` (the
-game shows "Wanted: you are with <label>"). It never lowers a level and never spreads to passengers;
+game shows "Wanted: <label>", up to 0.2.46 "Wanted: you are with <label>"). It never lowers a level and never spreads to passengers;
 it is lost like any shared level (`sixm.wanted.changed` level 0, reason `escaped`). `false` when
 `[combat]` is off or the player is not playing. `online.robberies` uses it for everyone inside a
 place being robbed.
