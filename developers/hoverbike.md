@@ -86,10 +86,12 @@ A rocket counts as a weapon: PvP off, PvP protection and the protection after a 
 
 ## From your own script
 
-The example gives a bike to everyone who asks. To sell it, or keep it for one job, check that first and then spawn it yourself. Permission: `sixm.hoverbike`.
+The example gives a bike to everyone who asks. To sell it, or keep it for one job, check that first and then spawn it yourself. Permission: `sixm.hoverbike`, and `instances.read` for the line that finds the player's world.
 
 ```lua
-local bike = msix.hoverbike.spawn({character_id = character, location = {x = 120.0, y = -45.0, z = 32.0, heading = 90.0}})
+local world = msix.instances.of({character_id = character}).instance
+local bike = msix.hoverbike.spawn({character_id = character,
+  location = {x = 120.0, y = -45.0, z = 32.0, heading = 90.0, world = world}})   -- all five are needed
 ```
 
 | Function | What it does |
