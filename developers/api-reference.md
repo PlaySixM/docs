@@ -1,7 +1,7 @@
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.46. Functions marked
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.47. Functions marked
 **0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
@@ -155,6 +155,8 @@ if msix.has_permission("store") then ... end
 | `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**), people and cars on the street (**0.2.46**); experimental, [Shared world](shared-world.md) |
 | `sixm.interact` | `msix.interact.*`: press-E prompts (**0.2.46**, experimental, [Press E](press-e.md)) |
 | `sixm.players.client` | `msix.players.set_client_options` (**0.2.46**) |
+| `sixm.powers` | `msix.powers.*`: flight, super jumps, strength and heat vision (**0.2.47**, experimental, [Superpowers](powers.md)) |
+| `sixm.hoverbike` | `msix.hoverbike.*`: the flying bike with rockets (**0.2.47**, experimental, [Hoverbike](hoverbike.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -204,6 +206,10 @@ From **0.2.46**, for the people and cars on the street:
 `msix.interact.show{session, id, options, ...}`, `hide{session, id?}`, `supported{session}` and
 `react{session, entity, kind}` (permission `sixm.interact`, **0.2.46**), and the event `interact.used`
 `{session, id, option, resource}`. See [Press E](press-e.md).
+
+From **0.2.47**, off unless the server switches them on: `msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}`,
+`revoke`, `get`, `supported` and `enabled` ([Superpowers](powers.md)), and `msix.hoverbike.spawn{character_id, location, ...}`,
+`status`, `refill` and `enabled` ([Hoverbike](hoverbike.md)).
 
 ## SixM Online
 
@@ -346,10 +352,11 @@ after its character stops playing.
 
 - An error in an event handler, timer, command or export is logged with the file, line and a stack
   trace, and counted. A resource with 20 errors in 10 seconds is stopped.
-- Each call has a budget of 5,000,000 Lua instructions and 250 ms on a SixM server (the server
-  owner sets the time with `[gameplay] script_time_per_call_ms`, 50 to 1000; the time includes
-  database writes); loading the scripts, 50,000,000 instructions and 1 s. Exceeding it raises
-  `instruction limit exceeded` or `time limit exceeded`. Every other limit is in
+- Each call has a budget of 5,000,000 Lua instructions and 250 ms of processor time on a SixM server (the
+  owner sets the time with `[gameplay] script_time_per_call_ms`, 50 to 1000; up to 0.2.46 it was real time and
+  included database writes); loading the scripts, 50,000,000 instructions and 1 s. Exceeding it raises
+  `instruction limit exceeded` or `time limit exceeded`. `pcall` does not stop that error: the call ends where it was.
+  So pay one player in one call, and write down what you still owe before you pay it. Every other limit is in
   [Performance and limits](performance.md).
 - Each resource has 16 MiB of memory.
 - Removed from the standard library: `io`, `debug`, `package`, `dofile`, `loadfile`, `string.dump`,
@@ -413,6 +420,7 @@ first needs them (or at `s:start()`).
 | `s:command(name, args [, invoker])` | Runs a command, returns its reply; an error fails the test |
 | `s:try_command(name, args)` | Returns `ok, reply_or_error` |
 | `s:emit(event, payload [, source])` | A server event (any name, `session.*` included). With `source` (**0.2.46**) it comes from that other resource, as its `msix.emit` would send it |
+| `s:cut(name [, nth])` **0.2.47** | The time limit at a place you choose: the nth call from now on of a function (`"economy.grant"`) or of a dependency's export (`"online.activities.finish"`) does its work, then the script's call ends there. `pcall` does not stop it |
 | `s:advance(ms)` | Moves the clock; due timers fire in order; `msix.http` responses arrive |
 | `s:http_flush()`, `s:http_requests()` | Delivers `msix.http` responses now; the requests made so far |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |

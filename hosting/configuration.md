@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.46 server.
+listed keep their defaults. This page describes the SixM 0.2.47 server.
 
 ## The data directory
 
@@ -143,7 +143,7 @@ as SHA-256 hashes: `keys = [{ name = "panel", sha256 = "<64 hex>" }]`, and the i
 | `require_character_to_move` | true | Players choose or create a character before they move |
 | `max_characters` | 1 | One persistent character per account |
 | `duplicate_login` | `reject` | A second login of the same account is refused |
-| `script_time_per_call_ms` | `250` | Wall-clock limit for one script call, its database writes included (50 to 1000). Raise it on a slow host if the log shows `time limit exceeded` |
+| `script_time_per_call_ms` | `250` | The processor time one script call may use, in ms (50 to 1000). Waiting for the disk or for other programs hardly counts. A call that keeps waiting ends after 20 times this in real time (5 s with 250): the log says `time limit exceeded (real time: ...)`, and the disk or the machine is too slow. A plain `time limit exceeded` is a script that works too long: fix it, or raise this. Up to 0.2.46 this was real time, database writes included |
 | `appearance_file` | `runtime-capabilities.json` | What the client runtime supports |
 | `min_client_version` | none | 0.2.41.7: the oldest SixM release that may join, e.g. `"0.2.41.7"`. Older clients, and 0.2.41 and earlier (they name no release), are refused with "Update required: ... Restart SixM to update."; the launcher shows it before starting the game. Set it only once that release is out |
 
@@ -227,7 +227,7 @@ The 0.2.42 and 0.2.43 keys of the SixM Online resources, each set in the resourc
 ### `mode`, `[resources]`, `[client]` (SixM 0.2.38)
 
 `mode = "<name>"` at the top of the file (or `SIXM_MODE`, or `--server-mode`) layers a server mode
-under this file: `freeroam`, `online`, `roleplay` or `modes/<name>.toml`. `[resources] start` lists
+under this file: `freeroam`, `online`, `roleplay`, `heroes` (0.2.47) or `modes/<name>.toml`. `[resources] start` lists
 the resources to start (the others stay stopped). `[client]` holds the options sent to every
 player's game: name tags, keybinds, F8 menu sections, native HUD parts, world features. All three
 are described in [Server modes](../developers/server-modes.md).
@@ -518,6 +518,37 @@ every player sees the same. Off by default; every key, with examples, is on
 | `[[population.sites]]` | none | `name`, `instance`, `x`, `y`, `z`, `radius_m` (120), `despawn_after_s` (20), `max_extras` (32), `ambient_models`, and `[[population.sites.npcs]]` (`model`, `outfit`, `x`, `y`, `z`, `heading`, `behaviour`) |
 
 An unknown key or a value out of range stops the server with the key's name.
+
+### `[powers]` and `[hoverbike]` (SixM 0.2.47, experimental)
+
+Both are off unless `enabled = true`. Without it no resource can use them. A wrong value stops the server at start with
+the reason. How to set them up: [Superpowers](../developers/powers.md) and [Hoverbike](../developers/hoverbike.md).
+
+| `[powers]` | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | The switch |
+| `everyone` | none | What every player has without a resource: `"flight"`, `"jump"`, `"strength"`, `"heat_vision"` |
+| `allow` | all four | A power not listed is off, whatever a resource gives |
+| `flight_mps`, `jump_m`, `look` | 40, 15, none | For `everyone`, and for a grant without its own numbers: speed 5-80, jump 2-60, trail `none`, `sky`, `ember` or `storm` |
+| `safe_spawn_m` | 20 | No strength and no heat vision within this many metres of a spawn point. 0: everywhere |
+| `[[powers.safe]]` | | More such places: `x`, `y`, `z`, `radius` (at most 64) |
+| `[powers.strength]` | on | `players`, `people`, `cars`, `players_cars` (all `true`), `damage` (15), `damage_people` (35), `force` (1.0, 0.25-1.5) |
+| `[powers.heat_vision]` | on | `players`, `people`, `cars` (all `true`), `damage` (12 a second, 0-200), `damage_people` (40) |
+
+`mode = "heroes"` sets its own: `safe_spawn_m = 60`, strength `damage = 25` and `damage_people = 40`.
+
+| `[hoverbike]` | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | The switch |
+| `top_speed_mps`, `max_bikes` | 60, 16 | 15-75 with boost; 1-64 on the server at once |
+| `rockets`, `homing` | `true` | `homing = false`: straight rockets only |
+| `rocket_count`, `cooldown_s`, `reload_s` | 20, 1, 30 | `reload_s = 0`: only a script fills it up |
+| `lock_range_m` | 300 | 0-400 |
+| `flares`, `flare_count`, `flare_cooldown_s`, `flare_s` | `true`, 20, 5, 4 | `flare_s`: how long no rocket can lock the bike |
+| `damage_players`, `damage_vehicles`, `damage_people`, `blast_m` | 70, 450, 200, 6 | At the centre of the blast. 0: harmless |
+| `street_cars`, `street_people` | `true` | Whether rockets hit the shared street |
+| `burn_s`, `throw_force` | 8, 1.0 | 0-10 seconds of fire; 0-2 |
+| `safe_spawn_m`, `[[hoverbike.safe]]` | 40 | Places where no rocket is fired or hurts |
 
 ### `[http]`: letting resources call external services
 

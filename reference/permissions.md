@@ -45,6 +45,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
 | `sixm.cash.claim` | [`msix.combat.claim_cash`](msix.combat.md#msixcombatclaim_cash) |
+| `sixm.hoverbike` | [`msix.hoverbike.enabled`](msix.hoverbike.md#msixhoverbikeenabled), [`msix.hoverbike.spawn`](msix.hoverbike.md#msixhoverbikespawn), [`msix.hoverbike.status`](msix.hoverbike.md#msixhoverbikestatus), [`msix.hoverbike.refill`](msix.hoverbike.md#msixhoverbikerefill) |
 | `sixm.interact` | [`msix.interact.show`](msix.interact.md#msixinteractshow), [`msix.interact.hide`](msix.interact.md#msixinteracthide), [`msix.interact.supported`](msix.interact.md#msixinteractsupported), [`msix.interact.react`](msix.interact.md#msixinteractreact), [`msix.interact.page_key`](msix.interact.md#msixinteractpage_key) |
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
 | `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
@@ -57,6 +58,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sixm.players.spectate` | [`msix.players.spectate`](msix.players.md#msixplayersspectate) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
 | `sixm.players.wallet` | [`msix.players.game_wallet`](msix.players.md#msixplayersgame_wallet) |
+| `sixm.powers` | [`msix.powers.grant`](msix.powers.md#msixpowersgrant), [`msix.powers.revoke`](msix.powers.md#msixpowersrevoke), [`msix.powers.get`](msix.powers.md#msixpowersget), [`msix.powers.supported`](msix.powers.md#msixpowerssupported), [`msix.powers.enabled`](msix.powers.md#msixpowersenabled) |
 | `sixm.robbery_world` | [`msix.robbery_world.state`](msix.robbery_world.md#msixrobbery_worldstate), [`msix.robbery_world.reset`](msix.robbery_world.md#msixrobbery_worldreset), [`msix.robbery_world.hold`](msix.robbery_world.md#msixrobbery_worldhold), [`msix.robbery_world.client`](msix.robbery_world.md#msixrobbery_worldclient) |
 | `sixm.sound` | [`msix.sound.play`](msix.sound.md#msixsoundplay), [`msix.sound.move`](msix.sound.md#msixsoundmove), [`msix.sound.stop`](msix.sound.md#msixsoundstop) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |

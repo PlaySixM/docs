@@ -3,13 +3,14 @@
 All resources share the server's main thread. To keep one resource from slowing down everyone,
 every resource has budgets: time and instructions per call, memory, and a share of each server
 update. A resource that goes over a budget gets an error in that call; the server keeps running.
-This page lists the limits and what to avoid. SixM 0.2.41.
+This page lists the limits and what to avoid. SixM 0.2.47.
 
 ## The limits
 
 | Limit | Default | When it is reached |
 |---|---|---|
-| Time per call (a handler, timer, command, export or page method), database time included | **250 ms** on a SixM server (`[gameplay] script_time_per_call_ms`, 50 to 1000) | The call raises `time limit exceeded` |
+| Time per call (a handler, timer, command, export or page method) | **250 ms** of processor time on a SixM server (`[gameplay] script_time_per_call_ms`, 50 to 1000). Up to 0.2.46: real time, database time included | The call raises `time limit exceeded` and ends there, also inside a `pcall` |
+| Real time per call, waiting for the disk included | 5 s (20 times the number above) | `time limit exceeded (real time: ...)` |
 | Lua instructions per call | 5,000,000 | `instruction limit exceeded` |
 | Loading the scripts at start | 50,000,000 instructions and 1 s | The start fails |
 | Memory per resource | 16 MiB (`[limits] memory_mb` can lower it) | `not enough memory`; other resources are unaffected |
@@ -73,8 +74,8 @@ if ms > 5 then msix.log.warn(string.format("rebuild_leaderboard took %.1f ms", m
 ## When a call is too slow
 
 1. Read the error in the log: it names the file and line where the budget ran out.
-2. If the time limit is hit while writing the store on a slow disk, batch the writes first.
-   Raise `[gameplay] script_time_per_call_ms` only if the host's disk is the cause.
+2. If it says `(real time: ...)`, the disk or the machine is too slow. Batch the writes first. On a 0.2.46 or
+   older server a slow disk counts as script time: raise `[gameplay] script_time_per_call_ms` there.
 3. If the instruction limit is hit, the call does too much: split it over several timer runs.
 
 ## Why the limits exist

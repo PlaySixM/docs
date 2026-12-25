@@ -76,6 +76,18 @@ document.getElementById('buy').addEventListener('click', async () => {
 the `[client] ui` line in `resource.toml` (0.2.41), so the server sends it to players as generated.
 The 0.2.40 generator wrote neither: add both to a page made with it.
 
+From 0.2.47 a resource with a switch of its own can keep its pages back while it is off:
+
+```toml
+[client]
+ui = ["ui/shop"]
+ui_if = "enabled"   # sent only while enabled = true in config.toml (or in the server's [resource_config])
+```
+
+And a page that makes sense only in one place can stay out of **F8 > Online > Server Pages** with
+`"listed": false` in the `sixm` table of its `manifest.json`. Your resource still opens it with `online.page.open`.
+Players on 0.2.46 or older see it in the list all the same.
+
 ## What happens when a player joins
 
 1. After login, the server sends a short list of its pages: id, resource, version and a digest.

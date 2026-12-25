@@ -1,4 +1,4 @@
-# SixM scripting: the whole API for coding agents (SixM 0.2.46)
+# SixM scripting: the whole API for coding agents (SixM 0.2.47)
 
 SixM servers run resources: Lua 5.4 scripts on the server, like FiveM resources but server side only. This file holds the rules a resource must follow, the core guides and every msix.* function with its permission and errors. If something is not in this file, it does not exist: ask instead of inventing it.
 
@@ -750,6 +750,8 @@ only from the server. `msix.emit` refuses them, so no resource can fake a login 
 | `session.closed` | `session`, `account_id`, `reason` | The session ended |
 | `session.save` | `session`, `character_id` | Autosave, and before deactivation: write what you keep in memory |
 | `interact.used` | `session`, `id`, `option`, `resource` | A player pressed the key of a [prompt](press-e.md) (0.2.46). Keep only `info.source == "host"` and your own `resource` |
+| `powers.changed`, `powers.hit` | `session`, `power`, ... | A player took off, landed or hit something with a [superpower](powers.md) (0.2.47) |
+| `hoverbike.fired`, `hoverbike.hit` | `session`, `entity`, ... | A [hoverbike](hoverbike.md) rocket was fired or hit something (0.2.47) |
 | `resource.started`, `resource.stopped` | `id` | Any resource started or stopped |
 | `resource.stop` | `id` | Only to the stopping resource, before it unloads |
 
@@ -1029,7 +1031,8 @@ on an idle SSD, but ten or twenty times that on a busy disk. Reads are much chea
   on `session.save`, or when the character leaves.
 - Spread big jobs over several `msix.timer.after` calls.
 
-A script call's time budget (250 ms by default on a SixM server) includes its database time.
+A script call has 250 ms by default on a SixM server. Up to 0.2.46 that includes its database time; from 0.2.47 waiting
+for the disk hardly counts.
 [Performance and limits](performance.md) has the rest.
 
 ## Per-character data: the store or `characters.data`?
@@ -1493,6 +1496,7 @@ Your script runs on the server. This page shows what it can make one player see 
 | A line of text on their screen | [`msix.players.notify`](../reference/msix.players.md) | Older servers too |
 | A text they can answer | [`online.messages`](#a-text-with-replies) | 0.2.46 |
 | A route on their map | [`online.player.waypoint`](#a-route-on-the-map) | Older servers too |
+| Icons on their map | [`online.blips`](#places-on-the-map) | Older servers too, more kinds from 0.2.47 |
 | A task that stays on screen | [`online.objective`](#a-task-on-screen) | Older servers too |
 | Your page, opened for them | [`online.page.open`](#open-your-page) | Older servers too |
 | An animation others see | [`online.social`](#an-animation) | 0.2.46 |
@@ -1545,6 +1549,40 @@ msix.ui.send({session = session, name = "online.player.waypoint", data = {x = 10
 ```
 
 It sets the game's own waypoint once. The player can move or remove it. Permission: `sixm.ui.send`, like everything that uses `msix.ui.send`.
+
+## Places on the map
+
+```lua
+msix.ui.send({session = session, name = "online.blips", data = {layer = "acme_jobs", blips = {
+  {id = "depot", kind = "mission", as = "courier", x = -1622.4, y = 437.3, z = 3.4},
+  {id = "shop", kind = "business_sale", x = -816.0, y = -242.6, z = 2.9},
+}}})
+msix.ui.send({session = session, name = "online.blips", data = {layer = "acme_jobs", blips = {}}})   -- take them away
+```
+
+- **`layer`** is your own name for this group of icons. Sending it again replaces the whole group. Put your resource's name in it, so two resources never use the same one.
+- **`kind`** gives the icon and the name on the map. The names come from the game, in the player's language. You cannot write your own.
+- **`as`** is for the new kinds: players on 0.2.47 see `as`, older ones see `kind`. Without `as`, an older game leaves out a kind it does not know.
+
+| kind | Name on the map | On the minimap |
+|---|---|---|
+| `player` | Player | Always |
+| `home`, `vehicle` | Apartment, Personal Vehicle | Always |
+| `race`, `pool`, `golf` | Races, Pool, Mini Golf | Always |
+| `mission` | Work | Always |
+| `objective`, `objective_minor`, `race_finish` | The game's own | Always |
+| `courier`, `taxi` (0.2.47) | Courier, Taxi | Always: for the place to drive to now |
+| `home_sale`, `business_sale` (0.2.47) | For Sale | When near |
+| `business` (0.2.47) | Investments | When near |
+| `supplier`, `dealer`, `pawn`, `yard` (0.2.47) | Stash House, Narcotics, Pawn Shop, Scrapyard | When near |
+| `robbery`, `mission_start`, `car_meet` (0.2.47) | Robbery, Work, Car Meet | When near |
+
+On the big map all of them show. Players find them in its **Online** tab and choose with **O** what the map shows.
+
+- One message holds about 50 places. A larger one is not sent, and only the server's log says so (`ui_event_dropped`). Use a second layer.
+- A player's game shows 256 icons of all layers together (96 before 0.2.47).
+- Send a layer when it changed, not on a timer.
+- A place on the map is known to the player. Leave out what they should find.
 
 ## A task on screen
 
@@ -1943,7 +1981,7 @@ trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a c
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
 also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
 robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
-beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.46
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.47
 ([what changed](upgrading.md#from-0244-to-0246)).
 
 ## The resources
@@ -2061,6 +2099,7 @@ To pay players from your own activity:
 | `invite(instance_id, session)`, `join(instance_id, session)`, `leave(session, reason)` | Invitations and participants |
 | `finish(instance_id, character_id, {time_ms, cash?, rp?})` | A participant finished: paid at once by position. Refused unless the instance is active and the character still racing. `cash` and `rp` (0.2.40) replace the reward by position for this participant, so a co-op type decides each player's share; the per-instance caps still apply |
 | `start(instance_id)` | 0.2.40. A lobby with at least `min_players` goes to its countdown now (a type's own ready step). `create(..., {start_when_full = false})` keeps a full lobby waiting for it |
+| `finish_all(instance_id, {{character_id, time_ms, cash?, rp?, place?}, ...})` | 0.2.47 (`online.activities` 1.5). Everybody's finish at once, and the end of the activity. All of it is written down first, then paid one player at a time, so a call that is cut off or a restart loses nothing and pays nobody twice. `online.activity.ended` then has what each was paid |
 | `complete(instance_id, "finished" \| "cancelled")` | Ends the instance; participants still racing get the DNF reward on `finished` |
 | `instance(instance_id)`, `list()` | Snapshots |
 | `activity_of(character_id)` | 0.2.42 (`online.activities` 1.3.0). The instance id of the activity the character is in, or `nil`. Ask it before you offer your own activity to a player |
@@ -2092,12 +2131,12 @@ player's game. The game understands these:
 |---|---|---|
 | `online.notify` | `{text}` | A notification. `~y~`, `~b~`, `~s~` colour the text |
 | `online.objective` | `{text, x?, y?, z?}` | The objective line, and a GPS route when a point is given. `text = ""` clears it |
-| `online.blips` | `{layer, blips = {{id, kind, x, y, z}, ...}}` | Map blips for one layer (up to 32 characters), replacing that layer. `kind`: `home`, `race`, `race_finish`, `player`, `objective`, `objective_minor`, `vehicle`, and from 0.2.40 `mission`, `golf`, `pool` |
+| `online.blips` | `{layer, blips = {{id, kind, x, y, z}, ...}}` | Map blips for one layer (up to 32 characters), replacing that layer. `kind`: `home`, `race`, `race_finish`, `player`, `objective`, `objective_minor`, `vehicle`, and from 0.2.40 `mission`, `golf`, `pool`. 0.2.47 adds more: [Places on the map](reach-players.md#places-on-the-map) |
 
 From 0.2.41 the pause map shows a name when the pointer is over a SixM blip. The name comes from the
 blip's `kind` and the game's own text (for example Apartment, Races, Work for `mission`, Pool, Mini
 Golf, Player, Personal Vehicle), not from your data: free text is never shown on the map. The
-map's legend has a Free Roam section that lists these kinds. `online.chat`'s player actions add
+map has an Online tab from 0.2.47 that lists these kinds (up to 0.2.46 a Free Roam section). `online.chat`'s player actions add
 three events of their own (`online.player.waypoint`, `online.player.teleport`,
 `online.player.spectate`): see [Player actions](#player-actions-onlinechat).
 
@@ -2125,10 +2164,10 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
   `stage_resources`, with the exports `stage_done(run_id, stage)` and `fail(run_id, reason)`. That is
   how a minigame plugs into a mission.
 - **Lobby and ready.** `mission start <id>` opens a lobby or joins the open one; walking into a
-  start area joins an open lobby. The mission starts when everyone is ready (`mission ready`) or
+  start area joins an open lobby. From 0.2.47 **E** in the start area does all of it: Start with the pay, Ready and Leave. The mission starts when everyone is ready (`mission ready`) or
   when the lobby time runs out with at least `min_players` ready.
 - **Leaving the mission area** (0.2.41, `[abandon]`): see [Leaving the route](#leaving-the-route-abandon).
-- **Rewards** are paid only by `online.activities` (`finish` with each player's share). A player's
+- **Rewards** are paid only by `online.activities` (`finish_all` with each player's share). A player's
   share is the mission's reward times min(team, `full_team`) / `full_team`; nothing for a run that
   was too short or a player who took no part. Per account, kept in the store: a cooldown after a
   paid run, `daily_runs` per UTC day and daily cash and RP caps. `online.missions` holds no economy
@@ -2143,7 +2182,7 @@ Small jobs several players do together, as activity type `mission.coop` of `onli
 | `mission kick <name>` | The host kicks at once; the others vote (a majority, at least two) |
 
 Grants: `instances.read`, `vehicles.read`, `world.read`, `sessions.read`, `store`, `sixm.ui.send`,
-`commands.register`, `timers`; `online.activities` lists it in `type_resources`.
+`commands.register`, `timers`, and from 0.2.47 `sixm.interact`; `online.activities` lists it in `type_resources`.
 
 ## Races (online.races, 0.2.42)
 
@@ -2412,7 +2451,7 @@ vehicle.
 
 **Raising a wanted level (0.2.43).** `msix.combat.raise_wanted{session, level, label?}` (permission
 `sixm.wanted`) gives a playing player at least `level` (1-5) as a shared level labelled `label` (the
-game shows "Wanted: you are with <label>"). It never lowers a level and never spreads to passengers;
+game shows "Wanted: <label>", up to 0.2.46 "Wanted: you are with <label>"). It never lowers a level and never spreads to passengers;
 it is lost like any shared level (`sixm.wanted.changed` level 0, reason `escaped`). `false` when
 `[combat]` is off or the player is not playing. `online.robberies` uses it for everyone inside a
 place being robbed.
@@ -3371,6 +3410,18 @@ document.getElementById('buy').addEventListener('click', async () => {
 the `[client] ui` line in `resource.toml` (0.2.41), so the server sends it to players as generated.
 The 0.2.40 generator wrote neither: add both to a page made with it.
 
+From 0.2.47 a resource with a switch of its own can keep its pages back while it is off:
+
+```toml
+[client]
+ui = ["ui/shop"]
+ui_if = "enabled"   # sent only while enabled = true in config.toml (or in the server's [resource_config])
+```
+
+And a page that makes sense only in one place can stay out of **F8 > Online > Server Pages** with
+`"listed": false` in the `sixm` table of its `manifest.json`. Your resource still opens it with `online.page.open`.
+Players on 0.2.46 or older see it in the list all the same.
+
 ## What happens when a player joins
 
 1. After login, the server sends a short list of its pages: id, resource, version and a digest.
@@ -3461,7 +3512,7 @@ Page: developers/testing.md
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.46.
+needed. SixM 0.2.47.
 
 ```text
 sixm-server --test-resource resources/acme.taxi
@@ -3519,7 +3570,7 @@ resource's scripts run when the case first needs them: a command, an event, a pa
 | `s:dependency(id, {exports = {name = fn}})` | Provides a declared dependency and its exports |
 | `s:config{key = value}` | Overrides keys of `config.toml` |
 | `s:deny(permission)` | A server that did not grant it |
-| `s:menu{mode, roles, features}` **0.2.43** | The server's `[menu]` table for `msix.menu.*`; `s:player{roles = {...}}` gives a player roles, `s:menu_policy(session)` and `s:menu_set(session, t)` call `msix.menu.*` as the resource would. `s:player{game_wallet = {...}}` is what `msix.players.game_wallet` returns. Stub `msix.npcs.*` and `msix.combat.raise_wanted` with `s:stub` |
+| `s:menu{mode, roles, features}` **0.2.43** | The server's `[menu]` table for `msix.menu.*`; `s:player{roles = {...}}` gives a player roles, `s:menu_policy(session)` and `s:menu_set(session, t)` call `msix.menu.*` as the resource would. `s:player{game_wallet = {...}}` is what `msix.players.game_wallet` returns. Stub `msix.npcs.*`, `msix.powers.*`, `msix.hoverbike.*` and `msix.combat.raise_wanted` with `s:stub` |
 | `s:player{session, name, character_id?, account_id?}` | A player who is online (any time) |
 
 **Drive:**
@@ -3529,6 +3580,7 @@ resource's scripts run when the case first needs them: a command, an event, a pa
 | `s:command(name, args [, invoker])` | Runs a command and returns its reply; an error fails the test. For a player command, put the session first in `args` and pass `{name = "Ada", console = false}` |
 | `s:try_command(name, args [, invoker])` | Returns `ok, reply_or_error` |
 | `s:emit(event, payload [, source])` | A server event, `session.*` included. With `source` (**0.2.46**) it comes from that other resource, so you can test your `info.source` check |
+| `s:cut(name [, nth])` **0.2.47** | Ends a call at its time limit at a place you choose: `s:cut("economy.grant")` lets the next payment go through and stops the script right after it. `pcall` does not help, as on a real server. Use it to test that nobody is paid twice or not at all |
 | `s:advance(ms)` | Moves the clock; due timers fire in order |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
 | `s:export(name, ...)` | Calls one of the resource's exports |
@@ -3643,13 +3695,14 @@ Page: developers/performance.md
 All resources share the server's main thread. To keep one resource from slowing down everyone,
 every resource has budgets: time and instructions per call, memory, and a share of each server
 update. A resource that goes over a budget gets an error in that call; the server keeps running.
-This page lists the limits and what to avoid. SixM 0.2.41.
+This page lists the limits and what to avoid. SixM 0.2.47.
 
 ## The limits
 
 | Limit | Default | When it is reached |
 |---|---|---|
-| Time per call (a handler, timer, command, export or page method), database time included | **250 ms** on a SixM server (`[gameplay] script_time_per_call_ms`, 50 to 1000) | The call raises `time limit exceeded` |
+| Time per call (a handler, timer, command, export or page method) | **250 ms** of processor time on a SixM server (`[gameplay] script_time_per_call_ms`, 50 to 1000). Up to 0.2.46: real time, database time included | The call raises `time limit exceeded` and ends there, also inside a `pcall` |
+| Real time per call, waiting for the disk included | 5 s (20 times the number above) | `time limit exceeded (real time: ...)` |
 | Lua instructions per call | 5,000,000 | `instruction limit exceeded` |
 | Loading the scripts at start | 50,000,000 instructions and 1 s | The start fails |
 | Memory per resource | 16 MiB (`[limits] memory_mb` can lower it) | `not enough memory`; other resources are unaffected |
@@ -3713,8 +3766,8 @@ if ms > 5 then msix.log.warn(string.format("rebuild_leaderboard took %.1f ms", m
 ## When a call is too slow
 
 1. Read the error in the log: it names the file and line where the budget ran out.
-2. If the time limit is hit while writing the store on a slow disk, batch the writes first.
-   Raise `[gameplay] script_time_per_call_ms` only if the host's disk is the cause.
+2. If it says `(real time: ...)`, the disk or the machine is too slow. Batch the writes first. On a 0.2.46 or
+   older server a slow disk counts as script time: raise `[gameplay] script_time_per_call_ms` there.
 3. If the instruction limit is hit, the call does too much: split it over several timer runs.
 
 ## Why the limits exist
@@ -3728,11 +3781,106 @@ to the API.
 
 Page: developers/upgrading.md
 
-# Upgrading to SixM 0.2.46
+# Upgrading to SixM 0.2.47
 
-What changes for server owners and resource developers in SixM 0.2.46, and between 0.2.40, 0.2.41,
-0.2.42 and 0.2.43. Coming from a server older than 0.2.43? Read those parts too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
+What changes for server owners and resource developers in SixM 0.2.47, and in the versions before it back to
+0.2.40. Coming from an older server? Read the parts in between too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.46 to 0.2.47
+
+The server updates itself and SixM's resources, as before. It never changes your `gameplay.toml`, and it does not touch files you edited.
+
+**Short version:** make a backup, [add one permission to four lines](#four-lines-under-grants), restart, read the log for lines that start with `resource_`.
+
+### Four lines under `[grants]`
+
+Is there a line for `online.races`, `online.street`, `online.jobs.taxi` or `online.missions` under `[grants]` in your `gameplay.toml`? Then make it look like this:
+
+```toml
+"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact", "sixm.npcs"]
+"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact", "sixm.npcs"]
+"online.jobs.taxi" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs"]
+"online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+```
+
+New are `"sixm.npcs"` in the first three and `"sixm.interact"` in the last one. Without them these four stay at their old version, and the log says `resource_held`. The City page (`online.city`) then waits for the taxi job.
+
+Already updated? Add them and restart. The server then updates the rest. You have a `mode` line and no such lines? Then there is nothing to add: the mode brings the permissions.
+
+SixM's own lines for `online.dealer` and `online.furniture` now name `"timers"` too. You do not have to add it: every resource may use timers.
+
+### What is different on your server
+
+| What | Before | Now |
+|---|---|---|
+| Taxi | A dollar for every 24 m | A dollar for every 8 m (`per_m` in the resource's `config.toml`) |
+| Taxi and courier stops | Within 15 m | Within 25 m (`stop_radius_m`) |
+| Races | No limit on prize money | At most $10,000 an hour and $50,000 a day for each account, and less for the same small group again and again (`[limits.types.race]` of `online.activities`) |
+| Races | Only your own car | A car taken from the street counts too |
+| Missions | `/mission` or walk in | Press **E** at the start to open a lobby, get ready or leave |
+| People on the street | Everyone could be asked to buy | Only after the player chose **Sell to people**, and about a third of them buy (`buyers` of `online.underworld`) |
+| Map | Places showed when near | Races, missions, businesses, dealers, suppliers, pawn shops, yards, banks and homes are on the whole map |
+
+To set another taxi price, for example:
+
+```toml
+[resource_config."online.jobs.taxi"]
+per_m = 12
+```
+
+Do not leave `online.activities` behind. Version 1.5 belongs together with the new `online.missions`, `online.pool` and `online.minigolf`. If you edited one of them, the log says `resource_outdated`.
+
+### The time limit of scripts
+
+`script_time_per_call_ms` under `[gameplay]` now counts the time the processor works for a script, not the time on the clock. Waiting for a slow disk or for other programs hardly counts. The default is still 250.
+
+- `time limit exceeded`: the script works too long in one go. Fix the script, or raise the number.
+- `time limit exceeded (real time: ...)`: the script waited more than about 5 seconds. The disk or the machine is too slow.
+
+Did you raise the number because of a slow disk? You can take that line out again.
+
+### What you may want to add
+
+- **[A superhero server](powers.md):** players fly, throw cars and use heat vision. One line in `gameplay.toml`. Off unless you switch it on.
+- **[The hoverbike](hoverbike.md):** a flying bike with rockets. Off unless you switch it on.
+- **Discord status.** Players' Discord profiles can show the server they play on. To keep your server off them:
+
+```toml
+[presence]
+enabled = false
+```
+
+- **No Online tab on the map.** The game's own map has a new tab with the places of SixM. To hide it:
+
+```toml
+[client.hud]
+hide = ["online_map"]
+```
+
+You already have a `hide` list? Add `"online_map"` to it.
+
+### For people who write scripts
+
+| New | What it does |
+|---|---|
+| [Places on the map](reach-players.md#places-on-the-map) | New kinds of icons for `online.blips`, and `as` for players with an older SixM |
+| [`msix.powers.*`](../reference/msix.powers.md) | Gives a player [superpowers](powers.md) |
+| [`msix.hoverbike.*`](../reference/msix.hoverbike.md) | Spawns and refills a [hoverbike](hoverbike.md) |
+| `finish_all` of `online.activities` | Finishes an activity for everybody at once. It writes down first what everyone gets, then pays one player at a time |
+| `s:cut(name, nth)` in tests | Ends a call at its time limit at the place you choose |
+
+A call that runs into its time limit stops where it is, and `pcall` does not catch that. So pay one player in one call, and write down what you still owe before you pay it.
+
+Old scripts keep working. Nothing was removed.
+
+### Players with an older launcher
+
+They can still join a 0.2.47 server. They have no Online tab on the map, no powers and no hoverbike rockets.
+
+### How to go back to 0.2.46
+
+As [described below](#how-to-go-back), with `SIXM_VERSION=0.2.46`.
 
 ## From 0.2.44 to 0.2.46
 
@@ -4342,7 +4490,7 @@ Page: developers/api-reference.md
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.46. Functions marked
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.47. Functions marked
 **0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 
@@ -4496,6 +4644,8 @@ if msix.has_permission("store") then ... end
 | `sixm.npcs` | `msix.npcs.*`: shared NPC sites (**0.2.43**), people and cars on the street (**0.2.46**); experimental, [Shared world](shared-world.md) |
 | `sixm.interact` | `msix.interact.*`: press-E prompts (**0.2.46**, experimental, [Press E](press-e.md)) |
 | `sixm.players.client` | `msix.players.set_client_options` (**0.2.46**) |
+| `sixm.powers` | `msix.powers.*`: flight, super jumps, strength and heat vision (**0.2.47**, experimental, [Superpowers](powers.md)) |
+| `sixm.hoverbike` | `msix.hoverbike.*`: the flying bike with rockets (**0.2.47**, experimental, [Hoverbike](hoverbike.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -4545,6 +4695,10 @@ From **0.2.46**, for the people and cars on the street:
 `msix.interact.show{session, id, options, ...}`, `hide{session, id?}`, `supported{session}` and
 `react{session, entity, kind}` (permission `sixm.interact`, **0.2.46**), and the event `interact.used`
 `{session, id, option, resource}`. See [Press E](press-e.md).
+
+From **0.2.47**, off unless the server switches them on: `msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}`,
+`revoke`, `get`, `supported` and `enabled` ([Superpowers](powers.md)), and `msix.hoverbike.spawn{character_id, location, ...}`,
+`status`, `refill` and `enabled` ([Hoverbike](hoverbike.md)).
 
 ## SixM Online
 
@@ -4687,10 +4841,11 @@ after its character stops playing.
 
 - An error in an event handler, timer, command or export is logged with the file, line and a stack
   trace, and counted. A resource with 20 errors in 10 seconds is stopped.
-- Each call has a budget of 5,000,000 Lua instructions and 250 ms on a SixM server (the server
-  owner sets the time with `[gameplay] script_time_per_call_ms`, 50 to 1000; the time includes
-  database writes); loading the scripts, 50,000,000 instructions and 1 s. Exceeding it raises
-  `instruction limit exceeded` or `time limit exceeded`. Every other limit is in
+- Each call has a budget of 5,000,000 Lua instructions and 250 ms of processor time on a SixM server (the
+  owner sets the time with `[gameplay] script_time_per_call_ms`, 50 to 1000; up to 0.2.46 it was real time and
+  included database writes); loading the scripts, 50,000,000 instructions and 1 s. Exceeding it raises
+  `instruction limit exceeded` or `time limit exceeded`. `pcall` does not stop that error: the call ends where it was.
+  So pay one player in one call, and write down what you still owe before you pay it. Every other limit is in
   [Performance and limits](performance.md).
 - Each resource has 16 MiB of memory.
 - Removed from the standard library: `io`, `debug`, `package`, `dofile`, `loadfile`, `string.dump`,
@@ -4754,6 +4909,7 @@ first needs them (or at `s:start()`).
 | `s:command(name, args [, invoker])` | Runs a command, returns its reply; an error fails the test |
 | `s:try_command(name, args)` | Returns `ok, reply_or_error` |
 | `s:emit(event, payload [, source])` | A server event (any name, `session.*` included). With `source` (**0.2.46**) it comes from that other resource, as its `msix.emit` would send it |
+| `s:cut(name [, nth])` **0.2.47** | The time limit at a place you choose: the nth call from now on of a function (`"economy.grant"`) or of a dependency's export (`"online.activities.finish"`) does its work, then the script's call ends there. `pcall` does not stop it |
 | `s:advance(ms)` | Moves the clock; due timers fire in order; `msix.http` responses arrive |
 | `s:http_flush()`, `s:http_requests()` | Delivers `msix.http` responses now; the requests made so far |
 | `s:ui(method, params, session)` | Calls a page method as that player: `{ok = true, result}` or `{ok = false, code, message}` |
@@ -8716,7 +8872,7 @@ Permission: `sixm.wanted`. New in SixM 0.2.43. Status: alpha server contract.
 |---|---|
 | `session` | string |
 | `level` | integer 1-5 |
-| `label` | string? (at most 48 bytes; the game shows "Wanted: you are with <label>") |
+| `label` | string? (at most 48 bytes; the game shows "Wanted: <label>", up to 0.2.46 "Wanted: you are with <label>") |
 
 Raises: combat.raise_wanted expects {session = string, level = 1-5, label = string (at most 48 bytes)?}.
 
@@ -9735,6 +9891,221 @@ The functions on this page raise no coded errors; the messages under each functi
 
 ---
 
+Page: reference/msix.powers.md
+
+# msix.powers: Superpowers (0.2.47)
+
+Flight, super jumps, super strength and heat vision for a player, seen by everyone near. Off unless [powers] enabled = true.
+
+Guide: [Superpowers and the superhero server](../developers/powers.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- Everyone can fly and super-jump. gameplay.toml: [powers] enabled = true
+msix.on("session.character_activated", function(e)
+  local ok = msix.powers.grant({session = e.session, powers = {"flight", "jump"}, look = "sky", flight_mps = 45})
+  if not ok then msix.players.notify({session = e.session, text = "Flying needs SixM 0.2.47.", kind = "info"}) end
+end)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.powers.grant`](#msixpowersgrant) | `sixm.powers` |
+| [`msix.powers.revoke`](#msixpowersrevoke) | `sixm.powers` |
+| [`msix.powers.get`](#msixpowersget) | `sixm.powers` |
+| [`msix.powers.supported`](#msixpowerssupported) | `sixm.powers` |
+| [`msix.powers.enabled`](#msixpowersenabled) | `sixm.powers` |
+
+### msix.powers.grant
+
+```lua
+msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}
+```
+
+Returns true, or false when [powers] is off on this server, the player's launcher is older than 0.2.47, or they are not in the world yet: grant on session.character_activated. Gives the player these powers in place of what your resource gave them before. Several resources may give powers: the player has all of them, the higher numbers and the newest look. A power that [powers] allow leaves out stays off. A grant ends when the character stops playing or your resource stops.
+
+Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `powers` | list of "flight", "jump", "strength", "heat_vision" |
+| `look` | string? ("none", "sky", "ember", "storm": the trail behind a flyer) |
+| `flight_mps` | number? 5-80 (top speed with the boost, in metres a second; default: [powers] flight_mps) |
+| `jump_m` | number? 2-60 (height of a super jump; default: [powers] jump_m) |
+
+Raises: powers.grant({session, powers, look, flight_mps, jump_m}), powers.grant: powers is a list of "flight", "jump", "strength", "heat_vision".
+
+### msix.powers.revoke
+
+```lua
+msix.powers.revoke{session, powers?}
+```
+
+Returns true when your resource had given some. A player in the air is brought down, not dropped.
+
+Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `powers` | list of "flight", "jump", "strength", "heat_vision" (optional; left out: everything your resource gave)? |
+
+Raises: powers.revoke({session, powers}).
+
+### msix.powers.get
+
+```lua
+msix.powers.get{session}
+```
+
+Returns {powers, look, flight_mps, jump_m}: what the player has now, from every resource and from [powers] everyone.
+
+Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: powers.get({session}).
+
+### msix.powers.supported
+
+```lua
+msix.powers.supported{session}
+```
+
+Returns boolean. Whether this player can have powers: [powers] is on and their launcher is 0.2.47 or newer.
+
+Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: powers.supported({session}).
+
+### msix.powers.enabled
+
+```lua
+msix.powers.enabled()
+```
+
+Returns boolean. Whether [powers] enabled = true on this server.
+
+Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contract.
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
+Page: reference/msix.hoverbike.md
+
+# msix.hoverbike: Hoverbike (0.2.47)
+
+A flying bike with rockets and flares. Off unless [hoverbike] enabled = true.
+
+Guide: [Hoverbike](../developers/hoverbike.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- Full rockets again, for a player who rides a hoverbike.
+local left = msix.hoverbike.status({session = session})
+if left and left.rockets == 0 then
+  msix.hoverbike.refill({session = session})
+end
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.hoverbike.enabled`](#msixhoverbikeenabled) | `sixm.hoverbike` |
+| [`msix.hoverbike.spawn`](#msixhoverbikespawn) | `sixm.hoverbike` |
+| [`msix.hoverbike.status`](#msixhoverbikestatus) | `sixm.hoverbike` |
+| [`msix.hoverbike.refill`](#msixhoverbikerefill) | `sixm.hoverbike` |
+
+### msix.hoverbike.enabled
+
+```lua
+msix.hoverbike.enabled()
+```
+
+Returns boolean. Whether [hoverbike] enabled = true on this server.
+
+Permission: `sixm.hoverbike`. New in SixM 0.2.47. Status: experimental server contract.
+
+### msix.hoverbike.spawn
+
+```lua
+msix.hoverbike.spawn{character_id, location, idle_despawn_s?, replace?, generation?, bound?}
+```
+
+Returns {vehicle_id, generation}: a hoverbike with the character on it, like msix.vehicles.spawn_driven. Then it is a vehicle like any other: msix.vehicles.get, despawn, leave.
+
+Permission: `sixm.hoverbike`. New in SixM 0.2.47. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `character_id` | string |
+| `location` | {x, y, z, heading, world} |
+| `idle_despawn_s` | integer 0-86400? |
+| `replace` | vehicle id? |
+| `generation` | decimal string? (with replace) |
+| `bound` | boolean? (default true): false keeps the bike when its character stops playing |
+
+Raises: `off` ([hoverbike] enabled is not true in gameplay.toml), `limit` (no more hoverbikes on this server now), `occupied` (previous car still has occupants), `stale` (previous car not owned by this resource and character).
+
+### msix.hoverbike.status
+
+```lua
+msix.hoverbike.status{session}
+```
+
+Returns {entity, rockets, flares} of the hoverbike the player rides, or nil when they ride none.
+
+Permission: `sixm.hoverbike`. New in SixM 0.2.47. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: hoverbike.status({session}).
+
+### msix.hoverbike.refill
+
+```lua
+msix.hoverbike.refill{session, rockets?, flares?}
+```
+
+Returns true; false when hoverbikes are off or the player is not in the world. Sets how many rockets and flares the player has left.
+
+Permission: `sixm.hoverbike`. New in SixM 0.2.47. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `rockets` | integer? 0-200 (left out: full) |
+| `flares` | integer? 0-200 (left out: full) |
+
+Raises: hoverbike.refill({session, rockets = 0-200?, flares = 0-200?}).
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
 Page: reference/events.md
 
 # Server events
@@ -9784,6 +10155,10 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `sixm.menu.blocked` | server (gameplay.toml [menu]): a player tried an F8 menu feature the policy blocks; at most once per player and feature every 2 s (0.2.43) | `session`, `character_id`, `feature`, `method`, `source` |
 | `sixm.wallet.rise` | server ([economy] game_wallet and NPC loot): a rise of a player's game wallet that the NPC-loot rules did not credit (no kill, too large, no kill data); or one a resource claimed with msix.combat.claim_cash (outcome claimed); a robbery resource counts it as its take (0.2.43) | `session`, `character_id`, `rise`, `outcome` |
 | `interact.used` | server (msix.interact): a player pressed the key of a prompt a resource shows them, after the server checked it: the prompt is still shown, the option exists and the player is close (0.2.46). Every resource hears it: keep only info.source == "host" and resource == msix.resource.id. entity: the NPC, or player: the other player, when the prompt sits on one; unchecked = true for a prompt on object models, whose place the server cannot check | `session`, `id`, `option`, `resource`, `entity?`, `player?`, `unchecked?` |
+| `powers.changed` | server (msix.powers): a player took off or landed, began or ended a super jump or heat vision, or lifted or let go of something with super strength; power and active say which (0.2.47) | `session`, `power`, `active` |
+| `powers.hit` | server (msix.powers): a player hit something with super strength or heat vision; kind is "car", "person" or "player" (then victim is their session), power is "strength" or "heat_vision". Heat vision: at most once a second for the same body (0.2.47) | `session`, `power`, `entity`, `kind`, `victim?` |
+| `hoverbike.fired` | server (msix.hoverbike): a player fired a rocket. target: the vehicle it locked, 0 for a straight rocket; rockets: how many are left (0.2.47) | `session`, `entity`, `target`, `rockets` |
+| `hoverbike.hit` | server (msix.hoverbike): a rocket hit someone. session: the shooter; victim: the session of the player who was hit; for the street there is no victim, but kind = "car" or "person" (0.2.47) | `session`, `victim?`, `entity`, `in_vehicle`, `damage`, `direct`, `kind?` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.
 
@@ -9836,6 +10211,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
 | `sixm.cash.claim` | [`msix.combat.claim_cash`](msix.combat.md#msixcombatclaim_cash) |
+| `sixm.hoverbike` | [`msix.hoverbike.enabled`](msix.hoverbike.md#msixhoverbikeenabled), [`msix.hoverbike.spawn`](msix.hoverbike.md#msixhoverbikespawn), [`msix.hoverbike.status`](msix.hoverbike.md#msixhoverbikestatus), [`msix.hoverbike.refill`](msix.hoverbike.md#msixhoverbikerefill) |
 | `sixm.interact` | [`msix.interact.show`](msix.interact.md#msixinteractshow), [`msix.interact.hide`](msix.interact.md#msixinteracthide), [`msix.interact.supported`](msix.interact.md#msixinteractsupported), [`msix.interact.react`](msix.interact.md#msixinteractreact), [`msix.interact.page_key`](msix.interact.md#msixinteractpage_key) |
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
 | `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
@@ -9848,6 +10224,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sixm.players.spectate` | [`msix.players.spectate`](msix.players.md#msixplayersspectate) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
 | `sixm.players.wallet` | [`msix.players.game_wallet`](msix.players.md#msixplayersgame_wallet) |
+| `sixm.powers` | [`msix.powers.grant`](msix.powers.md#msixpowersgrant), [`msix.powers.revoke`](msix.powers.md#msixpowersrevoke), [`msix.powers.get`](msix.powers.md#msixpowersget), [`msix.powers.supported`](msix.powers.md#msixpowerssupported), [`msix.powers.enabled`](msix.powers.md#msixpowersenabled) |
 | `sixm.robbery_world` | [`msix.robbery_world.state`](msix.robbery_world.md#msixrobbery_worldstate), [`msix.robbery_world.reset`](msix.robbery_world.md#msixrobbery_worldreset), [`msix.robbery_world.hold`](msix.robbery_world.md#msixrobbery_worldhold), [`msix.robbery_world.client`](msix.robbery_world.md#msixrobbery_worldclient) |
 | `sixm.sound` | [`msix.sound.play`](msix.sound.md#msixsoundplay), [`msix.sound.move`](msix.sound.md#msixsoundmove), [`msix.sound.stop`](msix.sound.md#msixsoundstop) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |

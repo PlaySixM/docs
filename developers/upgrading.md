@@ -1,8 +1,103 @@
-# Upgrading to SixM 0.2.46
+# Upgrading to SixM 0.2.47
 
-What changes for server owners and resource developers in SixM 0.2.46, and between 0.2.40, 0.2.41,
-0.2.42 and 0.2.43. Coming from a server older than 0.2.43? Read those parts too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
+What changes for server owners and resource developers in SixM 0.2.47, and in the versions before it back to
+0.2.40. Coming from an older server? Read the parts in between too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.46 to 0.2.47
+
+The server updates itself and SixM's resources, as before. It never changes your `gameplay.toml`, and it does not touch files you edited.
+
+**Short version:** make a backup, [add one permission to four lines](#four-lines-under-grants), restart, read the log for lines that start with `resource_`.
+
+### Four lines under `[grants]`
+
+Is there a line for `online.races`, `online.street`, `online.jobs.taxi` or `online.missions` under `[grants]` in your `gameplay.toml`? Then make it look like this:
+
+```toml
+"online.races" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "sixm.ui.send", "commands.register", "timers", "sixm.interact", "sixm.npcs"]
+"online.street" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact", "sixm.npcs"]
+"online.jobs.taxi" = ["sessions.read", "instances.read", "world.read", "vehicles.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.npcs"]
+"online.missions" = ["instances.read", "vehicles.read", "world.read", "sessions.read", "store", "sixm.ui.send", "commands.register", "timers", "sixm.interact"]
+```
+
+New are `"sixm.npcs"` in the first three and `"sixm.interact"` in the last one. Without them these four stay at their old version, and the log says `resource_held`. The City page (`online.city`) then waits for the taxi job.
+
+Already updated? Add them and restart. The server then updates the rest. You have a `mode` line and no such lines? Then there is nothing to add: the mode brings the permissions.
+
+SixM's own lines for `online.dealer` and `online.furniture` now name `"timers"` too. You do not have to add it: every resource may use timers.
+
+### What is different on your server
+
+| What | Before | Now |
+|---|---|---|
+| Taxi | A dollar for every 24 m | A dollar for every 8 m (`per_m` in the resource's `config.toml`) |
+| Taxi and courier stops | Within 15 m | Within 25 m (`stop_radius_m`) |
+| Races | No limit on prize money | At most $10,000 an hour and $50,000 a day for each account, and less for the same small group again and again (`[limits.types.race]` of `online.activities`) |
+| Races | Only your own car | A car taken from the street counts too |
+| Missions | `/mission` or walk in | Press **E** at the start to open a lobby, get ready or leave |
+| People on the street | Everyone could be asked to buy | Only after the player chose **Sell to people**, and about a third of them buy (`buyers` of `online.underworld`) |
+| Map | Places showed when near | Races, missions, businesses, dealers, suppliers, pawn shops, yards, banks and homes are on the whole map |
+
+To set another taxi price, for example:
+
+```toml
+[resource_config."online.jobs.taxi"]
+per_m = 12
+```
+
+Do not leave `online.activities` behind. Version 1.5 belongs together with the new `online.missions`, `online.pool` and `online.minigolf`. If you edited one of them, the log says `resource_outdated`.
+
+### The time limit of scripts
+
+`script_time_per_call_ms` under `[gameplay]` now counts the time the processor works for a script, not the time on the clock. Waiting for a slow disk or for other programs hardly counts. The default is still 250.
+
+- `time limit exceeded`: the script works too long in one go. Fix the script, or raise the number.
+- `time limit exceeded (real time: ...)`: the script waited more than about 5 seconds. The disk or the machine is too slow.
+
+Did you raise the number because of a slow disk? You can take that line out again.
+
+### What you may want to add
+
+- **[A superhero server](powers.md):** players fly, throw cars and use heat vision. One line in `gameplay.toml`. Off unless you switch it on.
+- **[The hoverbike](hoverbike.md):** a flying bike with rockets. Off unless you switch it on.
+- **Discord status.** Players' Discord profiles can show the server they play on. To keep your server off them:
+
+```toml
+[presence]
+enabled = false
+```
+
+- **No Online tab on the map.** The game's own map has a new tab with the places of SixM. To hide it:
+
+```toml
+[client.hud]
+hide = ["online_map"]
+```
+
+You already have a `hide` list? Add `"online_map"` to it.
+
+### For people who write scripts
+
+| New | What it does |
+|---|---|
+| [Places on the map](reach-players.md#places-on-the-map) | New kinds of icons for `online.blips`, and `as` for players with an older SixM |
+| [`msix.powers.*`](../reference/msix.powers.md) | Gives a player [superpowers](powers.md) |
+| [`msix.hoverbike.*`](../reference/msix.hoverbike.md) | Spawns and refills a [hoverbike](hoverbike.md) |
+| `finish_all` of `online.activities` | Finishes an activity for everybody at once. It writes down first what everyone gets, then pays one player at a time |
+| `s:cut(name, nth)` in tests | Ends a call at its time limit at the place you choose |
+
+A call that runs into its time limit stops where it is, and `pcall` does not catch that. So pay one player in one call, and write down what you still owe before you pay it.
+
+Old scripts keep working. Nothing was removed.
+
+### Players with an older launcher
+
+They can still join a 0.2.47 server. They have no Online tab on the map, no powers and no hoverbike rockets.
+
+### How to go back to 0.2.46
+
+As [described below](#how-to-go-back), with `SIXM_VERSION=0.2.46`.
 
 ## From 0.2.44 to 0.2.46
 
