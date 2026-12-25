@@ -29,7 +29,7 @@ allowed = ["hero", "heroes",      # the rest of your list stays as it is
 {"event":"powers","enabled":true, ...}
 ```
 
-Now join, press **F5** and pick a hero.
+Now join, press **F2** and pick a hero.
 
 This mode is freeroam with heroes: cars, chat, people and traffic on the street. Races, homes, jobs and the other parts of SixM Online do not run in it. Your data stays. Take the line out again, and your server is what it was before.
 
@@ -50,7 +50,7 @@ Without it, players with an older SixM can join too. They have no powers, and th
 | Titan | Jump, strength | Jumps 35 m high |
 | Emberline | Fly, jump, heat vision | 50 m/s |
 
-Each hero has a costume for men and one for women. The page on **F5** changes the hero, the trail behind them, the costume, and switches the powers off and on. `/hero titan`, `/hero own` (your own clothes) and `/hero off` do the same.
+Each hero has a costume for men and one for women. The page on **F2** changes the hero, the trail behind them, the costume, and switches the powers off and on. `/hero titan`, `/hero own` (your own clothes) and `/hero off` do the same.
 
 **Charges:** up to three marks on the map. Press **E** at one to fly 1.5 times as fast for 60 seconds. They appear where players have walked, so an empty server has none at first.
 
