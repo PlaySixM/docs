@@ -3,8 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.47**; pages say where an older server differs, and
-[Upgrading to 0.2.47](developers/upgrading.md) lists what changed since 0.2.46 and in the versions before.
+**SixM 0.2.48**; pages say where an older server differs, and
+[Upgrading to 0.2.48](developers/upgrading.md) lists what changed since 0.2.47 and in the versions before.
 Parts marked **Experimental** pass their tests but have not been played in game yet; **Planned**
 parts are designed, not built.
 
@@ -45,7 +45,7 @@ For people who write resources. Start with the [scripting manual's overview](dev
 - **Pages:** [UI pages that talk to your resource](developers/ui-pages.md) ·
   [server-sent pages](developers/client-content.md)
 - **Players:** [press E](developers/press-e.md) · [texts, animations, routes and places on the map](developers/reach-players.md)
-- **Whole servers:** [server modes](developers/server-modes.md) · [superhero server](developers/powers.md) · [hoverbike](developers/hoverbike.md) · [the roleplay base](developers/roleplay.md) ·
+- **Whole servers:** [server modes](developers/server-modes.md) · [superhero server](developers/powers.md) · [hoverbike](developers/hoverbike.md) · [arcade](developers/arcade.md) · [the roleplay base](developers/roleplay.md) ·
   [SixM Online for resource developers](developers/sixm-online.md)
 - **Workflow:** [testing with --test-resource](developers/testing.md) · [hot reload](developers/hot-reload.md) ·
   [package and share](developers/packaging.md) · [example resources](developers/examples.md)
@@ -82,6 +82,25 @@ See the [cookbook index](cookbook/README.md).
 | [A hot-reload workflow](cookbook/hot-reload.md) | Edit, save, see the result |
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
+
+## New in 0.2.48
+
+A 0.2.47 server updates to 0.2.48 by itself. **Players then have no mod menu** until you add `mode = "everyone"` under `[menu]`
+([Upgrading to 0.2.48](developers/upgrading.md#from-0247-to-0248)).
+Seen in the game: street cars that show with their tyres and keep their look. Not yet: the rest of this list.
+
+- **Mod menu:** for staff only, unless the server gives it to everyone. `own_car = true` gives players only their own car
+  ([F8 menu policy](developers/menu-policy.md)).
+- **Empty cars:** a player goes straight to the driver's seat and stays in. Your own copy of `vehicles.freeroam` needs
+  `target_slack_m = 60.0`.
+- **People on the street** no longer appear out of nowhere, and a busy server has much less to do.
+- **Hoverbike:** a model of our own without wheels ([Hoverbike](developers/hoverbike.md)).
+- **Server pages** that stayed blank, most likely on Windows 10, have a second way to show. If a page still cannot open, the
+  player reads `SIXM-UI-1003`.
+- **SixM Arcade** (in development, never played in the game): `mode = "arcade"` makes a server with 30 minigames
+  ([SixM Arcade](developers/arcade.md)).
+- **Ports:** Vodka Continued, Larp More Better, LarpCity 1.4-rc.4 and "Another port"
+  ([supported versions](getting-started/players.md#supported-versions)).
 
 ## New in 0.2.47
 

@@ -76,9 +76,10 @@ starts it. A **Restart** is an update. With Auto Update off, **Reinstall** updat
 A server installed before auto-update existed (SixM 0.2.37 and older) needs one **Reinstall** to
 get a server that updates itself.
 
-A 0.2.46 server updates to 0.2.47 at its next **Restart** with Auto Update on; [four lines under `[grants]`](../developers/upgrading.md#four-lines-under-grants) need one more
-permission. A 0.2.44 server does the same. From then on it also updates SixM's own resources in
-`sixm-data` that you never edited ([Upgrading to 0.2.47](../developers/upgrading.md#from-0246-to-0247)).
+A 0.2.47 server updates to 0.2.48 at its next **Restart** with Auto Update on. After that [**players lose the mod menu**](../developers/upgrading.md#players-lose-the-mod-menu) unless your `gameplay.toml` gives it to them.
+A 0.2.46 server does the same; it also needs [four lines](../developers/upgrading.md#four-lines-under-grants) under `[grants]`.
+It also updates SixM's own resources in
+`sixm-data` that you never edited ([Upgrading to 0.2.48](../developers/upgrading.md#from-0247-to-0248)).
 
 A 0.2.42 server updates to 0.2.43 at its next **Restart** with Auto Update on; the 0.2.42 egg is
 enough. Copy the new SixM Online resources into `sixm-data` with the file manager afterwards

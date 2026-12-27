@@ -14,7 +14,7 @@ import {findSdk} from "./gen-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const RAW = "https://raw.githubusercontent.com/PlaySixM/docs/main/";
-const VERSION = "0.2.47";
+const VERSION = "0.2.48";
 
 // [section, [[path, summary]]]: the pages llms.txt lists, in order. llms-full.txt includes the
 // pages marked full.
@@ -52,7 +52,7 @@ const SECTIONS = [
     ["developers/packaging.md", "Versions, dependencies and checks before you share"],
     ["developers/performance.md", "Every budget and limit a resource has", true],
     ["developers/from-fivem.md", "FiveM concepts mapped to SixM"],
-    ["developers/upgrading.md", "What changed in 0.2.43, 0.2.42 and 0.2.41: updating, breaking changes, grants, player commands and settings", true],
+    ["developers/upgrading.md", "What changed in 0.2.48 and the versions before it: updating, breaking changes, grants, player commands and settings", true],
     ["developers/lua-api-spec.md", "The resource contract and the compatibility policy"],
     ["developers/client-and-tools.md", "For tool authors: key binding files, client capabilities, log lines"],
     ["developers/examples.md", "Example resources with tests"],

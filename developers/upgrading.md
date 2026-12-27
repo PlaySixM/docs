@@ -1,8 +1,95 @@
-# Upgrading to SixM 0.2.47
+# Upgrading to SixM 0.2.48
 
-What changes for server owners and resource developers in SixM 0.2.47, and in the versions before it back to
+What changes for server owners and resource developers in SixM 0.2.48, and in the versions before it back to
 0.2.40. Coming from an older server? Read the parts in between too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.47 to 0.2.48
+
+The server updates itself and SixM's resources, as before. It never changes your `gameplay.toml`, and it does not touch files you edited.
+
+**Short version:** make a backup, decide [who gets the mod menu](#players-lose-the-mod-menu), restart, read the log for lines that start with `resource_`.
+
+### Players lose the mod menu
+
+This is the change your players notice first. The mod menu is the part of **F8** that spawns cars, teleports, heals, gives weapons and more. Until now every player had it. From 0.2.48 only staff have it (`admin`, `moderator` and `owner`), unless your `gameplay.toml` says something else.
+
+Do you want it back for everyone? Add this to `sixm-data/gameplay.toml` and restart:
+
+```toml
+[menu]
+mode = "everyone"
+```
+
+You already have a `[menu]` table? Then put the `mode` line into it. A table may appear only once in the file. If it already has a `mode`, nothing changes for you.
+
+| Your `gameplay.toml` | What players have after the update |
+|---|---|
+| `mode = "..."` under `[menu]` | The same as before |
+| No `[menu]` table and no server mode at the top | No mod menu, and no cars from F8 |
+| `mode = "freeroam"` or `mode = "heroes"` at the top | They can still spawn, lock and repair their own car. The rest is for staff |
+| `mode = "online"` or `mode = "roleplay"` at the top | No mod menu, and no cars from F8 |
+| Only `[menu.features]`, without a `mode` | What you named there. The rest is for staff |
+
+Only cars, and nothing else from the mod menu? That is one line:
+
+```toml
+[menu]
+own_car = true
+```
+
+F8 still works for everyone. It opens the Online page: character, homes, races, voice, the player list and leaving the server. The player list, the character creator and PvP protection stay for everyone. A player on an older SixM still sees the other rows, marked **LOCKED**.
+
+At start the log says what your players get, in a line with `menu_default`. All settings: [F8 menu policy](menu-policy.md).
+
+### Your own copy of `vehicles.freeroam`
+
+Players were put on the passenger side of empty cars, or thrown out of them. From 0.2.48 they go straight to the driver's seat and stay in [untested in the game]. The fix is in the new SixM, in the server and in the resource `vehicles.freeroam`.
+
+Did you never edit that resource? Then it updates itself. Did you edit it? Then the log says `resource_outdated`. Do two things:
+
+1. In `sixm-data/resources/vehicles.freeroam/config.toml`, set:
+
+```toml
+target_slack_m = 60.0
+```
+
+2. Type `resource update vehicles.freeroam` in the server console. It updates the files you did not edit.
+
+### What is different on your server
+
+| What | Before | Now |
+|---|---|---|
+| People on the street | Appeared out of nowhere, and a crowd grew around busy places | They are made where nobody looks, and a crowd no longer grows for hours [untested in the game] |
+| Cars on the street | Appeared without tyres, or changed their look in front of you | They show when their parts and paint are on. Seen in the game |
+| A busy server | Every person on the street looked at a large part of the map | They look only at what is near them, so the server has much less to do |
+| `mode = "heroes"` | You had to add `hero` and `heroes` to your `allowed` list | The server adds them if the list is the one setup wrote. The log says so. `"allowed-" = ["hero"]` leaves one out |
+| Hoverbike | Stood on wheels | A new model without wheels that always hovers. **X** sinks to the ground [untested] |
+
+You do not have to add any permission this time. Coming from 0.2.46? Then the [four lines for 0.2.47](#from-0246-to-0247) are still needed.
+
+### A line in the log about `arcade.core`
+
+Your `gameplay.toml` has no server mode at the top? Then the log says once that this version has a new resource, `arcade.core` (`resources_new`). It is [SixM Arcade](arcade.md), which is still in development. You do not have to do anything.
+
+### For people who write scripts
+
+New, and in development: [`msix.arena`](arcade.md#for-people-who-write-scripts), for minigames.
+
+Old scripts keep working. No function was removed. One thing to check: `msix.menu.get_policy` now says `false` for most features of a normal player on a server without `[menu] mode`.
+
+### Players with an older launcher
+
+They can still join a 0.2.48 server. They do not have the new way into empty cars, the new hoverbike and the fixes for street cars.
+
+### Known issues
+
+- On a roleplay server with `on_death = "downed"`, the game's own Wasted screen still shows after a fall.
+- A car the game parked itself can't be seen by other players when someone drives it.
+
+### How to go back to 0.2.47
+
+As [described for 0.2.46](#how-to-go-back), with `SIXM_VERSION=0.2.47`. Take a `[menu]` table with `own_car` out first: 0.2.47 does not know that line and does not start with it.
 
 ## From 0.2.46 to 0.2.47
 

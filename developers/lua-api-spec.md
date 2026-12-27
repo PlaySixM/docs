@@ -2,7 +2,7 @@
 
 This page is the contract between a SixM server and the resources it runs: what a resource may
 rely on, what the server guarantees, and how the contract changes between versions. It matches
-SixM 0.2.47 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
+SixM 0.2.48 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
 
 The guides explain how to use each part; the [scripting reference](../reference/README.md) gives
 every function's arguments, results and errors. Where this page and the reference disagree, the
@@ -497,6 +497,32 @@ Press-E prompts and what people do when spoken to. [Guide](press-e.md), [referen
 | `msix.hoverbike.spawn{character_id, location, idle_despawn_s?, replace?, generation?, bound?}` | `sixm.hoverbike` | experimental (0.2.47) |
 | `msix.hoverbike.status{session}` | `sixm.hoverbike` | experimental (0.2.47) |
 | `msix.hoverbike.refill{session, rockets?, flares?}` | `sixm.hoverbike` | experimental (0.2.47) |
+| `msix.arena.open{id, origin, kill_z?, time?, weather?, rules?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.close{arena}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.rules{arena, damage?, fall_damage?, shove?, cars_burn?, kill_z?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.build{arena, pieces, replace?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.set{arena, ids?, all?, state?, colour?, in_ms?, at_ms?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.move{arena, ids?, all?, motion, in_ms?, at_ms?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.marks{arena, marks, to?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.unmark{arena, ids?, all?, to?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.enter{arena, session, at, team?, colour?, frozen?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.place{arena, session, at, frozen_ms?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.freeze{arena, session?, on}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.leave{session}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.loadout{arena, session?, weapons, armour?, health?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.car{arena, session, model, at, colour?, locked?, strong?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.uncar{arena, session?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.push{arena, session, by, ragdoll_ms?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.pace{arena, session, factor}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.spectate{arena, session, on}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.trail{arena, session, on, colour?, length_m?, height_m?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.hud{arena, session?, top?, clock?, board?, goal?, banner?, toast?, count?, keys?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.state{arena}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.ai_add{arena, name, look?}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.ai_remove{session}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.ai_do{arena, orders}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.supported{session}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.here{session}` | `sixm.arena` | experimental (0.2.48) |
 **experimental functions** may change or go in any release until they have been checked in game.
 
 ### msix.characters
