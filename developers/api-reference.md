@@ -1,7 +1,7 @@
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.47. Functions marked
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.48. Functions marked
 **0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 

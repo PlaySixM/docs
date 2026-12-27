@@ -4,7 +4,9 @@ A bike that flies, with homing rockets and flares. Everyone near sees the same f
 
 **Off by default.** Only a server that switches it on has it. The official SixM Online server does not. You need server 0.2.47, and players need SixM 0.2.47.
 
-**Tried in the game by one player:** flying, rockets, flares and landing. **[untested]:** a second player, and a controller.
+**Tried in the game by one player, with 0.2.47:** flying, rockets, flares and landing. **[untested]:** a second player, and a controller.
+
+**New in 0.2.48 [untested in the game]:** a model of our own without wheels, and even movement at any frame rate. SixM brings the model along; players download nothing from your server. Players need SixM 0.2.48 to see it.
 
 ## Add it to your server
 
@@ -43,12 +45,12 @@ In the game, `/hoverbike` puts you on one. It replaces the one you had before.
 | Up, down | Left **Shift**, left **Ctrl** | Left stick back, forward |
 | Brake in the air | **Space** | A |
 | Boost | **Q** | Press the left stick |
-| Land, hover again | **X** | D-pad right |
+| Sink to the ground | **X** | D-pad right |
 | Fire a rocket | Left mouse button or right **Ctrl** | RB |
 | Homing on, off | **R** | Press the right stick |
 | Flares | **G** | B |
 
-The bike hovers by itself when you sit down. To shake off a homing rocket: use flares, or brake hard just before it arrives. Flying faster does not help.
+The bike has no wheels and always hovers while somebody sits on it. Climb or boost to stop sinking. To shake off a homing rocket: use flares, or brake hard just before it arrives. Flying faster does not help.
 
 ## Change it
 

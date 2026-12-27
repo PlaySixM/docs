@@ -88,6 +88,10 @@ And a page that makes sense only in one place can stay out of **F8 > Online > Se
 `"listed": false` in the `sixm` table of its `manifest.json`. Your resource still opens it with `online.page.open`.
 Players on 0.2.46 or older see it in the list all the same.
 
+A page that stayed blank, most likely on Windows 10: from 0.2.48 SixM has a second way to show pages. The player finds it as the
+last row of **F8 > Online > Server Pages**: **Pages stay invisible? Show them another way**. If a page still cannot open, the player reads the code `SIXM-UI-1003` and the game goes on
+[untested on Windows 10].
+
 ## What happens when a player joins
 
 1. After login, the server sends a short list of its pages: id, resource, version and a digest.

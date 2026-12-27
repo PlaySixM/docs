@@ -2,7 +2,7 @@
 
 This page is the contract between a SixM server and the resources it runs: what a resource may
 rely on, what the server guarantees, and how the contract changes between versions. It matches
-SixM 0.2.47 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
+SixM 0.2.48 and the [SDK](https://github.com/PlaySixM/sdk)'s `api/*.json` catalogue.
 
 The guides explain how to use each part; the [scripting reference](../reference/README.md) gives
 every function's arguments, results and errors. Where this page and the reference disagree, the

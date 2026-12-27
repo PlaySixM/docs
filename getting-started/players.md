@@ -24,7 +24,9 @@ a server.
 | **Port** | A community program that runs the game on a Windows PC. SixM works on top of a port. The launcher calls it the **compatibility host**, or **host** for short |
 | **LarpCity** | A port. It has packages for NVIDIA, AMD and Intel Arc graphics cards. Its program is `larp.exe`, inside a folder called `bin` |
 | **VODKA** | Another port, made from LarpCity. It needs an NVIDIA RTX graphics card. Its program is `vodka.exe` |
+| **Vodka Continued** | The port that follows VODKA. It needs an NVIDIA RTX graphics card. Its program is `vodka-continued.exe` or `vodka.exe` |
 | **VODKA RDNA** | The version of VODKA for AMD Radeon graphics cards |
+| **Larp More Better** | Another port made from LarpCity, for NVIDIA first, also AMD and Intel Arc |
 | **Host folder** | The folder where your port (LarpCity or VODKA) is installed. It has nothing to do with hosting a server |
 | **Game folder** | The folder where the game itself is installed. It contains `game_scarlett_master.exe` |
 | **Prepare** | A button in the launcher. It makes SixM's own copy of your port and your save for online play. Your own files are not changed |
@@ -64,12 +66,19 @@ If not, pick by your graphics card:
 
 | Your graphics card | Use | In the launcher's list it is called |
 |---|---|---|
-| NVIDIA RTX | VODKA or LarpCity | **VODKA (NVIDIA RTX)** or **LarpCity** |
+| NVIDIA RTX | Vodka Continued, VODKA, LarpCity or Larp More Better | **VODKA or Vodka Continued (NVIDIA RTX)**, **LarpCity** or **Larp More Better** |
 | AMD Radeon | VODKA RDNA, or LarpCity's AMD package | **VODKA RDNA (AMD Radeon)** or **LarpCity** |
-| Intel Arc | LarpCity's Arc package | **LarpCity** |
+| Intel Arc | LarpCity's Arc package, or Larp More Better | **LarpCity** or **Larp More Better** |
 
 Plain VODKA does not run on AMD cards. The versions SixM supports are in
 [supported versions](#supported-versions).
+
+Official pages, the only ones to download from:
+
+- Vodka Continued: [git.gtahub.st/ClemEsBot1/vodka-continued](https://git.gtahub.st/ClemEsBot1/vodka-continued), with a second copy at [codefloe.com/ClemEsBot1/vodka-continued](https://codefloe.com/ClemEsBot1/vodka-continued)
+- Larp More Better: [its releases on GitHub](https://github.com/larp-more-better/larp-more-better/releases)
+
+**Warning:** the site `vodkacontinued.com` is fake and spreads malware. Do not open it.
 
 ## Step 4: Make a save
 
@@ -89,7 +98,8 @@ An **installation** is the launcher's record of which port and which game you pl
 
 1. In the SixM launcher, select **Installations** in the sidebar, then **Add installation**.
 2. In the **Compatibility host** list, choose the port from step 3: **LarpCity**,
-   **VODKA (NVIDIA RTX)** or **VODKA RDNA (AMD Radeon)**.
+   **VODKA or Vodka Continued (NVIDIA RTX)**, **VODKA RDNA (AMD Radeon)** or **Larp More Better**. Any other port:
+   **Another port**.
 3. Next to **Host folder**, select **Detect**. The launcher looks in Downloads, Desktop, Documents,
    Program Files and Games. If it finds more than one folder, pick yours. If it finds none, select
    **Browse…** and choose the folder from the table below.
@@ -104,8 +114,9 @@ last column. Open the folder in File Explorer first and check the file is there.
 | Box | You use | Choose the folder that contains |
 |---|---|---|
 | Host folder | LarpCity | A folder called `bin`, with `larp.exe` inside it. Choose the LarpCity folder itself, not `bin` |
-| Host folder | VODKA | `vodka.exe` |
+| Host folder | VODKA or Vodka Continued | `vodka.exe` or `vodka-continued.exe` |
 | Host folder | VODKA RDNA | `vodka.exe` and `play.ps1` (the folder where you extracted `vodka-rdna-win64.zip`) |
+| Host folder | Larp More Better | `larp-launcher.exe`, with a folder called `bin` beside it |
 | Game folder | Any | `game_scarlett_master.exe` |
 
 Do not choose a ZIP file, your whole Downloads folder, or the game folder as the host folder.
@@ -149,7 +160,7 @@ Next, learn the keys:
 
 | Key | Does |
 |---|---|
-| **F8** | The SixM Menu: vehicles, settings, voice |
+| **F8** | The SixM Menu: character, homes, races, voice, settings. The mod menu (cars, teleports, weapons) only on servers that give it to you |
 | **Y** | Lobby chat. A line starting with `/` is a command; `/help` lists yours |
 | **Page Up** | The player list |
 | **N** (hold) | Push to talk (proximity voice) |
@@ -170,7 +181,7 @@ launcher moves them to another drive.
 | "Choose the staged Larp folder containing bin/larp.exe" | Your installation is not prepared yet. You can see this with VODKA too. Do [step 5](#step-5-add-your-installation) and [step 6](#step-6-prepare) again, and wait for **Prepared host** to show |
 | "Choose the game directory containing the supported game executable" | The **Game folder** is wrong. Choose the folder with `game_scarlett_master.exe` |
 | "No ... files found here" under the host folder | The **Host folder** is wrong. Use the table in [which folder do I pick](#which-folder-do-i-pick) |
-| "This folder is VODKA for NVIDIA, not VODKA RDNA" | You chose VODKA RDNA in the list, but the folder is plain VODKA. Choose your VODKA RDNA folder, or pick **VODKA (NVIDIA RTX)** in the list |
+| "This folder is VODKA for NVIDIA, not VODKA RDNA" | You chose VODKA RDNA in the list, but the folder is plain VODKA. Choose your VODKA RDNA folder, or pick **VODKA or Vodka Continued (NVIDIA RTX)** in the list |
 | "The Direct3D 12 Agility SDK is missing beside vodka.exe" | Open VODKA's own launcher, install everything on its **Runtimes** page, close it and select **Prepare** again |
 | **Setup required** | Select **Prepare** ([step 6](#step-6-prepare)) |
 | Sign-in or the server list does not load | Your network may be blocking SixM. See [troubleshooting](../troubleshooting.md#the-launcher-cannot-reach-sixm) |
@@ -187,10 +198,16 @@ launcher moves them to another drive.
 
 ## Supported versions
 
-- **LarpCity** 1.3.0, 1.3.1 and 1.4-rc.1, for NVIDIA, AMD or Intel Arc.
-- **VODKA** 0.7.0 to 0.7.7. Needs an NVIDIA RTX card.
+- **LarpCity** 1.3.0, 1.3.1, 1.4-rc.1 and 1.4-rc.4, for NVIDIA, AMD or Intel Arc.
+- **Vodka Continued** 1.0.2, 1.1.0, 1.1.1 and 1.1.2-beta.2. It follows VODKA and needs an NVIDIA RTX card.
+- **VODKA** 0.7.0 to 0.7.7, 0.8.0 and 0.8.1. Needs an NVIDIA RTX card. The pooop.fun app on the in-game phone needs 0.8.1.
 - **VODKA RDNA** 1.4.0, for AMD Radeon.
-- **larp-amd** 4.7 to 4.7.3, for AMD Radeon (listed as **larp-amd (AMD Radeon)**).
+- **Larp More Better** 0.6.0 and 0.8.1, for NVIDIA first, also AMD and Intel Arc.
+- **larp-amd** 4.7 to 4.7.4, for AMD Radeon (listed as **larp-amd (AMD Radeon)**).
+
+New in 0.2.48: Vodka Continued, Larp More Better and LarpCity 1.4-rc.4. SixM knows their files and prepares them, but a whole session on SixM Online with each of them is [untested].
+
+**Another port.** Do you use a GTA VI port that is not listed, such as Coroq, Kelvaroq, PegasusVI or TEQUILA? Choose **Another port** in the **Compatibility host** list and pick its folder. The launcher says that SixM hasn't tested it yet. Most ports of this kind can be prepared. If yours cannot, the launcher says why in one sentence [untested].
 
 A newer version than these still starts, with a warning: "SixM hasn't tested ... yet: it should
 work; tell us if something breaks." If something does break, tell us on the

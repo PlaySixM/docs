@@ -4,7 +4,7 @@ A **mode** says what kind of server this is: freeroam, SixM Online, roleplay, or
 It decides which resources run, which commands players have, the interface and HUD, spawn and
 respawn, the world, and options every player's game receives (name tags, keybinds, F8 menu, world
 features). Everything a mode decides can be changed in `gameplay.toml`, and a mode is plain TOML,
-so you can write your own. SixM 0.2.47.
+so you can write your own. SixM 0.2.48.
 
 ## Pick a mode: one line
 
@@ -36,7 +36,7 @@ examples of changes. The same folder has the built-in modes as files, to read or
 
 | Mode | Resources it starts | For |
 |---|---|---|
-| `freeroam` | `gameplay.characters`, `gameplay.lifecycle`, `vehicles.freeroam`, `online.freeroam`, `online.chat` | Drive and explore: one character, your own car from F8, lobby chat, the player list and its player actions (waypoint, teleport, spectate) |
+| `freeroam` | `gameplay.characters`, `gameplay.lifecycle`, `vehicles.freeroam`, `online.freeroam`, `online.chat` | Drive and explore: one character, your own car from F8 (the rest of the mod menu is for staff from 0.2.48), lobby chat, the player list and its player actions (waypoint, teleport, spectate) |
 | `online` | freeroam's, plus `online.progression`, `online.activities`, `online.races`, `online.missions`, `online.sessions`, `online.homes`, `online.garage`, `online.creator`, `online.social`, `online.minigolf`, `online.pool` and, from 0.2.43, `online.property`, `online.furniture`, `online.bank`, `online.street`, `online.jobs.taxi`, `online.robberies` (off in its config), and from 0.2.46 `online.jobs.courier`, `online.business`, `online.city`, `online.underworld`, `online.messages`, `online.texts` | SixM Online: activities, trials, co-op missions, minigolf, pool, sessions, homes for sale, a garage, furniture, staff money, street races, taxi and courier jobs, businesses, a city page with the bank, street dealing, texts with replies, the character creator, emotes and name tags, a respawn at your home's door (`[combat] respawn_home_first`, 0.2.41), the game's pocket cash kept as SixM cash (`[economy] game_wallet = "sync"`, 0.2.43) (rank and RP on an official realm only). See [SixM Online](sixm-online.md) |
 | `roleplay` | `gameplay.characters`, `gameplay.lifecycle`, `gameplay.shops`, `gameplay.apartments`, `online.chat` (player list only, no player actions), `roleplay.core`, `roleplay.chat`, `roleplay.jobs` | Roleplay: characters chosen at join, jobs and duty, money and `/pay`, shops, apartments, `/me` `/do` `/ooc`. See [Roleplay](roleplay.md) |
 | `heroes` (0.2.47, Experimental) | freeroam's, plus `powers.freeroam` | A superhero server: everyone picks a hero with **F2** and flies, super-jumps, throws cars or uses heat vision, with people and traffic on the street. See [Superpowers](powers.md) |
@@ -121,6 +121,8 @@ file with the resources it starts.
 
 `sixm-server --check-resources resources --mode townlife` checks that every resource the mode
 starts is installed and that its grants cover what each one requests.
+
+What players get of the mod menu depends on `[menu]`, not only on the mode: [F8 menu policy](menu-policy.md).
 
 Two common mistakes. From 0.2.47 the server names them in a `mode_warning` line at start:
 

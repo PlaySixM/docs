@@ -5,7 +5,7 @@ trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a c
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
 also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
 robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
-beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.47
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.48
 ([what changed](upgrading.md#from-0244-to-0246)).
 
 ## The resources

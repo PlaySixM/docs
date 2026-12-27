@@ -1,21 +1,37 @@
 # F8 menu policy
 
-**SixM 0.2.43.** The SixM Menu (F8) is the menu every SixM player has. A server decides who may open
+**SixM 0.2.43, new default in 0.2.48.** The SixM Menu (F8) is the menu every SixM player has. A server decides who may open
 it and which of its features work there: in `gameplay.toml`, and per player from Lua. A roleplay
 server can keep the menu for staff only, switch noclip and god mode off for players, or turn the
 menu off completely.
 
-Nothing changes for a server without a `[menu]` table: everyone has every feature, as before.
-SixM Online keeps its menu.
+**From 0.2.48 players have no mod menu unless your server gives it to them.** The mod menu is the part of F8 that spawns cars, teleports, heals, gives weapons and more. Staff keep it (`admin` and `moderator`; an owner is both). F8 still opens for every player, with the Online page alone: character, homes, races, voice, the player list and leaving. Up to 0.2.47 everyone had everything.
+
+To give the mod menu to everyone, add this to `gameplay.toml` and restart:
+
+```toml
+[menu]
+mode = "everyone"
+```
+
+To give players only their own car:
+
+```toml
+[menu]
+own_car = true
+```
+
+`mode = "freeroam"` and `mode = "heroes"` set `own_car = true` for you. `own_car = false` in your file takes it away.
 
 ## Configuration
 
 ```toml
 [menu]
-mode = "everyone"                 # "everyone" (default), "roles" or "off"
+mode = "everyone"                 # the mod menu for "everyone", for "roles" (only `roles`), or F8 "off". Left out: staff only
 roles = ["admin", "moderator"]    # mode = "roles": who may open it
+own_car = true                    # without a mode: every player may still spawn, lock and repair a car (0.2.48)
 
-[menu.features]                   # each: true / "allow" (default), false / "deny", or the roles that keep it
+[menu.features]                   # true / "allow", false / "deny", or the roles that keep it
 teleport = ["admin", "moderator"]
 vehicle_spawn = true
 god_mode = ["admin"]
@@ -27,12 +43,16 @@ appearance = false                # your framework has its own character creator
 
 | `mode` | Who opens F8 |
 |---|---|
-| `everyone` | Every player. `[menu.features]` still applies |
+| not set | Every player, for the Online page. The mod menu is for `admin` and `moderator`, and for whoever `[menu.features]` names |
+| `everyone` | Every player, mod menu included. `[menu.features]` still applies |
 | `roles` | Players holding one of `roles`. For anyone else F8 shows one short notice, "The menu is turned off on this server", then does nothing |
 | `off` | Nobody, owners included. A resource can still open it for one player (`msix.menu.set_policy`) |
 
-A `[menu.features]` table without `[menu]` keys is fine: the mode is then `everyone`. A bad value
-stops the server with the key's name.
+A `[menu.features]` table without a `mode` is fine: what it names is as it says, the rest is for staff. With a `mode`,
+what it does not name is allowed. A bad value stops the server with the key's name.
+
+Without a `mode` the server says at start what players get, in a line with `menu_default`. Three features stay for everyone
+unless you switch them off: `player_list`, `appearance` and `pvp_protection`.
 
 ### Features
 
@@ -71,14 +91,14 @@ game within a second.
 
 ## What players see
 
-A blocked feature's rows show a **LOCKED** badge, greyed, with "Disabled on this server." as their
+A player without any mod feature sees the Online page alone, without locked rows (SixM 0.2.48; an older SixM shows them
+as LOCKED). Otherwise a blocked feature's rows show a **LOCKED** badge, greyed, with "Disabled on this server." as their
 description; pressing one says "Teleport: Disabled on this server". A toggle that was on (god mode
 switched on in single player) is switched off when the policy arrives. A blocked hotkey does
 nothing and says the same. When the policy changes while the menu is open, the page updates at
 once; when the menu is turned off while open, it closes.
 
-The policy only applies while the player is on your server. In single player and on servers
-without `[menu]`, F8 is the full menu.
+The policy only applies while the player is on your server. In single player F8 is the full menu.
 
 ## Lua
 

@@ -38,9 +38,21 @@ the list to match your folder.
 
 ### VODKA or LarpCity: which one do I have?
 
-Open the folder in File Explorer. If it contains `vodka.exe`, it is VODKA: choose
-**VODKA (NVIDIA RTX)**, or **VODKA RDNA (AMD Radeon)** if `play.ps1` is beside it. If it has a
+Open the folder in File Explorer. If it contains `vodka.exe` or `vodka-continued.exe`, it is VODKA: choose
+**VODKA or Vodka Continued (NVIDIA RTX)**, or **VODKA RDNA (AMD Radeon)** if `play.ps1` is beside it. If it has a
 `bin` folder with `larp.exe` inside, it is LarpCity: choose **LarpCity**.
+
+### "Online content was removed or rolled back"
+
+From 0.2.48 **Prepare** puts removed Online content back. Go to **Installations**, select your installation and select **Prepare**.
+
+### A server page stays blank, or `SIXM-UI-1003`
+
+1. Update SixM if the launcher offers it. 0.2.48 has a new way to show pages [untested on Windows 10].
+2. Open **F8 > Online > Server Pages**, choose the last row, **Pages stay invisible? Show them another way**, and open the page again.
+3. Leave the server, join again and open the page once more.
+
+The game itself goes on. If the page still does not open, send a support bundle on the [SixM Discord](https://discord.gg/playsixm).
 
 ## Network and sign-in
 
@@ -48,7 +60,8 @@ Open the folder in File Explorer. If it contains `vodka.exe`, it is VODKA: choos
 
 Sign-in, the server list or updates do not work, and the launcher says something like "the account
 service's host name was not found", "the account service is not reachable", "did not answer in
-time" or "Server directory unavailable". Your PC cannot reach SixM's servers. Try these in order:
+time" or "Server directory unavailable". Your PC cannot reach SixM's servers. From 0.2.48 the launcher waits
+longer and tries once more by itself. Still no luck? Try these in order:
 
 1. Open https://sixm.win in your browser on the same PC. If it does not load either, the problem is
    your network, not the launcher.

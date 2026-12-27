@@ -1,4 +1,4 @@
-# SixM scripting: the whole API for coding agents (SixM 0.2.47)
+# SixM scripting: the whole API for coding agents (SixM 0.2.48)
 
 SixM servers run resources: Lua 5.4 scripts on the server, like FiveM resources but server side only. This file holds the rules a resource must follow, the core guides and every msix.* function with its permission and errors. If something is not in this file, it does not exist: ask instead of inventing it.
 
@@ -1981,7 +1981,7 @@ trials, co-op missions, minigolf, pool, sessions, homes, a personal vehicle, a c
 emotes and name tags, player actions (waypoint, teleport, spectate), and rank and RP; from 0.2.43
 also homes for sale, a garage of cars, furniture, staff money, street races, a taxi job and shared
 robberies. It is made of ordinary Lua resources that ship with the server. Your resources can sit
-beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.47
+beside them, add activity types, and talk to the SixM Online interface. SixM 0.2.48
 ([what changed](upgrading.md#from-0244-to-0246)).
 
 ## The resources
@@ -2800,22 +2800,38 @@ Page: developers/menu-policy.md
 
 # F8 menu policy
 
-**SixM 0.2.43.** The SixM Menu (F8) is the menu every SixM player has. A server decides who may open
+**SixM 0.2.43, new default in 0.2.48.** The SixM Menu (F8) is the menu every SixM player has. A server decides who may open
 it and which of its features work there: in `gameplay.toml`, and per player from Lua. A roleplay
 server can keep the menu for staff only, switch noclip and god mode off for players, or turn the
 menu off completely.
 
-Nothing changes for a server without a `[menu]` table: everyone has every feature, as before.
-SixM Online keeps its menu.
+**From 0.2.48 players have no mod menu unless your server gives it to them.** The mod menu is the part of F8 that spawns cars, teleports, heals, gives weapons and more. Staff keep it (`admin` and `moderator`; an owner is both). F8 still opens for every player, with the Online page alone: character, homes, races, voice, the player list and leaving. Up to 0.2.47 everyone had everything.
+
+To give the mod menu to everyone, add this to `gameplay.toml` and restart:
+
+```toml
+[menu]
+mode = "everyone"
+```
+
+To give players only their own car:
+
+```toml
+[menu]
+own_car = true
+```
+
+`mode = "freeroam"` and `mode = "heroes"` set `own_car = true` for you. `own_car = false` in your file takes it away.
 
 ## Configuration
 
 ```toml
 [menu]
-mode = "everyone"                 # "everyone" (default), "roles" or "off"
+mode = "everyone"                 # the mod menu for "everyone", for "roles" (only `roles`), or F8 "off". Left out: staff only
 roles = ["admin", "moderator"]    # mode = "roles": who may open it
+own_car = true                    # without a mode: every player may still spawn, lock and repair a car (0.2.48)
 
-[menu.features]                   # each: true / "allow" (default), false / "deny", or the roles that keep it
+[menu.features]                   # true / "allow", false / "deny", or the roles that keep it
 teleport = ["admin", "moderator"]
 vehicle_spawn = true
 god_mode = ["admin"]
@@ -2827,12 +2843,16 @@ appearance = false                # your framework has its own character creator
 
 | `mode` | Who opens F8 |
 |---|---|
-| `everyone` | Every player. `[menu.features]` still applies |
+| not set | Every player, for the Online page. The mod menu is for `admin` and `moderator`, and for whoever `[menu.features]` names |
+| `everyone` | Every player, mod menu included. `[menu.features]` still applies |
 | `roles` | Players holding one of `roles`. For anyone else F8 shows one short notice, "The menu is turned off on this server", then does nothing |
 | `off` | Nobody, owners included. A resource can still open it for one player (`msix.menu.set_policy`) |
 
-A `[menu.features]` table without `[menu]` keys is fine: the mode is then `everyone`. A bad value
-stops the server with the key's name.
+A `[menu.features]` table without a `mode` is fine: what it names is as it says, the rest is for staff. With a `mode`,
+what it does not name is allowed. A bad value stops the server with the key's name.
+
+Without a `mode` the server says at start what players get, in a line with `menu_default`. Three features stay for everyone
+unless you switch them off: `player_list`, `appearance` and `pvp_protection`.
 
 ### Features
 
@@ -2871,14 +2891,14 @@ game within a second.
 
 ## What players see
 
-A blocked feature's rows show a **LOCKED** badge, greyed, with "Disabled on this server." as their
+A player without any mod feature sees the Online page alone, without locked rows (SixM 0.2.48; an older SixM shows them
+as LOCKED). Otherwise a blocked feature's rows show a **LOCKED** badge, greyed, with "Disabled on this server." as their
 description; pressing one says "Teleport: Disabled on this server". A toggle that was on (god mode
 switched on in single player) is switched off when the policy arrives. A blocked hotkey does
 nothing and says the same. When the policy changes while the menu is open, the page updates at
 once; when the menu is turned off while open, it closes.
 
-The policy only applies while the player is on your server. In single player and on servers
-without `[menu]`, F8 is the full menu.
+The policy only applies while the player is on your server. In single player F8 is the full menu.
 
 ## Lua
 
@@ -3394,6 +3414,7 @@ reaches your Lua. The server still sends such a page and prints a `content_warni
 Your Lua side registers the same method name with `msix.ui.register_method`. A complete page:
 
 ```html
+
 <script src="/_msix/msix-ui.js"></script>
 <button id="buy">Buy</button>
 <script src="shop.js"></script>
@@ -3421,6 +3442,10 @@ ui_if = "enabled"   # sent only while enabled = true in config.toml (or in the s
 And a page that makes sense only in one place can stay out of **F8 > Online > Server Pages** with
 `"listed": false` in the `sixm` table of its `manifest.json`. Your resource still opens it with `online.page.open`.
 Players on 0.2.46 or older see it in the list all the same.
+
+A page that stayed blank, most likely on Windows 10: from 0.2.48 SixM has a second way to show pages. The player finds it as the
+last row of **F8 > Online > Server Pages**: **Pages stay invisible? Show them another way**. If a page still cannot open, the player reads the code `SIXM-UI-1003` and the game goes on
+[untested on Windows 10].
 
 ## What happens when a player joins
 
@@ -3512,7 +3537,7 @@ Page: developers/testing.md
 A resource keeps its tests in `test.lua`, next to `resource.toml` and outside the `scripts` list,
 so the server never runs it. The test runner loads the resource into a fake server that follows
 the real server's rules, drives it, and checks what it did. No game, account or database is
-needed. SixM 0.2.47.
+needed. SixM 0.2.48.
 
 ```text
 sixm-server --test-resource resources/acme.taxi
@@ -3695,7 +3720,7 @@ Page: developers/performance.md
 All resources share the server's main thread. To keep one resource from slowing down everyone,
 every resource has budgets: time and instructions per call, memory, and a share of each server
 update. A resource that goes over a budget gets an error in that call; the server keeps running.
-This page lists the limits and what to avoid. SixM 0.2.47.
+This page lists the limits and what to avoid. SixM 0.2.48.
 
 ## The limits
 
@@ -3781,11 +3806,92 @@ to the API.
 
 Page: developers/upgrading.md
 
-# Upgrading to SixM 0.2.47
+# Upgrading to SixM 0.2.48
 
-What changes for server owners and resource developers in SixM 0.2.47, and in the versions before it back to
+What changes for server owners and resource developers in SixM 0.2.48, and in the versions before it back to
 0.2.40. Coming from an older server? Read the parts in between too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.47 to 0.2.48
+
+The server updates itself and SixM's resources, as before. It never changes your `gameplay.toml`, and it does not touch files you edited.
+
+**Short version:** make a backup, decide [who gets the mod menu](#players-lose-the-mod-menu), restart, read the log for lines that start with `resource_`.
+
+### Players lose the mod menu
+
+This is the change your players notice first. The mod menu is the part of **F8** that spawns cars, teleports, heals, gives weapons and more. Until now every player had it. From 0.2.48 only staff have it (`admin`, `moderator` and `owner`), unless your `gameplay.toml` says something else.
+
+Do you want it back for everyone? Add this to `sixm-data/gameplay.toml` and restart:
+
+```toml
+[menu]
+mode = "everyone"
+```
+
+You already have a `[menu]` table? Then put the `mode` line into it. A table may appear only once in the file. If it already has a `mode`, nothing changes for you.
+
+| Your `gameplay.toml` | What players have after the update |
+|---|---|
+| `mode = "..."` under `[menu]` | The same as before |
+| No `[menu]` table and no server mode at the top | No mod menu, and no cars from F8 |
+| `mode = "freeroam"` or `mode = "heroes"` at the top | They can still spawn, lock and repair their own car. The rest is for staff |
+| `mode = "online"` or `mode = "roleplay"` at the top | No mod menu, and no cars from F8 |
+| Only `[menu.features]`, without a `mode` | What you named there. The rest is for staff |
+
+Only cars, and nothing else from the mod menu? That is one line:
+
+```toml
+[menu]
+own_car = true
+```
+
+F8 still works for everyone. It opens the Online page: character, homes, races, voice, the player list and leaving the server. The player list, the character creator and PvP protection stay for everyone. A player on an older SixM still sees the other rows, marked **LOCKED**.
+
+At start the log says what your players get, in a line with `menu_default`. All settings: [F8 menu policy](menu-policy.md).
+
+### Your own copy of `vehicles.freeroam`
+
+Players were put on the passenger side of empty cars, or thrown out of them. From 0.2.48 they go straight to the driver's seat and stay in [untested in the game]. The fix is in the new SixM, in the server and in the resource `vehicles.freeroam`.
+
+Did you never edit that resource? Then it updates itself. Did you edit it? Then the log says `resource_outdated`. Do two things:
+
+1. In `sixm-data/resources/vehicles.freeroam/config.toml`, set:
+
+```toml
+target_slack_m = 60.0
+```
+
+2. Type `resource update vehicles.freeroam` in the server console. It updates the files you did not edit.
+
+### What is different on your server
+
+| What | Before | Now |
+|---|---|---|
+| People on the street | Appeared out of nowhere, and a crowd grew around busy places | They are made where nobody looks, and a crowd no longer grows for hours [untested in the game] |
+| Cars on the street | Appeared without tyres, or changed their look in front of you | They show when their parts and paint are on. Seen in the game |
+| A busy server | Every person on the street looked at a large part of the map | They look only at what is near them, so the server has much less to do |
+| `mode = "heroes"` | You had to add `hero` and `heroes` to your `allowed` list | The server adds them if the list is the one setup wrote. The log says so. `"allowed-" = ["hero"]` leaves one out |
+| Hoverbike | Stood on wheels | A new model without wheels that always hovers. **X** sinks to the ground [untested] |
+
+You do not have to add any permission this time. Coming from 0.2.46? Then the [four lines for 0.2.47](#from-0246-to-0247) are still needed.
+
+### For people who write scripts
+
+Old scripts keep working. No function was removed. One thing to check: `msix.menu.get_policy` now says `false` for most features of a normal player on a server without `[menu] mode`.
+
+### Players with an older launcher
+
+They can still join a 0.2.48 server. They do not have the new way into empty cars, the new hoverbike and the fixes for street cars.
+
+### Known issues
+
+- On a roleplay server with `on_death = "downed"`, the game's own Wasted screen still shows after a fall.
+- A car the game parked itself can't be seen by other players when someone drives it.
+
+### How to go back to 0.2.47
+
+As [described for 0.2.46](#how-to-go-back), with `SIXM_VERSION=0.2.47`. Take a `[menu]` table with `own_car` out first: 0.2.47 does not know that line and does not start with it.
 
 ## From 0.2.46 to 0.2.47
 
@@ -4490,7 +4596,7 @@ Page: developers/api-reference.md
 # Lua API reference
 
 Server resources are Lua 5.4. Each resource runs in its own sandboxed Lua instance; everything it
-can reach is in the `msix` table. This page lists all of it for SixM 0.2.47. Functions marked
+can reach is in the `msix` table. This page lists all of it for SixM 0.2.48. Functions marked
 **0.2.38**, **0.2.40**, **0.2.41** or **0.2.43** are new in that release. The [scripting reference](../reference/README.md) has a page per
 namespace with every function's signature, permission and errors.
 

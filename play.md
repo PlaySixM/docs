@@ -19,9 +19,11 @@ Chat and the player list can swap keys in **F8 > Online > Controls**. The game p
 
 Arrow keys and Enter move through the menu, Backspace goes back and F8 closes it. On a controller, RB + d-pad left opens it.
 
-- **Vehicles.** Spawner > Vehicle Spawner lists the server's vehicles. The server spawns the vehicle, so every player sees it. You have one vehicle at a time: a new one replaces the last. Vehicle > Instant Repair, Lock, Unlock and Delete act on your own vehicle through the server. Repair has a short cooldown.
+From v0.2.48 a server decides whether players have the mod menu: spawning cars, teleports, health, weapons and the other local options. SixM Online does not give it to players. Without it F8 opens the Online page alone.
+
+- **Vehicles** (mod menu). Spawner > Vehicle Spawner lists the server's vehicles. The server spawns the vehicle, so every player sees it. You have one vehicle at a time: a new one replaces the last. Vehicle > Instant Repair, Lock, Unlock and Delete act on your own vehicle through the server. Repair has a short cooldown.
 - **Server-owned rows.** World > Time & Weather, the population rows, and Player > Wardrobe, Model Changer and Swap Character show N/A. The server owns these, and the row says why when you select it.
-- **Local options.** Everything else acts on your own game only, for example god mode, wanted level, weapons, teleports and visuals. Other players don't see it.
+- **Local options** (mod menu). Everything else acts on your own game only, for example god mode, wanted level, weapons, teleports and visuals. Other players don't see it.
 - **Online > Players** (from v0.2.41). Everyone on the server with their voice and ping. **Waypoint to Nearest Player** is the first row. Select a player for **Set Waypoint** (any distance), **Teleport to Player**, **Spectate** (Backspace stops) and **Block Teleports** (they can no longer teleport to you or spectate you). These work only with players in your own session, not during a race, mission, minigolf or pool game, and a server can turn them off.
 - **Online > Apartments** (SixM Online). Choose your apartment. You join at its door and come back there after a death (not in a race or mission). Start at Home off starts you at the server's spawn instead.
 - **Settings > Voice.** Voice mode, the push-to-talk key or controller buttons, microphone, speakers, both volumes and the open-microphone threshold. Join a server first: before that the page only says to join.

@@ -14,7 +14,7 @@ Players fly, jump over houses, throw cars and burn things with their eyes. Every
 mode = "heroes"
 ```
 
-**2.** Find `allowed = [` under `[player_commands]` and put the two commands at its start. You have no such list? Then skip this step.
+**2.** Find `allowed = [` under `[player_commands]` and put the two commands at its start. You have no such list? Then skip this step. From 0.2.48 the server does it for you if the list is the one setup wrote; the log says so.
 
 ```toml
 allowed = ["hero", "heroes",      # the rest of your list stays as it is

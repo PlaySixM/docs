@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.47 server.
+listed keep their defaults. This page describes the SixM 0.2.48 server.
 
 ## The data directory
 
@@ -190,7 +190,7 @@ here. Grants are read at start. The freeroam preset grants:
 | `gameplay.characters` | Login and the one-character flow |
 | `online.freeroam` | Personal actions: heal, repair, lock |
 | `online.chat` | Lobby chat, the player list, and from 0.2.41 the player actions (waypoint, teleport, spectate, Block Teleports) |
-| `vehicles.freeroam` | One personal vehicle each, from the full catalogue (F8 or `/spawncar`) |
+| `vehicles.freeroam` | One personal vehicle each, from the full catalogue (F8 or `/spawncar`; from 0.2.48 for players only with `[menu] mode = "everyone"` or `own_car = true`) |
 | `online.sessions` | Public, solo and invite-only sessions |
 | `online.homes` | Homes (choose an apartment), the home spawn, and from 0.2.41 the inside of measured apartments with guests. From 0.2.42 also `store`: points a surveyor records with `/home survey` are kept across restarts |
 | `online.garage` | The personal vehicle: register, delivery on join and on request, blip, free replacement |
@@ -484,16 +484,17 @@ Other players see what a player holds, aims, fires and reloads. On by default fo
 | `game_wallet_cap` | `20000` | The most the pocket shows, 1-1000000000 dollars. Above 20000 the 0.2.43 game module raises GTA VI's own $20,000 pocket limit, so the pocket shows the whole SixM cash (an older game module keeps $20,000). The `online` mode and the preset set 1000000000 |
 | `game_bank` | `"off"` | `"read"` reports the bank app balance without `game_wallet`. `"mirror"` is refused |
 
-### `[menu]` (SixM 0.2.43)
+### `[menu]` (SixM 0.2.43, new default in 0.2.48)
 
-Who may open the F8 menu and which of its features work here ([Menu policy](../developers/menu-policy.md)).
-Absent: everyone, every feature.
+Who has the mod menu (F8) and which of its features work here ([Menu policy](../developers/menu-policy.md)).
+Absent: staff only; players keep the Online page of F8. Up to 0.2.47: everyone, every feature.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `mode` | `"everyone"` | `"everyone"`, `"roles"` (players holding one of `roles`) or `"off"` |
+| `mode` | none: the mod menu is for `admin` and `moderator` | `"everyone"`, `"roles"` (players holding one of `roles`) or `"off"` |
 | `roles` | none | Role names for `mode = "roles"`: operator roles (with their inheritance) and `server.toml [[roles]]` |
-| `[menu.features]` `<feature>` | `true` | `true` / `"allow"`, `false` / `"deny"`, or a list of roles. Features: `teleport`, `vehicle_spawn`, `vehicle_tools`, `god_mode`, `never_wanted`, `weapons`, `noclip`, `freecam`, `sandbox`, `visuals`, `player_list`, `spectate`, `appearance`, `pvp_protection` |
+| `own_car` (0.2.48) | `false`; `true` in the modes `freeroam` and `heroes` | Without a `mode`: every player may spawn, lock and repair a car of their own |
+| `[menu.features]` `<feature>` | with a `mode`: `true`; without: staff | `true` / `"allow"`, `false` / `"deny"`, or a list of roles. Features: `teleport`, `vehicle_spawn`, `vehicle_tools`, `god_mode`, `never_wanted`, `weapons`, `noclip`, `freecam`, `sandbox`, `visuals`, `player_list`, `spectate`, `appearance`, `pvp_protection` |
 
 The server refuses the actions it serves for a blocked feature (vehicle spawns, repair, heal,
 teleport to a player, spectate, the player list, look saves) and the typed commands behind them. A
