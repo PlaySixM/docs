@@ -3876,7 +3876,13 @@ target_slack_m = 60.0
 
 You do not have to add any permission this time. Coming from 0.2.46? Then the [four lines for 0.2.47](#from-0246-to-0247) are still needed.
 
+### A line in the log about `arcade.core`
+
+Your `gameplay.toml` has no server mode at the top? Then the log says once that this version has a new resource, `arcade.core` (`resources_new`). It is [SixM Arcade](arcade.md), which is still in development. You do not have to do anything.
+
 ### For people who write scripts
+
+New, and in development: [`msix.arena`](arcade.md#for-people-who-write-scripts), for minigames.
 
 Old scripts keep working. No function was removed. One thing to check: `msix.menu.get_policy` now says `false` for most features of a normal player on a server without `[menu] mode`.
 
@@ -4752,6 +4758,7 @@ if msix.has_permission("store") then ... end
 | `sixm.players.client` | `msix.players.set_client_options` (**0.2.46**) |
 | `sixm.powers` | `msix.powers.*`: flight, super jumps, strength and heat vision (**0.2.47**, experimental, [Superpowers](powers.md)) |
 | `sixm.hoverbike` | `msix.hoverbike.*`: the flying bike with rockets (**0.2.47**, experimental, [Hoverbike](hoverbike.md)) |
+| `sixm.arena` | `msix.arena.*`: arenas for minigames (**0.2.48**, in development, [SixM Arcade](arcade.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -4805,6 +4812,8 @@ From **0.2.46**, for the people and cars on the street:
 From **0.2.47**, off unless the server switches them on: `msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}`,
 `revoke`, `get`, `supported` and `enabled` ([Superpowers](powers.md)), and `msix.hoverbike.spawn{character_id, location, ...}`,
 `status`, `refill` and `enabled` ([Hoverbike](hoverbike.md)).
+
+From **0.2.48**, in development and off unless `[arena] enabled = true`: `msix.arena.*` ([SixM Arcade](arcade.md)).
 
 ## SixM Online
 
@@ -10212,6 +10221,536 @@ The functions on this page raise no coded errors; the messages under each functi
 
 ---
 
+Page: reference/msix.arena.md
+
+# msix.arena: Arenas for minigames (0.2.48)
+
+A private world with a stage of solid pieces, players in teams, weapons, cars and a match HUD. In development, never played in the game. Off unless [arena] enabled = true.
+
+Guide: [SixM Arcade](../developers/arcade.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- A plate over the sea, and a player on it. gameplay.toml: [arena] enabled = true
+if msix.arena.supported({session = session}) then
+  local a = msix.arena.open({id = "plate", origin = {x = -1200, y = -1600, z = 420, heading = 0}}).arena
+  msix.arena.build({arena = a, pieces = {{id = 1, kind = "floor", x = 0, y = 0, z = 0}}})
+  msix.arena.enter({arena = a, session = session, at = {x = 0, y = 0, z = 0, heading = 0}})
+end
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.arena.open`](#msixarenaopen) | `sixm.arena` |
+| [`msix.arena.close`](#msixarenaclose) | `sixm.arena` |
+| [`msix.arena.rules`](#msixarenarules) | `sixm.arena` |
+| [`msix.arena.build`](#msixarenabuild) | `sixm.arena` |
+| [`msix.arena.set`](#msixarenaset) | `sixm.arena` |
+| [`msix.arena.move`](#msixarenamove) | `sixm.arena` |
+| [`msix.arena.marks`](#msixarenamarks) | `sixm.arena` |
+| [`msix.arena.unmark`](#msixarenaunmark) | `sixm.arena` |
+| [`msix.arena.enter`](#msixarenaenter) | `sixm.arena` |
+| [`msix.arena.place`](#msixarenaplace) | `sixm.arena` |
+| [`msix.arena.freeze`](#msixarenafreeze) | `sixm.arena` |
+| [`msix.arena.leave`](#msixarenaleave) | `sixm.arena` |
+| [`msix.arena.loadout`](#msixarenaloadout) | `sixm.arena` |
+| [`msix.arena.car`](#msixarenacar) | `sixm.arena` |
+| [`msix.arena.uncar`](#msixarenauncar) | `sixm.arena` |
+| [`msix.arena.push`](#msixarenapush) | `sixm.arena` |
+| [`msix.arena.pace`](#msixarenapace) | `sixm.arena` |
+| [`msix.arena.spectate`](#msixarenaspectate) | `sixm.arena` |
+| [`msix.arena.trail`](#msixarenatrail) | `sixm.arena` |
+| [`msix.arena.hud`](#msixarenahud) | `sixm.arena` |
+| [`msix.arena.state`](#msixarenastate) | `sixm.arena` |
+| [`msix.arena.ai_add`](#msixarenaai_add) | `sixm.arena` |
+| [`msix.arena.ai_remove`](#msixarenaai_remove) | `sixm.arena` |
+| [`msix.arena.ai_do`](#msixarenaai_do) | `sixm.arena` |
+| [`msix.arena.supported`](#msixarenasupported) | `sixm.arena` |
+
+### msix.arena.open
+
+```lua
+msix.arena.open{id, origin, kill_z?, time?, weather?, rules?}
+```
+
+Returns {arena}: the number every other function asks for. Makes a stage in a private world of its own..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `id` | string (1-64 of A-Z a-z 0-9 . _ -) |
+| `origin` | table ({x, y, z, heading}) |
+| `kill_z` | number? (feet below it: arena.fell; default -50) |
+| `time` | string? ("HH:MM" or hour 0-24) |
+| `weather` | string? |
+| `rules` | table? ({damage = "none", "all", "teams" or "npcs", fall_damage, shove, cars_burn}) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `limit` (24 arenas are open ([arena] max_arenas)).
+
+### msix.arena.close
+
+```lua
+msix.arena.close{arena}
+```
+
+Returns true. Closes an arena. Everybody is back where they were..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.rules
+
+```lua
+msix.arena.rules{arena, damage?, fall_damage?, shove?, cars_burn?, kill_z?}
+```
+
+Returns true. Changes the rules of an arena..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `damage` | string? ("none", "all", "teams" or "npcs") |
+| `fall_damage` | boolean? |
+| `shove` | boolean? |
+| `cars_burn` | boolean? |
+| `kill_z` | number? |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.build
+
+```lua
+msix.arena.build{arena, pieces, replace?}
+```
+
+Returns true. Adds solid pieces to the stage, 600 at most..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `pieces` | array (list of {id, kind, x, y, z, yaw?, pitch?, roll?, colour?, symbol?, state?, motion?}; kind: "tile", "slab", "floor", "wall", "beam", "pillar", "block", "ramp" or "glass") |
+| `replace` | boolean? (true: the old stage goes, and arena.ready comes again for everybody) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.set
+
+```lua
+msix.arena.set{arena, ids?, all?, state?, colour?, in_ms?, at_ms?}
+```
+
+Returns true. Changes the state or colour of pieces, now or a little later..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `ids` | array? (list of piece ids) |
+| `all` | boolean? |
+| `state` | string? ("normal", "warn", "crack", "fall" or "gone") |
+| `colour` | string? ("base", "coral", "amber", "lime", "cyan", "violet", "white" or "dark") |
+| `in_ms` | integer? |
+| `at_ms` | integer? (msix.time.now_ms) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.move
+
+```lua
+msix.arena.move{arena, ids?, all?, motion, in_ms?, at_ms?}
+```
+
+Returns true. Makes pieces spin, slide or tilt..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `ids` | array? (list of piece ids) |
+| `all` | boolean? |
+| `motion` | table ({type = "spin", rate, pivot?}, {type = "slide", "move" or "tilt", by, period_ms} or {type = "none"}) |
+| `in_ms` | integer? |
+| `at_ms` | integer? (msix.time.now_ms) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.marks
+
+```lua
+msix.arena.marks{arena, marks, to?}
+```
+
+Returns true; false when the player of to is not inside. Draws gates, rings, beacons, arrows and walls. They are not solid. 96 at most..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `marks` | array (list of {id, kind, x, y, z, to?, heading?, radius?, colour?, session?}; kind: "gate", "ring", "beacon", "arrow" or "wall") |
+| `to` | string? (a session (only this player sees them)) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.unmark
+
+```lua
+msix.arena.unmark{arena, ids?, all?, to?}
+```
+
+Returns true; false when the player of to is not inside. Takes marks away..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `ids` | array? (list of mark ids) |
+| `all` | boolean? |
+| `to` | string? (a session) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.enter
+
+```lua
+msix.arena.enter{arena, session, at, team?, colour?, frozen?}
+```
+
+Returns true. Brings a player in, with full health and their own weapons put away..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string |
+| `at` | table ({x, y, z, heading}) |
+| `team` | integer? 0-255 |
+| `colour` | string? ("base", "coral", "amber", "lime", "cyan", "violet", "white" or "dark") |
+| `frozen` | boolean? |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id), `unsupported` (their game does not know arenas), `away` (they are not in the world now), `busy` (they are in an arena of another resource), `full` (no more room in this arena).
+
+### msix.arena.place
+
+```lua
+msix.arena.place{arena, session, at, frozen_ms?}
+```
+
+Returns true; false when they are not inside. Puts a player somewhere on the stage, with the car they drive..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string |
+| `at` | table ({x, y, z, heading}) |
+| `frozen_ms` | integer? |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.freeze
+
+```lua
+msix.arena.freeze{arena, session?, on}
+```
+
+Returns true; false when they are not inside. Holds players still, or lets them go. Without a session: everybody..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string? |
+| `on` | boolean |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.leave
+
+```lua
+msix.arena.leave{session}
+```
+
+Returns true; false when they are in no arena of yours. Takes a player out, back to where they were, with their own weapons..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml).
+
+### msix.arena.loadout
+
+```lua
+msix.arena.loadout{arena, session?, weapons, armour?, health?}
+```
+
+Returns true; false when they are not inside. Gives exactly these weapons. An empty list: none..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string? |
+| `weapons` | array (list of {name, ammo?}: the game's name of a weapon or its hash) |
+| `armour` | number? 0-100 |
+| `health` | number? 1-100 |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.car
+
+```lua
+msix.arena.car{arena, session, model, at, colour?, locked?, strong?}
+```
+
+Returns true. Makes a car with the player in it..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string |
+| `model` | string (a vehicle of your catalogue) |
+| `at` | table ({x, y, z, heading}) |
+| `colour` | string? ("base", "coral", "amber", "lime", "cyan", "violet", "white" or "dark") |
+| `locked` | boolean? (default true) |
+| `strong` | boolean? |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id), `away` (they are not in this arena).
+
+### msix.arena.uncar
+
+```lua
+msix.arena.uncar{arena, session?}
+```
+
+Returns true when there was one. Takes the cars of the arena away. Without a session: all of them..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string? |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.push
+
+```lua
+msix.arena.push{arena, session, by, ragdoll_ms?}
+```
+
+Returns true; false when they are not inside. Throws a player, or the car they drive..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string |
+| `by` | table ({x, y, z} in metres a second) |
+| `ragdoll_ms` | integer? 0-10000 |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.pace
+
+```lua
+msix.arena.pace{arena, session, factor}
+```
+
+Returns true; false when they are not inside. How fast a player walks and runs..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string |
+| `factor` | number 0.8-1.2 (1: as always) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.spectate
+
+```lua
+msix.arena.spectate{arena, session, on}
+```
+
+Returns true; false when they are not inside. Lets a player who is out watch the others..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string |
+| `on` | boolean |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.trail
+
+```lua
+msix.arena.trail{arena, session, on, colour?, length_m?, height_m?}
+```
+
+Returns true; false when they are not inside. A wall of light behind the car of a player. Who touches one: arena.cut..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string |
+| `on` | boolean |
+| `colour` | string? ("base", "coral", "amber", "lime", "cyan", "violet", "white" or "dark") |
+| `length_m` | number? (from 4, default 60) |
+| `height_m` | number? 0.2-20 (default 1.2) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.hud
+
+```lua
+msix.arena.hud{arena, session?, top?, clock?, board?, goal?, banner?, toast?, count?, keys?}
+```
+
+Returns true; false when they are not inside. The words of a match on the screen. What you do not name stays; false takes a part away..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `session` | string? |
+| `top` | array? (list of {label, value} or false) |
+| `clock` | table? ({ends_ms, urgent_s?} or false) |
+| `board` | table? ({title, rows = {{place, name, note, colour, me, out}}} or false) |
+| `goal` | table? ({title, text, progress?} or false) |
+| `banner` | table? ({title, text, colour?, tone?, ms?} or false) |
+| `toast` | table? ({text, tone?} or false) |
+| `count` | table? ({from_ms, n?} or false) |
+| `keys` | array? (list of {key = "action" or "alt", label} or false) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.state
+
+```lua
+msix.arena.state{arena}
+```
+
+Returns {players = {{session, x, y, z, speed, heading, team, alive, watching, there, in_car, piece?, ai?}}, clock}. Where everybody is, in the frame of the stage..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.ai_add
+
+```lua
+msix.arena.ai_add{arena, name, look?}
+```
+
+Returns {session}. A new AI player. It is not inside yet: use enter..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `name` | string (1-24 letters; " (AI)" is put behind it) |
+| `look` | integer? from 1 (which of the ordinary people it looks like) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id), `limit` (48 AI players are there ([arena] max_ai)).
+
+### msix.arena.ai_remove
+
+```lua
+msix.arena.ai_remove{session}
+```
+
+Returns true; false when it is not one of yours. Takes an AI player away..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml).
+
+### msix.arena.ai_do
+
+```lua
+msix.arena.ai_do{arena, orders}
+```
+
+Returns true. Tells AI players what to do until you tell them something else..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `arena` | integer (from open) |
+| `orders` | array (list of {session, go?, mps?, bold?, face?, hop?, key?, shove?, shoot?, aim?, ram?, boost?}) |
+
+Raises: `off` ([arena] enabled is not true in gameplay.toml), `closed` (no arena of this resource with that id).
+
+### msix.arena.supported
+
+```lua
+msix.arena.supported{session}
+```
+
+Returns boolean. Whether this player can be in an arena: arenas are on here and their SixM knows them..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+| Code | Meaning |
+|---|---|
+| `unsupported` | The game runtime does not support this appearance feature |
+
+---
+
 Page: reference/events.md
 
 # Server events
@@ -10265,6 +10804,17 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `powers.hit` | server (msix.powers): a player hit something with super strength or heat vision; kind is "car", "person" or "player" (then victim is their session), power is "strength" or "heat_vision". Heat vision: at most once a second for the same body (0.2.47) | `session`, `power`, `entity`, `kind`, `victim?` |
 | `hoverbike.fired` | server (msix.hoverbike): a player fired a rocket. target: the vehicle it locked, 0 for a straight rocket; rockets: how many are left (0.2.47) | `session`, `entity`, `target`, `rockets` |
 | `hoverbike.hit` | server (msix.hoverbike): a rocket hit someone. session: the shooter; victim: the session of the player who was hit; for the street there is no victim, but kind = "car" or "person" (0.2.47) | `session`, `victim?`, `entity`, `in_vehicle`, `damage`, `direct`, `kind?` |
+| `arena.ready` | server (msix.arena): the player's game has built the stage and stands on it, or 15 s passed (then slow is true) (0.2.48) | `arena`, `session`, `slow?` |
+| `arena.step` | server (msix.arena): a player stands on another piece (0.2.48) | `arena`, `session`, `piece`, `was` |
+| `arena.fell` | server (msix.arena): a player fell below kill_z (0.2.48) | `arena`, `session` |
+| `arena.died` | server (msix.arena): a player died; killer is a session (0.2.48) | `arena`, `session`, `killer?`, `weapon?`, `cause` |
+| `arena.hit` | server (msix.arena): a player was hit by another one (0.2.48) | `arena`, `session`, `by`, `damage` |
+| `arena.shoved` | server (msix.arena): a player was shoved (0.2.48) | `arena`, `session`, `by` |
+| `arena.cut` | server (msix.arena): a player drove into a wall of light (0.2.48) | `arena`, `session`, `by` |
+| `arena.car_hit` | server (msix.arena): a player's car was rammed (0.2.48) | `arena`, `session`, `by`, `speed` |
+| `arena.car_lost` | server (msix.arena): a player's car is gone (0.2.48) | `arena`, `session` |
+| `arena.key` | server (msix.arena): a player pressed a key of the match HUD: "action" or "alt" (0.2.48) | `arena`, `session`, `key` |
+| `arena.left` | server (msix.arena): a player is out: reason "left", "closed", "quit" or "cannot" (their game could not build the stage) (0.2.48) | `arena`, `session`, `reason` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.
 
@@ -10316,6 +10866,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick) |
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
+| `sixm.arena` | [`msix.arena.open`](msix.arena.md#msixarenaopen), [`msix.arena.close`](msix.arena.md#msixarenaclose), [`msix.arena.rules`](msix.arena.md#msixarenarules), [`msix.arena.build`](msix.arena.md#msixarenabuild), [`msix.arena.set`](msix.arena.md#msixarenaset), [`msix.arena.move`](msix.arena.md#msixarenamove), [`msix.arena.marks`](msix.arena.md#msixarenamarks), [`msix.arena.unmark`](msix.arena.md#msixarenaunmark), [`msix.arena.enter`](msix.arena.md#msixarenaenter), [`msix.arena.place`](msix.arena.md#msixarenaplace), [`msix.arena.freeze`](msix.arena.md#msixarenafreeze), [`msix.arena.leave`](msix.arena.md#msixarenaleave), [`msix.arena.loadout`](msix.arena.md#msixarenaloadout), [`msix.arena.car`](msix.arena.md#msixarenacar), [`msix.arena.uncar`](msix.arena.md#msixarenauncar), [`msix.arena.push`](msix.arena.md#msixarenapush), [`msix.arena.pace`](msix.arena.md#msixarenapace), [`msix.arena.spectate`](msix.arena.md#msixarenaspectate), [`msix.arena.trail`](msix.arena.md#msixarenatrail), [`msix.arena.hud`](msix.arena.md#msixarenahud), [`msix.arena.state`](msix.arena.md#msixarenastate), [`msix.arena.ai_add`](msix.arena.md#msixarenaai_add), [`msix.arena.ai_remove`](msix.arena.md#msixarenaai_remove), [`msix.arena.ai_do`](msix.arena.md#msixarenaai_do), [`msix.arena.supported`](msix.arena.md#msixarenasupported) |
 | `sixm.cash.claim` | [`msix.combat.claim_cash`](msix.combat.md#msixcombatclaim_cash) |
 | `sixm.hoverbike` | [`msix.hoverbike.enabled`](msix.hoverbike.md#msixhoverbikeenabled), [`msix.hoverbike.spawn`](msix.hoverbike.md#msixhoverbikespawn), [`msix.hoverbike.status`](msix.hoverbike.md#msixhoverbikestatus), [`msix.hoverbike.refill`](msix.hoverbike.md#msixhoverbikerefill) |
 | `sixm.interact` | [`msix.interact.show`](msix.interact.md#msixinteractshow), [`msix.interact.hide`](msix.interact.md#msixinteracthide), [`msix.interact.supported`](msix.interact.md#msixinteractsupported), [`msix.interact.react`](msix.interact.md#msixinteractreact), [`msix.interact.page_key`](msix.interact.md#msixinteractpage_key) |

@@ -41,6 +41,7 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Texts, animations and routes](reach-players.md) | Make one player see or do something: a text with replies, a GPS route, a task, icons on the map, an animation, your page |
 | [Superpowers](powers.md) | Players fly, super-jump, throw cars and use heat vision; the superhero server in one line (0.2.47, Experimental) |
 | [Hoverbike](hoverbike.md) | A flying bike with rockets and flares (0.2.47, Experimental) |
+| [SixM Arcade](arcade.md) | A minigame server, and `msix.arena` for minigames of your own (0.2.48, in development, never played in the game) |
 | [Server modes](server-modes.md) | Freeroam, SixM Online, roleplay or your own kind of server, in one line |
 | [Roleplay](roleplay.md) | The roleplay base: characters, jobs and duty, money and `/pay`, `/me` `/do` `/ooc`, staff roles |
 | [SixM Online](sixm-online.md) | Realms, `msix.online`, paying rewards through `online.activities`, the SixM Online interface, apartments, races, PvP protection, robberies, player actions |

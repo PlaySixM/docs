@@ -68,7 +68,13 @@ target_slack_m = 60.0
 
 You do not have to add any permission this time. Coming from 0.2.46? Then the [four lines for 0.2.47](#from-0246-to-0247) are still needed.
 
+### A line in the log about `arcade.core`
+
+Your `gameplay.toml` has no server mode at the top? Then the log says once that this version has a new resource, `arcade.core` (`resources_new`). It is [SixM Arcade](arcade.md), which is still in development. You do not have to do anything.
+
 ### For people who write scripts
+
+New, and in development: [`msix.arena`](arcade.md#for-people-who-write-scripts), for minigames.
 
 Old scripts keep working. No function was removed. One thing to check: `msix.menu.get_policy` now says `false` for most features of a normal player on a server without `[menu] mode`.
 

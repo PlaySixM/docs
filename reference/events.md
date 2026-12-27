@@ -51,5 +51,16 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `powers.hit` | server (msix.powers): a player hit something with super strength or heat vision; kind is "car", "person" or "player" (then victim is their session), power is "strength" or "heat_vision". Heat vision: at most once a second for the same body (0.2.47) | `session`, `power`, `entity`, `kind`, `victim?` |
 | `hoverbike.fired` | server (msix.hoverbike): a player fired a rocket. target: the vehicle it locked, 0 for a straight rocket; rockets: how many are left (0.2.47) | `session`, `entity`, `target`, `rockets` |
 | `hoverbike.hit` | server (msix.hoverbike): a rocket hit someone. session: the shooter; victim: the session of the player who was hit; for the street there is no victim, but kind = "car" or "person" (0.2.47) | `session`, `victim?`, `entity`, `in_vehicle`, `damage`, `direct`, `kind?` |
+| `arena.ready` | server (msix.arena): the player's game has built the stage and stands on it, or 15 s passed (then slow is true) (0.2.48) | `arena`, `session`, `slow?` |
+| `arena.step` | server (msix.arena): a player stands on another piece (0.2.48) | `arena`, `session`, `piece`, `was` |
+| `arena.fell` | server (msix.arena): a player fell below kill_z (0.2.48) | `arena`, `session` |
+| `arena.died` | server (msix.arena): a player died; killer is a session (0.2.48) | `arena`, `session`, `killer?`, `weapon?`, `cause` |
+| `arena.hit` | server (msix.arena): a player was hit by another one (0.2.48) | `arena`, `session`, `by`, `damage` |
+| `arena.shoved` | server (msix.arena): a player was shoved (0.2.48) | `arena`, `session`, `by` |
+| `arena.cut` | server (msix.arena): a player drove into a wall of light (0.2.48) | `arena`, `session`, `by` |
+| `arena.car_hit` | server (msix.arena): a player's car was rammed (0.2.48) | `arena`, `session`, `by`, `speed` |
+| `arena.car_lost` | server (msix.arena): a player's car is gone (0.2.48) | `arena`, `session` |
+| `arena.key` | server (msix.arena): a player pressed a key of the match HUD: "action" or "alt" (0.2.48) | `arena`, `session`, `key` |
+| `arena.left` | server (msix.arena): a player is out: reason "left", "closed", "quit" or "cannot" (their game could not build the stage) (0.2.48) | `arena`, `session`, `reason` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.

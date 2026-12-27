@@ -157,6 +157,7 @@ if msix.has_permission("store") then ... end
 | `sixm.players.client` | `msix.players.set_client_options` (**0.2.46**) |
 | `sixm.powers` | `msix.powers.*`: flight, super jumps, strength and heat vision (**0.2.47**, experimental, [Superpowers](powers.md)) |
 | `sixm.hoverbike` | `msix.hoverbike.*`: the flying bike with rockets (**0.2.47**, experimental, [Hoverbike](hoverbike.md)) |
+| `sixm.arena` | `msix.arena.*`: arenas for minigames (**0.2.48**, in development, [SixM Arcade](arcade.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -210,6 +211,8 @@ From **0.2.46**, for the people and cars on the street:
 From **0.2.47**, off unless the server switches them on: `msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}`,
 `revoke`, `get`, `supported` and `enabled` ([Superpowers](powers.md)), and `msix.hoverbike.spawn{character_id, location, ...}`,
 `status`, `refill` and `enabled` ([Hoverbike](hoverbike.md)).
+
+From **0.2.48**, in development and off unless `[arena] enabled = true`: `msix.arena.*` ([SixM Arcade](arcade.md)).
 
 ## SixM Online
 

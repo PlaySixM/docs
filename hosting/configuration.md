@@ -551,6 +551,16 @@ the reason. How to set them up: [Superpowers](../developers/powers.md) and [Hove
 | `burn_s`, `throw_force` | 8, 1.0 | 0-10 seconds of fire; 0-2 |
 | `safe_spawn_m`, `[[hoverbike.safe]]` | 40 | Places where no rocket is fired or hurts |
 
+### `[arena]` (SixM 0.2.48, in development)
+
+Arenas for minigames: [SixM Arcade](../developers/arcade.md). `mode = "arcade"` switches them on. Never played in the game yet.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | The switch |
+| `max_arenas` | 24 | Matches at one time, 1-64 |
+| `max_ai` | 48 | AI players in all of them together, 0-128 |
+
 ### `[http]`: letting resources call external services
 
 Resources reach nothing outside the server until you allow it. Grant `http.request` in `[grants]`

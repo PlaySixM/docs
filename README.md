@@ -45,7 +45,7 @@ For people who write resources. Start with the [scripting manual's overview](dev
 - **Pages:** [UI pages that talk to your resource](developers/ui-pages.md) ·
   [server-sent pages](developers/client-content.md)
 - **Players:** [press E](developers/press-e.md) · [texts, animations, routes and places on the map](developers/reach-players.md)
-- **Whole servers:** [server modes](developers/server-modes.md) · [superhero server](developers/powers.md) · [hoverbike](developers/hoverbike.md) · [the roleplay base](developers/roleplay.md) ·
+- **Whole servers:** [server modes](developers/server-modes.md) · [superhero server](developers/powers.md) · [hoverbike](developers/hoverbike.md) · [arcade](developers/arcade.md) · [the roleplay base](developers/roleplay.md) ·
   [SixM Online for resource developers](developers/sixm-online.md)
 - **Workflow:** [testing with --test-resource](developers/testing.md) · [hot reload](developers/hot-reload.md) ·
   [package and share](developers/packaging.md) · [example resources](developers/examples.md)
@@ -97,6 +97,8 @@ Seen in the game: street cars that show with their tyres and keep their look. No
 - **Hoverbike:** a model of our own without wheels ([Hoverbike](developers/hoverbike.md)).
 - **Server pages** that stayed blank, most likely on Windows 10, have a second way to show. If a page still cannot open, the
   player reads `SIXM-UI-1003`.
+- **SixM Arcade** (in development, never played in the game): `mode = "arcade"` makes a server with 30 minigames
+  ([SixM Arcade](developers/arcade.md)).
 - **Ports:** Vodka Continued, Larp More Better, LarpCity 1.4-rc.4 and "Another port"
   ([supported versions](getting-started/players.md#supported-versions)).
 
