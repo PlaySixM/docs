@@ -2,7 +2,7 @@
 
 A minigame server: players choose a game, play it on a stage of their own in the sky, and come back to the lobby.
 
-**In development.** It passes our tests with simulated players, but nobody has played it in the real game yet. It is off unless you choose it, and SixM Online does not have it.
+**In development.** We have played all 30 minigames in the real game, one person against AI players. A match with several real people is [untested]. It is off unless you choose it, and SixM Online does not have it.
 
 ## Switch it on
 
@@ -71,13 +71,15 @@ Do you run your own mode? Then `[arena]` also needs `enabled = true`. Without it
 
 ## What is untested
 
-Everything has only been tried without the game: with simulated players, and with AI players alone on a real server. **Nobody has played it in the real game yet.** So all of this is [untested]:
+**Tried in the game, one person with AI players (27 December 2026):** the lobby, the menu, the queue and all 30 minigames, on foot, with weapons and in cars.
 
-- how the stages look, and whether you can stand on every piece;
-- the cars and the weapons in a match;
-- the match HUD and the menu on the screen;
-- how the AI players move;
-- several people on real connections.
+**[untested]:**
+
+- several real people in one match, over real connections;
+- a full match of every game to its end: we played most of them for half a minute to a minute;
+- a long evening on one server.
+
+**What still looks odd:** a parachute prompt and a backpack while you fall, black bars when you don't press anything for half a minute, and names that show through walls.
 
 Try it on a test server first, and tell us what breaks on the [Discord](https://discord.gg/playsixm).
 
