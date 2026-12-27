@@ -46,6 +46,7 @@ end
 | [`msix.arena.ai_remove`](#msixarenaai_remove) | `sixm.arena` |
 | [`msix.arena.ai_do`](#msixarenaai_do) | `sixm.arena` |
 | [`msix.arena.supported`](#msixarenasupported) | `sixm.arena` |
+| [`msix.arena.here`](#msixarenahere) | `sixm.arena` |
 
 ### msix.arena.open
 
@@ -511,6 +512,20 @@ msix.arena.supported{session}
 ```
 
 Returns boolean. Whether this player can be in an arena: arenas are on here and their SixM knows them..
+
+Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+### msix.arena.here
+
+```lua
+msix.arena.here{session}
+```
+
+Returns boolean. Whether this player stands in the world: their game has loaded and pages reach them..
 
 Permission: `sixm.arena`. New in SixM 0.2.48. Status: experimental server contract.
 

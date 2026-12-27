@@ -522,6 +522,7 @@ Press-E prompts and what people do when spoken to. [Guide](press-e.md), [referen
 | `msix.arena.ai_remove{session}` | `sixm.arena` | experimental (0.2.48) |
 | `msix.arena.ai_do{arena, orders}` | `sixm.arena` | experimental (0.2.48) |
 | `msix.arena.supported{session}` | `sixm.arena` | experimental (0.2.48) |
+| `msix.arena.here{session}` | `sixm.arena` | experimental (0.2.48) |
 **experimental functions** may change or go in any release until they have been checked in game.
 
 ### msix.characters

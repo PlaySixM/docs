@@ -135,6 +135,7 @@ In the frame of the stage x is right, y is forward and z is up, in metres from `
 | `msix.arena.ai_remove{session}` | Takes an AI player away. |
 | `msix.arena.ai_do{arena, orders}` | Tells AI players what to do until you tell them something else. |
 | `msix.arena.supported{session}` | Whether this player can be in an arena: arenas are on here and their SixM knows them. |
+| `msix.arena.here{session}` | Whether this player stands in the world: their game has loaded and pages reach them. |
 
 Every field: [`msix.arena`](../reference/msix.arena.md).
 

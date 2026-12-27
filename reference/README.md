@@ -46,7 +46,7 @@ How to read a signature:
 | [`msix.robbery_world`](msix.robbery_world.md) | The shared state of the game's own robbery places: what is broken, open or taken. | 4 |
 | [`msix.powers`](msix.powers.md) | Flight, super jumps, super strength and heat vision for a player, seen by everyone near. Off unless [powers] enabled = true. | 5 |
 | [`msix.hoverbike`](msix.hoverbike.md) | A flying bike with rockets and flares. Off unless [hoverbike] enabled = true. | 4 |
-| [`msix.arena`](msix.arena.md) | A private world with a stage of solid pieces, players in teams, weapons, cars and a match HUD. In development, never played in the game. Off unless [arena] enabled = true. | 25 |
+| [`msix.arena`](msix.arena.md) | A private world with a stage of solid pieces, players in teams, weapons, cars and a match HUD. In development, never played in the game. Off unless [arena] enabled = true. | 26 |
 
 Also generated from the SDK:
 
