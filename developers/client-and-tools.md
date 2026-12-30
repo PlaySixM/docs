@@ -42,7 +42,8 @@ and `--require-caps <names>` refuses clients without them (`missing=<names>` in 
 Shared traffic and parked cars come with `population` for a 0.2.43 client and have no name of
 their own in the log. A client without a capability is never sent that part and keeps the 0.2.42
 behaviour (its own pedestrians and traffic, no weapon or paint sync); older servers never grant
-them. This page does not document the network protocol: it is not public.
+them. This page does not document the network protocol. It is in the
+[source code](https://github.com/PlaySixM/SixM/tree/main/protocol).
 
 ## Log lines
 
