@@ -67,7 +67,7 @@ repository has the examples on these pages, with tests. Every function is in the
 | [Upgrading to 0.2.49](upgrading.md) | Updating a 0.2.48 or older server, and the breaking changes, grants, player commands and settings since 0.2.40 |
 | [For tool authors](client-and-tools.md) | Key binding files, client capabilities and log lines, for panels and launcher add-ons (0.2.43) |
 | [Lua API specification](lua-api-spec.md) | The resource contract and the compatibility policy |
-| [Contributing](../CONTRIBUTING.md) | How to propose a change to the docs, the SDK or the examples, and the [CLA](../CLA.md) |
+| [Contributing](../CONTRIBUTING.md) | How to propose a change to the docs, the SDK or the examples |
 | [Using a coding agent](coding-agents.md) | Claude Code, Cursor, Copilot and Codex: project files, the rules, ready prompts |
 
 ## Reference

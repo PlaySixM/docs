@@ -18,7 +18,7 @@ parts are designed, not built.
 | Use Claude Code, Cursor, Copilot or Codex | [Using a coding agent](developers/coding-agents.md) and [llms-full.txt](llms-full.txt), the whole API in one file |
 | Bring my FiveM experience or scripts | [Coming from FiveM](developers/from-fivem.md) |
 | Find an ESX or QBCore, or build my own framework | [Frameworks: ESX, QBCore and SixM](developers/frameworks.md) |
-| Contribute to these docs, the SDK or the examples | [Contributing](CONTRIBUTING.md) (and the [CLA](CLA.md)) |
+| Contribute to these docs, the SDK or the examples | [Contributing](CONTRIBUTING.md) |
 
 ## Server manual
 
@@ -281,4 +281,4 @@ the scripting reference, `llms.txt` and `llms-full.txt` match it.
 
 ## Licence
 
-Published under the [SixM Community License](LICENSE): free to use, change and share for SixM, not for other platforms. The SixM name and logo are for the official project ([TRADEMARK.md](TRADEMARK.md)); contributions follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [CLA](CLA.md).
+Published under the [MIT licence](LICENSE): use it, change it and share it as you like. The SixM name and logo are for the official project ([TRADEMARK.md](TRADEMARK.md)); contributions follow [CONTRIBUTING.md](CONTRIBUTING.md).
