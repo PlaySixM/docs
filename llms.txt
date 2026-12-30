@@ -1,6 +1,6 @@
 # SixM scripting
 
-> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.48.
+> SixM is a multiplayer platform in public alpha. Servers run resources: Lua 5.4 scripts on the server (like FiveM resources, server side only) that call the msix.* API under permissions the server owner grants. These docs describe SixM 0.2.49.
 
 Use only functions, fields, events and permissions these pages list. The SDK (https://github.com/PlaySixM/sdk) has the same API as JSON (api/*.json) and as editor annotations (lua/sixm.lua).
 
@@ -29,6 +29,9 @@ Use only functions, fields, events and permissions these pages list. The SDK (ht
 - [F8 menu policy](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/menu-policy.md): The F8 menu's policy: [menu], msix.menu, sixm.menu.blocked
 - [The game's wallet](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/game-wallet.md): The game's own wallet: read, mirror or sync it with SixM cash ([economy])
 - [Shared world](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/shared-world.md): Shared pedestrians, traffic, police, NPC sites (msix.npcs), weapons and paint (experimental)
+- [Weapons, handcuffs and the engine, per player](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/weapons-and-control.md): A player's weapons, handcuffs, hands up, the engine, the account id (0.2.49)
+- [Radio channels and calls](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/voice-channels.md): Radio channels and calls (msix.voice, 0.2.49)
+- [People who drive for your script](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/npc-drivers.md): Cars with a driver that follow a script's orders (0.2.49)
 - [Server modes](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/server-modes.md): Server modes: freeroam, online, roleplay, your own
 - [Roleplay](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/roleplay.md): The roleplay base
 - [Send your pages to players](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/client-content.md): Send a resource's pages to players: api.json and no inline scripts
@@ -40,7 +43,7 @@ Use only functions, fields, events and permissions these pages list. The SDK (ht
 - [Package and share a resource](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/packaging.md): Versions, dependencies and checks before you share
 - [Performance and limits](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/performance.md): Every budget and limit a resource has
 - [Coming from FiveM](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/from-fivem.md): FiveM concepts mapped to SixM
-- [Upgrading to SixM 0.2.48](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.48 and the versions before it: updating, breaking changes, grants, player commands and settings
+- [Upgrading to SixM 0.2.49](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/upgrading.md): What changed in 0.2.49 and the versions before it: updating, breaking changes, grants, player commands and settings
 - [Lua API specification](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/lua-api-spec.md): The resource contract and the compatibility policy
 - [For tool authors: key bindings, capabilities and log lines](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/client-and-tools.md): For tool authors: key binding files, client capabilities, log lines
 - [Example resources](https://raw.githubusercontent.com/PlaySixM/docs/main/developers/examples.md): Example resources with tests

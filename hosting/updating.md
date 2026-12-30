@@ -8,6 +8,8 @@ updates SixM's own resources in `sixm-data/resources` when you never edited them
 
 `https://downloads.sixm.win/server/latest.txt` names the newest version.
 
+**From 0.2.48 to 0.2.49:** automatic, nothing to add ([what is different](../developers/upgrading.md#from-0248-to-0249)).
+
 **From 0.2.47 to 0.2.48:** automatic, SixM's resources included. **Players lose the mod menu** (spawning cars, teleports, weapons)
 until you add `mode = "everyone"` under `[menu]` in `gameplay.toml`: [who has what after the update](../developers/upgrading.md#players-lose-the-mod-menu).
 Did you edit `vehicles.freeroam`? Set `target_slack_m = 60.0` in its `config.toml`.

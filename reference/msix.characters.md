@@ -39,6 +39,7 @@ msix.log.info(c.name, xp)
 | [`msix.characters.set_metadata`](#msixcharactersset_metadata) | `characters.manage` |
 | [`msix.characters.capabilities`](#msixcharacterscapabilities) | `characters.read` |
 | [`msix.characters.validate_appearance`](#msixcharactersvalidate_appearance) | `characters.read` |
+| [`msix.characters.check_name`](#msixcharacterscheck_name) | `sessions.manage` |
 
 ### msix.characters.get
 
@@ -361,6 +362,20 @@ Permission: `characters.read`. Status: alpha server contract.
 | Field | Accepts |
 |---|---|
 | `appearance` | table |
+
+### msix.characters.check_name
+
+```lua
+msix.characters.check_name{name}
+```
+
+Returns {ok, code, message}: whether a new character may have this name; code is "invalid_name" or "name_taken".
+
+Permission: `sessions.manage`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `name` | string |
 
 ## Errors
 

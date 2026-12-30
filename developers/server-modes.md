@@ -4,7 +4,7 @@ A **mode** says what kind of server this is: freeroam, SixM Online, roleplay, or
 It decides which resources run, which commands players have, the interface and HUD, spawn and
 respawn, the world, and options every player's game receives (name tags, keybinds, F8 menu, world
 features). Everything a mode decides can be changed in `gameplay.toml`, and a mode is plain TOML,
-so you can write your own. SixM 0.2.48.
+so you can write your own. SixM 0.2.49.
 
 ## Pick a mode: one line
 
@@ -171,7 +171,7 @@ push_to_talk = "N"
 sections = ["players", "chat", "voice", "controls", "server_info"]   # also "vehicles"
 
 [client.hud]            # native HUD parts to hide
-hide = ["wanted", "money"]   # minimap, health, armour, wanted, weapon, money, online_map, area_name, vehicle_name
+hide = ["wanted", "money"]   # minimap, health, armour, wanted, weapon, money, status (0.2.49), online_map, area_name, vehicle_name
 
 [client.world]          # game features to turn off (false) or keep (true)
 wanted_level = false
@@ -180,6 +180,11 @@ ambient_vehicles = true
 ambient_peds = true
 lock_on = true          # aim lock-on (0.2.46)
 idle_camera = true      # the camera that starts after a while without input (0.2.46)
+vehicle_keys = true     # "Clone Key" on modern cars (0.2.49)
+
+[client.command_keys]   # 0.2.49: a key runs one of your player commands (without the slash), at most 16
+X = "handsup"
+NUM1 = "me waves"
 ```
 
 What the server enforces does not depend on these: a command not in `[player_commands]` is refused,
@@ -200,6 +205,14 @@ newer. Older ones ignore them.
 | `hide = ["money"]` | No cash on SixM's panel |
 | `hide = ["online_map"]` | No Online tab in the game's own map. From 0.2.47. Not tried in the game yet |
 | `hide = ["minimap"]` | No minimap on foot. In a car the game still shows it |
+| `vehicle_keys = false` | No "Clone Key": street cars open without breaking a window, and every vehicle starts without the story's Key Cloner. Cars locked by the server or by a player stay locked. From 0.2.49. Not tried in the game yet |
+| `hide = ["status"]` | None of SixM's panel at the bottom left: time, date, ping, microphone, cash and the server's name. Joining and connection problems are still said. For a server with a HUD page of its own; show the microphone there. From 0.2.49. Not tried in the game yet |
+
+`[client.command_keys]` needs SixM 0.2.49 [untested in the game]. A press counts only while the player is in the game: not in
+the F8 menu, a page or the chat box. It is the same as typing the command, so `[player_commands]` and the command's own checks
+decide, and the answer appears in the chat feed. Usable are A-Z without W, A, S, D, E and F, 0-9 and NUM0-NUM9. The game itself
+uses many of these letters too (Q takes cover, R reloads) and still does so: choose keys it leaves alone, such as X, and tell your
+players.
 
 For one player only, use [`msix.players.set_client_options`](../reference/msix.players.md). The other values of
 `hide` and the tables `[client.nametags]`, `[client.keybinds]` and `[client.menu]` are checked and sent, but

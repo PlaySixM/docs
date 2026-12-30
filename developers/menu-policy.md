@@ -60,7 +60,7 @@ unless you switch them off: `player_list`, `appearance` and `pvp_protection`.
 |---|---|---|
 | `teleport` | Teleport (the waypoint, places, saved locations, coordinates), its hotkeys, Online > Players > Teleport to Player | `online.players.teleport`, `player-teleport` |
 | `vehicle_spawn` | The vehicle spawner, spawn by model, saved vehicles; delete, lock and unlock of the spawned car | `online.freeroam.spawn`, `.delete`, `.lock`, `.unlock`; `spawncar`, `dv`, `lock-car`, `unlock-car` |
-| `vehicle_tools` | The Vehicle page: repair, protection, performance, mods and paint, jump, auto drive; their hotkeys | `online.freeroam.repair`, `repair-car` |
+| `vehicle_tools` | The Vehicle page: repair, protection, performance, mods and paint, jump, auto drive; their hotkeys; `/engineon` and `/engineoff` (0.2.49) | `online.freeroam.repair`, `repair-car` |
 | `god_mode` | Player > God Mode and Health & Abilities | `online.freeroam.heal`, `heal-self` |
 | `never_wanted` | Player > Wanted Level and Heat | |
 | `weapons` | Weapons: give weapons, ammo, loadouts | |

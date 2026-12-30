@@ -1,4 +1,4 @@
-# SixM scripting: the whole API for coding agents (SixM 0.2.48)
+# SixM scripting: the whole API for coding agents (SixM 0.2.49)
 
 SixM servers run resources: Lua 5.4 scripts on the server, like FiveM resources but server side only. This file holds the rules a resource must follow, the core guides and every msix.* function with its permission and errors. If something is not in this file, it does not exist: ask instead of inventing it.
 
@@ -1576,10 +1576,12 @@ msix.ui.send({session = session, name = "online.blips", data = {layer = "acme_jo
 | `business` (0.2.47) | Investments | When near |
 | `supplier`, `dealer`, `pawn`, `yard` (0.2.47) | Stash House, Narcotics, Pawn Shop, Scrapyard | When near |
 | `robbery`, `mission_start`, `car_meet` (0.2.47) | Robbery, Work, Car Meet | When near |
+| `area_red`, `area_yellow`, `area_green`, `area_blue` (0.2.49) | None | A circle of that colour; needs `radius` |
 
 On the big map all of them show. Players find them in its **Online** tab and choose with **O** what the map shows.
 
 - One message holds about 50 places. A larger one is not sent, and only the server's log says so (`ui_event_dropped`). Use a second layer.
+- `radius` (0.2.49), 5 to 5000 metres, draws a circle on the map around a place of any kind. It says where something is; it does not keep anybody out. Not yet seen in the game.
 - A player's game shows 256 icons of all layers together (96 before 0.2.47).
 - Send a layer when it changed, not on a timer.
 - A place on the map is known to the player. Leave out what they should find.
@@ -2860,7 +2862,7 @@ unless you switch them off: `player_list`, `appearance` and `pvp_protection`.
 |---|---|---|
 | `teleport` | Teleport (the waypoint, places, saved locations, coordinates), its hotkeys, Online > Players > Teleport to Player | `online.players.teleport`, `player-teleport` |
 | `vehicle_spawn` | The vehicle spawner, spawn by model, saved vehicles; delete, lock and unlock of the spawned car | `online.freeroam.spawn`, `.delete`, `.lock`, `.unlock`; `spawncar`, `dv`, `lock-car`, `unlock-car` |
-| `vehicle_tools` | The Vehicle page: repair, protection, performance, mods and paint, jump, auto drive; their hotkeys | `online.freeroam.repair`, `repair-car` |
+| `vehicle_tools` | The Vehicle page: repair, protection, performance, mods and paint, jump, auto drive; their hotkeys; `/engineon` and `/engineoff` (0.2.49) | `online.freeroam.repair`, `repair-car` |
 | `god_mode` | Player > God Mode and Health & Abilities | `online.freeroam.heal`, `heal-self` |
 | `never_wanted` | Player > Wanted Level and Heat | |
 | `weapons` | Weapons: give weapons, ammo, loadouts | |
@@ -3351,6 +3353,271 @@ traffic and police.
 
 ---
 
+Page: developers/weapons-and-control.md
+
+# Weapons, handcuffs and the engine, per player
+
+**Not yet seen in the game.** The server side is tested with stand-in players.
+
+From 0.2.49. For police and army jobs, shops that sell weapons, minigames and rescue services. Nothing here happens to
+anybody until a resource asks for it, and a game that is too old for it (up to 0.2.48) ignores it without an error: do not
+build a rule on it alone.
+
+## Weapons
+
+Permission `sixm.weapons`. A weapon is the game's name (`"WEAPON_PISTOL"`) or its hash (`"0x5875B5DC"`); `ammo` is a whole
+number from 0 to 9999.
+
+```lua
+-- An officer goes on duty: exactly these weapons, everything else goes.
+msix.weapons.set({session = session, weapons = {
+  {weapon = "0x5875B5DC", ammo = 120},
+  {weapon = "WEAPON_STUNGUN"},
+}})
+msix.weapons.give({session = session, weapon = "0x5875B5DC", ammo = 60})   -- one more, or its rounds again
+msix.weapons.remove({session = session, weapon = "WEAPON_STUNGUN"})
+msix.weapons.release({session = session})                                  -- off duty: no longer looked after
+```
+
+| Function | Does |
+|---|---|
+| `msix.weapons.give{session, weapon, ammo?}` or `{session, weapons = {{weapon, ammo?}, ...}}` | Gives up to 16 weapons. Afterwards the player has **exactly** `ammo` rounds of that weapon's ammo; without `ammo`, what the game gives with it. For a weapon they already have it sets the rounds |
+| `msix.weapons.remove{session, weapon}` or `{session, weapons = {"WEAPON_PISTOL", ...}}` | Takes up to 32 weapons |
+| `msix.weapons.set{session, weapons = {{weapon, ammo?}, ...}}` | Exactly these (up to 16), every other weapon goes. `weapons = {}` takes all of them |
+| `msix.weapons.release{session}` | Ends a `set`. The player keeps what they carry. `false` when there was none |
+| `msix.weapons.list{session}` | The list of a `set` as `give` and `remove` left it: `{{weapon = "0x5875B5DC", ammo = 60}, ...}`; `nil` without a `set` |
+
+- After a `set` the server looks after the list: the player gets it again after a respawn and a reconnection, and the starter
+  weapons of `[spawn] starter_weapons` stay away. It ends with `release`, when the character stops playing and when the
+  resource that set it stops. A `give` without a `set` is given once and is gone with the body.
+- `give`, `remove` and `set` return `false` and do nothing when the player is not playing or is in a minigame's arena (that has
+  its own weapons). A wrong name, too many weapons or bad ammo is an error.
+- The player's game does it, once they stand alive and free. The server does not count rounds or weapons: after a respawn
+  the rounds are the ones your script named, not the ones that were left. What a player picks up in the street is theirs until
+  the next `set`.
+
+## Hands up, handcuffs, held in place
+
+Permission `sixm.players.control`.
+
+```lua
+msix.players.control({session = session, pose = "cuffed", weapons = false, vehicles = false})
+msix.players.control({session = session})   -- free again
+```
+
+| Key | |
+|---|---|
+| `pose` | `"none"`, `"hands_up"` or `"cuffed"`. Everyone near sees it (at most 32 posed players in one instance) |
+| `freeze = true` | The player cannot walk |
+| `weapons = false` | They cannot draw, shoot or hit. The server also takes no hits of theirs, from two seconds after the call |
+| `vehicles = false` | They cannot get into a vehicle or drive |
+
+- Every call is the **whole** state: a key you leave out is normal again.
+- It stays through a respawn and a reconnection, and ends when the character stops playing and when the resource that did it
+  stops or restarts, so nobody stays cuffed by a script that is gone.
+- `msix.players.controlled{session}` returns `{pose, freeze, weapons, vehicles}`, or `nil` when nothing holds the player.
+- `false` when the player is not playing or is in an arena.
+
+## The engine
+
+`msix.players.engine{session, on = true}` (the same permission) starts the engine of the vehicle a player drives without
+asking for a key, `on = false` stops it. Only for the driver; their game says why when it cannot.
+
+Players have `/engineon` and `/engineoff` where the [menu policy](menu-policy.md) allows them `vehicle_tools`: staff on every
+server, everybody with `mode = "everyone"`.
+
+## The account id
+
+`msix.players.identity{session}` (permission `sixm.players.identity`) returns the player's SixM account id, `"sxm_..."`: the
+one `operators.toml`, the console and the website show. Use it for a list your server's owner fills in (staff, whitelist). It
+stays the same across characters and name changes. `nil` for an unknown session.
+
+---
+
+Page: developers/voice-channels.md
+
+# Radio channels and calls
+
+(0.2.49) A script can put players on a radio channel or connect two of them in a call. Both reach the other players
+wherever they are. **[untested]** Checked with stand-in players and synthetic sound; nobody has heard it in the game yet.
+
+It needs the server's voice chat (`--voice 1`, proximity voice) and players with SixM 0.2.49 or newer. An older
+game stays out of channels and calls and hears and speaks to people nearby as before. Without a script nothing changes for anybody.
+
+```lua
+-- resource.toml: permissions = ["sixm.voice"], and in gameplay.toml [grants] "my.radio" = ["sixm.voice"]
+msix.voice.join({session = session, channel = "police"})
+```
+
+## What the player does
+
+| Key | Speaks to |
+|---|---|
+| Voice key (N), or an open microphone | People nearby, as always. In a call also the other player |
+| Radio key (comma; F8 > Settings > Voice, or F8 > Online > Controls) | Only the players in the channel the script chose. Nobody nearby hears it. Without a channel the key does nothing |
+
+A radio or call voice has no distance and no side, at the player's own voice volume, with a light radio sound. The HUD's microphone
+lights for both keys.
+
+## Functions
+
+Permission `sixm.voice`. A channel belongs to the resource that made it: `"police"` of another resource is another channel.
+
+| Function | Returns |
+|---|---|
+| `msix.voice.join{session, channel, same_instance?}` | `true` when the player is in the channel now. `false`: not playing, no voice chat, or an older game. `channel` is 1-64 of `a-z A-Z 0-9 _ . : -`, not `"proximity"`. With `same_instance = true` the player leaves it by themselves when they go to another instance |
+| `msix.voice.leave{session, channel}` | `true` when they were in it |
+| `msix.voice.talk_to{session, channel}` | What the radio key speaks into. The first channel a player joins is chosen by itself; `"proximity"` is none of yours. `false`: they are not in that channel. A player who leaves the chosen channel has none until you call this or `join` again |
+| `msix.voice.call{a, b}` | Connects two players (sessions). `false`: one is not playing, is in a call already, or has an older game |
+| `msix.voice.hangup{session}` | Ends the call your resource connected; `true` when there was one |
+| `msix.voice.status{session}` | `{supported, channels, talks_to, call?}`: your resource's channels the player is in, the one their radio key speaks into (`"proximity"`: none of them) and the other player's session in a call. `nil` for an unknown session |
+
+A full channel, a player in too many channels and a resource with too many raise `invalid-state`.
+
+| Event | When |
+|---|---|
+| `voice.talk_start {resource, channel, session}` | Somebody began to talk in a channel |
+| `voice.talk_stop {resource, channel, session}` | They have been silent for 0.4 s, or left it |
+| `voice.call_ended {resource, a, b, reason}` | `reason` is `hangup` (a script, or its resource stopped) or `left` (a player left) |
+
+Every resource gets every event: compare `resource` with your own id.
+
+## What ends by itself
+
+- A player who disconnects or changes character is out of every channel, and their call ends. Join them again on
+  `session.character_activated`.
+- A resource that stops or restarts leaves no channel and no call behind (within a second). When it starts, join the players who are there.
+- Going through a door or into another instance changes nothing, but for `same_instance = true`.
+
+## Limits
+
+| | |
+|---|---|
+| Channels a player is in, all resources together | 8 |
+| Players in a channel | 64 |
+| Channels of a resource | 256 |
+| Players talking in one channel at the same time | 4; a fifth is not sent on until one stops |
+| Voice records the server sends on through channels | 10,000 a second for the whole server; what is over it is dropped |
+
+The limits of proximity voice hold too: how much one player may send, a player whose connection is behind, and `voice mute`.
+The server alone decides who is in a channel: a game cannot join one or name one. The server passes the sound on and never decodes or keeps it.
+
+## An example: a radio for every job
+
+[roleplay.radio](https://github.com/PlaySixM/resources/tree/main/resources/roleplay.radio) gives each job of `roleplay.jobs` a channel while on duty ([Roleplay](roleplay.md#a-radio-for-the-jobs-0249)).
+
+The line of a phone call, for a page of your own (`ui.methods`, `commands.register`, `players.notify`):
+
+```lua
+local ringing = {}   -- who is called -> who calls
+msix.commands.register("phone.answer", "the page's Answer button", function()
+  local me = msix.ui.call().session
+  local caller = ringing[me]
+  ringing[me] = nil
+  if not caller or not msix.voice.call({a = caller, b = me}) then return msix.ui.error("no_line", "Nobody is there") end
+  return {}
+end)
+msix.ui.register_method({method = "my.phone.answer", command = "phone.answer"})
+msix.on("voice.call_ended", function(e)
+  if e.resource ~= "my.phone" then return end
+  for _, session in ipairs({e.a, e.b}) do pcall(msix.players.notify, {session = session, text = "Call ended"}) end
+end)
+```
+
+---
+
+Page: developers/npc-drivers.md
+
+# People who drive for your script
+
+A script puts a person at the wheel of a car and tells them what to do: drive to a place, drive about, flee from a player,
+stop. Every player sees the same car, and a player can take it. In development (0.2.49).
+
+**Not yet seen in the game.** The server and the client are tested with stand-in games; how well the game's drivers keep to
+the road, the speed and a style, and how they stop, has not been checked in GTA VI.
+
+## Switch it on
+
+```toml
+[population]
+drivers = 16          # how many at once on the server, 0 to 128; 0 (the default) is off
+
+[grants]
+"my.chase" = ["sixm.npcs"]
+```
+
+It works with the shared street (`enabled = true`) and without it: with `enabled = false` the players' games keep their own
+people and traffic, and only your drivers come from the server. A resource may have 32 drivers.
+
+## A car with a driver
+
+```lua
+local car = msix.npcs.spawn({
+  vehicle = "65A46D35B8A9CFAD",  -- a name of the server's vehicle list, or 16 hex digits
+  model = "2D0764B63AE0CB7E",    -- the person; outfit = 3 picks one of its outfits
+  x = 120, y = -45, z = 32, heading = 90,
+  order = "wander",              -- "stop" without it
+})
+```
+
+Put it on a road. It is an NPC car like those of the shared street: one player's game runs it, everybody near sees it.
+
+```lua
+msix.npcs.drive({entity = car, order = "to", to = {x = 900, y = 210, z = 30}, speed = 20})
+msix.npcs.drive({entity = car, order = "flee", from = session, style = "reckless"})
+msix.npcs.drive({entity = car, order = "flee", from = {x = 100, y = 100, z = 30}})
+msix.npcs.drive({entity = car, order = "wander", style = "careful"})
+msix.npcs.drive({entity = car, order = "stop"})
+```
+
+| Field | |
+|---|---|
+| `order` | `to` (needs `to = {x, y, z}`), `wander`, `flee` (needs `from`: a player's session or `{x, y, z}`), `stop` |
+| `speed` | 1 to 60 m/s. Without it the style's |
+| `style` | `careful` (9 m/s), `normal` (14, the default), `fast` (24), `reckless` (34) |
+| `arrive_m` | `to`: arrived when this near, 5 to 200 m, 15 without it. Give more for a place far from a road |
+
+The same fields work in `msix.npcs.spawn`. A fleeing driver is sent to a place 400 m away from whoever it flees from, and to
+another one when they get in front of it or it stands for 4 seconds; it goes on until you tell it something else.
+
+`msix.npcs.drivers()` lists your resource's drivers and `msix.npcs.drivers({entity = car})` one of them: `{entity, vehicle,
+model, order, instance, x, y, z, heading, speed, owner, taken, wrecked}`. `owner` is the session whose game runs the car, `""`
+while nobody is near.
+
+`msix.npcs.remove({entity = car})` takes it away for everybody; with a player in it, when they get out. A resource that stops
+leaves no drivers behind.
+
+## What happens to it
+
+```lua
+msix.on("npcs.driver", function(e)
+  -- e.entity, e.resource, e.x, e.y, e.z and e.what:
+  --   "arrived"   it is where `to` sent it, and stops
+  --   "taken"     a player (e.session) got in; the driver is out and flees on foot. No more orders
+  --   "wrecked"   the car no longer drives. No more orders
+end)
+```
+
+Every resource hears it: compare `e.entity` with your own cars.
+
+## With nobody near
+
+Cars are driven by players' games. The nearest player's game (within 140 m) runs yours; when that player leaves or is more
+than 200 m away, another player's game takes over with the same order. With nobody near the car stands where it was, and goes
+on when somebody comes near. A car sent across the map with nobody beside it waits on the way.
+
+Players on 0.2.48 or older do not see these cars.
+
+## Not in it
+
+- A car your script made with `msix.vehicles.spawn` cannot be given a driver: `msix.npcs.spawn` makes the car and its driver.
+- Passengers, and boats, aircraft or bikes (nothing refuses them, nobody has tried them).
+- "The driver is dead": the game's driver cannot be killed at the wheel, as in the shared street's cars.
+
+[example.chase](https://github.com/PlaySixM/resources/tree/main/resources/example.chase) is a stolen car to catch, with tests.
+
+---
+
 Page: developers/client-content.md
 
 # Send your pages to players
@@ -3457,8 +3724,12 @@ last row of **F8 > Online > Server Pages**: **Pages stay invisible? Show them an
    menus or HUD), which may read only that page's folder. No network, no other files, and only the
    permissions below. The player's client checks the permissions again before showing the page.
 5. The player opens it with its `sixm.hotkey` (ask for F3 or F4; a page gets only F2 to F6. When another
-   page has the key, or you ask for F7 to F12, yours gets a free one) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
+   page has the key, or you ask for F7 to F12, yours gets a free one, and from 0.2.49 End and Delete when all five are taken) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
    server sent it, so it is on.
+
+To show a page as soon as somebody joins, send `online.page.open` with `{page = "<its id>"}` on `session.character_activated`: from
+0.2.49 the game waits up to a minute for the page and the world. An older one may drop it while it is still loading. The player can always
+close the page with Esc.
 
 When you restart a resource (or hot reload saves a file), players already in the server get the
 new page list and download only the files that changed.
@@ -3805,11 +4076,69 @@ to the API.
 
 Page: developers/upgrading.md
 
-# Upgrading to SixM 0.2.48
+# Upgrading to SixM 0.2.49
 
-What changes for server owners and resource developers in SixM 0.2.48, and in the versions before it back to
+What changes for server owners and resource developers in SixM 0.2.49, and in the versions before it back to
 0.2.40. Coming from an older server? Read the parts in between too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.48 to 0.2.49
+
+The server updates itself and SixM's resources, as before. It never changes your `gameplay.toml`, and it does not touch files you edited.
+
+**Short version:** nothing to add. Restart, and read the log for lines that start with `resource_`. The new parts are tested with
+stand-in players, not yet in the game.
+
+### What is different on your server
+
+| What | Before | Now |
+|---|---|---|
+| A connection that sends nothing | Stayed open | The server closes it after 30 seconds. Players who are signing in or playing are not affected |
+| `mode = "heroes"` | One game showed up to 32 people and 32 cars of the server's street | 16 and 16, which is much lighter on a player's PC. Set `viewer_peds` and `viewer_cars` under `[population]` for other numbers |
+| `mode = "heroes"` | Four powers | Six more are allowed, and the new hero Dr Doom has them ([Superpowers](powers.md#bolt-ward-cage-gate-storm-banish)). To leave them out, write your own `allow` list under `[powers]` |
+| Players who lost their connection | Another try could be refused as a second sign-in | They come back in |
+| Character names | Latin letters | Every alphabet, one at a time. `character_names = "latin"` under `[gameplay]` keeps it as it was |
+| Unknown lines under `[network]` in `gameplay.toml` | Were ignored without a word | Are named in the log |
+| The server window on Windows | Showed other alphabets as signs nobody can read | Shows them |
+
+### New settings, all off until you use them
+
+| Setting | What it does |
+|---|---|
+| `[client.world] vehicle_keys = false` | Street cars open without a key and start ([Server modes](server-modes.md#client-options-client)) |
+| `[client.hud] hide = ["status"]` | Hides SixM's panel at the bottom left |
+| `[client.command_keys]` | A key runs one of your player commands |
+| `[population] keep_out` | Places without people and cars |
+| `[population] drivers` | Cars with a driver that follow a script's orders ([guide](npc-drivers.md)) |
+| `[network] upnp = true` | Asks your home router to open the server's port ([guide](../hosting/upnp.md)) |
+| `[resource_config."roleplay.jobs"] salaries_from_account = true` | Salaries come from the job's account |
+
+`roleplay.work` (police, paramedics, mechanics, taxi) and `roleplay.radio` are new for roleplay servers and start only when you ask for them:
+[Work for the jobs](roleplay.md#work-for-the-jobs-0249).
+
+### For people who write scripts
+
+New: [weapons, handcuffs, hands up and the engine](weapons-and-control.md), [radio channels and calls](voice-channels.md),
+[people who drive](npc-drivers.md), six powers, `msix.players.identity` and `msix.characters.check_name`. A server page without a free key gets
+**End** or **Delete**, and `online.page.open` works on joining. Coloured areas on the map: `kind = "area_red"` (also `area_yellow`,
+`area_green`, `area_blue`) with a `radius` in `online.blips`.
+
+Old scripts keep working. No function was removed.
+
+### Players with an older launcher
+
+They can still join a 0.2.49 server. They do not have the new parts. Want only players who have them? Write `min_client_version = "0.2.49"`
+under `[gameplay]`. Do not write `"0.2.48"` on a 0.2.48 server: that version refuses everybody then.
+
+### Known issues
+
+- On a roleplay server with `on_death = "downed"`, the game's own Wasted screen still shows after a fall.
+- A car the game parked itself can't be seen by other players when someone drives it.
+- After a long fall the character may keep a parachute pack on their back.
+
+### How to go back to 0.2.48
+
+As [described for 0.2.46](#how-to-go-back), with `SIXM_VERSION=0.2.48`. Take the new settings above out first: 0.2.48 does not know them and may not start with them.
 
 ## From 0.2.47 to 0.2.48
 
@@ -4669,8 +4998,19 @@ msix.emit("acme.taxi.ride_started", {ride = 12})   -- to every resource listenin
 | `sixm.menu.blocked` **0.2.43** | `session`, `character_id?`, `feature`, `method`, `source` (`server` or `menu`) | A player tried an F8 menu feature the policy blocks ([Menu policy](menu-policy.md)); at most once per player and feature every 2 s |
 | `sixm.wallet.rise` **0.2.43** | `session`, `character_id`, `rise`, `outcome` | A rise of a player's game wallet the NPC-loot rules did not credit ([The game's wallet](game-wallet.md)); a hint from the player's game, never money to pay out |
 
-Gameplay services raise `gameplay.*` events (money, items, characters); the [SDK](https://github.com/PlaySixM/sdk)'s `api/events.json`
-lists them with their fields.
+**Money, items and characters** (each payload also has `v = 1`):
+
+| Event | Payload | When |
+|---|---|---|
+| `gameplay.economy.transaction` | `transaction_id`, `kind` (`transfer`, `deposit`, `withdrawal`, `grant`, `take`), `currency`, `amount`, `from?`, `to?` (each `{kind, id}`, kind `"character"` for a player) | Money moved. A shop or property sale has its own event instead |
+| `gameplay.inventory.changed` | `container_id`, `owner` (`{kind, id}`), `change` (`add`, `remove`, `move_out`, `move_in`, `equip`), `def_id`, `quantity` | An item came, went, moved or was put on |
+| `gameplay.shop.purchased` | `shop_id`, `character_id`, `def_id`, `quantity`, `total`, `currency`, `transaction_id` | Something was bought in a shop |
+| `gameplay.property.purchased`, `.sold`, `.access_changed` | `property_id`, `character_id` and the sale's or access's own fields | A home changed hands, or who may enter it |
+| `gameplay.character.created` | `character_id`, `account_id`, `name` | A new character |
+| `gameplay.character.selected`, `.retired` | `character_id`, `account_id` | One was chosen, or given up |
+| `gameplay.character.appearance_changed` | `character_id` | Its look changed |
+
+There is no event before money moves, and none can stop it: check first, then call the service.
 
 ## Timers
 
@@ -4758,6 +5098,10 @@ if msix.has_permission("store") then ... end
 | `sixm.powers` | `msix.powers.*`: flight, super jumps, strength and heat vision (**0.2.47**, experimental, [Superpowers](powers.md)) |
 | `sixm.hoverbike` | `msix.hoverbike.*`: the flying bike with rockets (**0.2.47**, experimental, [Hoverbike](hoverbike.md)) |
 | `sixm.arena` | `msix.arena.*`: arenas for minigames (**0.2.48**, in development, [SixM Arcade](arcade.md)) |
+| `sixm.players.identity` | `msix.players.identity` (0.2.49) |
+| `sixm.weapons` | `msix.weapons.*`: a player's weapons (0.2.49, [Weapons and control](weapons-and-control.md)) |
+| `sixm.players.control` | `msix.players.control`, `controlled`, `engine`: hands up, handcuffs, held in place, the engine (0.2.49, [Weapons and control](weapons-and-control.md)) |
+| `sixm.voice` | `msix.voice.*`: radio channels and calls (0.2.49, [Radio channels and calls](voice-channels.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -4784,6 +5128,11 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.combat.raise_wanted{session, level, label?}` **0.2.43** | `sixm.wanted` | Raises a playing player's wanted level (1-5) as a shared level labelled `label`; never lowers. `true` when they have at least that level now |
 | `msix.players.spectate{session, target?}` **0.2.41** | `sixm.players.spectate` | What the player's game streams follows `target`, another player of the same instance, at any distance; the player's own character stays in scope. Without `target`: back to its own surroundings. `{entity}` (the target's entity, `"0"` when cleared) or `false` (not in the world, itself, another instance). The camera is up to the game: `online.chat` sends it the target's position |
 | `msix.players.set_client_options(session, {world = {...}} \| nil)` **0.2.46** | `sixm.players.client` | Changes the [`[client.world]`](server-modes.md#client-options-client) options for one player until they leave, for example `{world = {wanted_level = false}}` for a police officer on duty. Replaces what was set before; `nil` gives the server's own options back |
+| `msix.characters.check_name{name}` (0.2.49) | `sessions.manage` | `{ok, code?, message?}`: whether a new character may have this name ([rules](roleplay.md#character-names)); the character page is held to the same |
+| `msix.players.identity{session}` (0.2.49) | `sixm.players.identity` | The SixM account id, `"sxm_..."`, as `operators.toml` and the console write it; on a server with other logins that identity (`"synthetic:alice"`). For lists a server owner fills in. `nil` for an unknown session |
+| `msix.weapons.give{...}`, `.remove{...}`, `.set{...}`, `.release{session}`, `.list{session}` (0.2.49) | `sixm.weapons` | Gives and takes weapons, or decides exactly what a player has. [weapons-and-control.md](weapons-and-control.md) |
+| `msix.players.control{session, pose?, freeze?, weapons?, vehicles?}`, `.controlled{session}`, `.engine{session, on}` (0.2.49) | `sixm.players.control` | Hands up, handcuffs, held in place; the engine of the vehicle they drive. [weapons-and-control.md](weapons-and-control.md) |
+| `msix.voice.join{session, channel, same_instance?}`, `.leave{session, channel}`, `.talk_to{session, channel}`, `.call{a, b}`, `.hangup{session}`, `.status{session}` (0.2.49) | `sixm.voice` | Radio channels and calls between players, wherever they are; events `voice.talk_start`, `voice.talk_stop`, `voice.call_ended`. [voice-channels.md](voice-channels.md) |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
 
@@ -4801,6 +5150,7 @@ From **0.2.46**, for the people and cars on the street:
 | `msix.npcs.near{session, radius}` | The shared pedestrians within `radius` (1-30 m) of a player, nearest first, at most 8: `{entity, model, x, y, z, distance}` |
 | `msix.npcs.street_car{session}` | The street car (traffic or parked) the player drives: `{entity, key, model, parked, x, y, z, heading, speed}`, else `nil`. A garage or spawned car is never one |
 | `msix.npcs.take_car{session, entity}` | Takes that car from the street for good. `true` once, for its driver only |
+| `msix.npcs.spawn{vehicle, model, x, y, z, heading?, outfit?, instance?, order?, ...}`, `.drive{entity, order, to? \| from?, speed?, style?, arrive_m?}`, `.drivers{entity?}` (0.2.49) | A person at the wheel of a car, who drives to a place, drives about, flees or stops, the same for every player; event `npcs.driver` (`arrived`, `taken`, `wrecked`). Off without `[population] drivers`. [npc-drivers.md](npc-drivers.md) |
 
 ## Press E (experimental)
 
@@ -5785,6 +6135,10 @@ end
 | [`msix.players.game_wallet`](#msixplayersgame_wallet) | `sixm.players.wallet` |
 | [`msix.players.set_client_options`](#msixplayersset_client_options) | `sixm.players.client` |
 | [`msix.players.revive`](#msixplayersrevive) | `vitals.manage` |
+| [`msix.players.identity`](#msixplayersidentity) | `sixm.players.identity` |
+| [`msix.players.control`](#msixplayerscontrol) | `sixm.players.control` |
+| [`msix.players.controlled`](#msixplayerscontrolled) | `sixm.players.control` |
+| [`msix.players.engine`](#msixplayersengine) | `sixm.players.control` |
 
 ### msix.players.vitals
 
@@ -5983,7 +6337,7 @@ Permission: `sixm.players.client`. New in SixM 0.2.46. Status: experimental serv
 | Argument | Accepts |
 |---|---|
 | `session` | string |
-| `options` | table? ({world = {wanted_level = false, ...}}: any of the [client.world] options; nil gives the server's own back) |
+| `options` | table? ({world = {wanted_level = false, ...}, command_keys = {K = "cuff"}}: any of the [client.world] options and, from 0.2.49, keys for player commands; nil gives the server's own back) |
 
 Raises: `invalid_argument` (players.set_client_options: unknown option or a value of the wrong type), `not-found` (the session is not playing).
 
@@ -6004,6 +6358,69 @@ Permission: `vitals.manage`. Status: alpha server contract.
 
 Raises: `invalid`, `not-found`.
 
+### msix.players.identity
+
+```lua
+msix.players.identity{session}
+```
+
+Returns The SixM account id, "sxm_...", as operators.toml and the console write it: the same across characters and name changes. For a list the server's owner fills in. nil for an unknown session.
+
+Permission: `sixm.players.identity`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+### msix.players.control
+
+```lua
+msix.players.control{session, pose?, freeze?, weapons?, vehicles?}
+```
+
+Returns true; false: they are not playing, or in an arena. Each call is the whole state: what you leave out is normal again. It lasts through a respawn and a reconnection and ends when the character stops playing or your resource stops. The player needs SixM 0.2.49; an older game ignores it.
+
+Permission: `sixm.players.control`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `pose` | string? ("none", "hands_up" or "cuffed") |
+| `freeze` | boolean? (true: cannot walk) |
+| `weapons` | boolean? (false: cannot draw, shoot or hit) |
+| `vehicles` | boolean? (false: cannot get in or drive) |
+
+Raises: players.control: pose is "none", "hands_up" or "cuffed", players.control: unknown key.
+
+### msix.players.controlled
+
+```lua
+msix.players.controlled{session}
+```
+
+Returns {pose, freeze, weapons, vehicles}, or nil when nothing holds the player.
+
+Permission: `sixm.players.control`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+### msix.players.engine
+
+```lua
+msix.players.engine{session, on}
+```
+
+Returns true; false: they are not playing, or in an arena. For the vehicle the player drives; their game tells them when it cannot.
+
+Permission: `sixm.players.control`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `on` | boolean (true starts it without asking for a key) |
+
 ## Errors
 
 A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
@@ -6012,6 +6429,251 @@ A call without the permission raises `<function> requires permission '<permissio
 |---|---|
 | `invalid` | A malformed argument: a missing field, a wrong type, a bad name or a value out of range. The message names the field |
 | `not-found` | An unknown character, account, item, shop, property or offer |
+
+---
+
+Page: reference/msix.weapons.md
+
+# msix.weapons: Weapons (0.2.49)
+
+Decide which weapons a player has: give, take, or exactly this list. Not yet seen in the game.
+
+Guide: [Weapons, handcuffs and the engine, per player](../developers/weapons-and-control.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- An officer goes on duty: exactly these weapons, everything else goes.
+msix.commands.register("duty-weapons", "duty-weapons <session>", function(args)
+  msix.weapons.set({session = args[1], weapons = {{weapon = "0x5875B5DC", ammo = 120}, {weapon = "WEAPON_STUNGUN"}}})
+  return "Armed"
+end)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.weapons.give`](#msixweaponsgive) | `sixm.weapons` |
+| [`msix.weapons.remove`](#msixweaponsremove) | `sixm.weapons` |
+| [`msix.weapons.set`](#msixweaponsset) | `sixm.weapons` |
+| [`msix.weapons.release`](#msixweaponsrelease) | `sixm.weapons` |
+| [`msix.weapons.list`](#msixweaponslist) | `sixm.weapons` |
+
+### msix.weapons.give
+
+```lua
+msix.weapons.give{session, weapon?, ammo?, weapons?}
+```
+
+Returns true; false: they are not playing, or in an arena. Gives up to 16 weapons; for one they have it sets the rounds. The player needs SixM 0.2.49.
+
+Permission: `sixm.weapons`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `weapon` | string? (the game's name, "WEAPON_PISTOL", or its hash, "0x5875B5DC") |
+| `ammo` | integer? 0-9999 (exactly this many rounds afterwards; without it: what the game gives) |
+| `weapons` | list? of {weapon, ammo?} (instead of weapon and ammo) |
+
+Raises: weapons.give: weapon is the game's name or hash of a weapon, weapons.give: at most 16 weapons.
+
+### msix.weapons.remove
+
+```lua
+msix.weapons.remove{session, weapon?, weapons?}
+```
+
+Returns true; false: they are not playing, or in an arena. Takes up to 32 weapons.
+
+Permission: `sixm.weapons`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `weapon` | string? (the game's name, "WEAPON_PISTOL", or its hash, "0x5875B5DC") |
+| `weapons` | list? of names or hashes (instead of weapon) |
+
+Raises: weapons.remove: at most 32 weapons.
+
+### msix.weapons.set
+
+```lua
+msix.weapons.set{session, weapons}
+```
+
+Returns true; false: they are not playing, or in an arena. Exactly these weapons, every other one goes. The player gets the list again after a respawn and a reconnection, until release, or until your resource stops.
+
+Permission: `sixm.weapons`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `weapons` | list of {weapon, ammo?} (an empty list takes all of them) |
+
+Raises: weapons.set: at most 16 weapons.
+
+### msix.weapons.release
+
+```lua
+msix.weapons.release{session}
+```
+
+Returns true when there was a set. Ends it; the player keeps what they carry.
+
+Permission: `sixm.weapons`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+### msix.weapons.list
+
+```lua
+msix.weapons.list{session}
+```
+
+Returns {{weapon, ammo}, ...}: the list of a set, as give and remove left it; nil without one.
+
+Permission: `sixm.weapons`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
+
+---
+
+Page: reference/msix.voice.md
+
+# msix.voice: Radio channels and calls (0.2.49)
+
+A radio channel for a job or a group, or a call between two players, wherever they are. Needs voice chat on the server. Not yet heard in the game.
+
+Guide: [Radio channels and calls](../developers/voice-channels.md) · [All namespaces](README.md) · [Permissions](permissions.md)
+
+## Example
+
+```lua
+-- Everybody who joins is on one channel; the radio key is comma.
+msix.on("session.character_activated", function(e)
+  msix.voice.join({session = e.session, channel = "main"})
+end)
+```
+
+## Functions
+
+| Function | Permission |
+|---|---|
+| [`msix.voice.join`](#msixvoicejoin) | `sixm.voice` |
+| [`msix.voice.leave`](#msixvoiceleave) | `sixm.voice` |
+| [`msix.voice.talk_to`](#msixvoicetalk_to) | `sixm.voice` |
+| [`msix.voice.call`](#msixvoicecall) | `sixm.voice` |
+| [`msix.voice.hangup`](#msixvoicehangup) | `sixm.voice` |
+| [`msix.voice.status`](#msixvoicestatus) | `sixm.voice` |
+
+### msix.voice.join
+
+```lua
+msix.voice.join{session, channel, same_instance?}
+```
+
+Returns true when the player is in your channel now. false: not playing, no voice chat on the server, or a game older than 0.2.49. The first channel is the one their radio key speaks into.
+
+Permission: `sixm.voice`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `channel` | string (1-64 of a-z A-Z 0-9 _ . : -, not "proximity") |
+| `same_instance` | boolean? (true: they leave it when they go to another instance) |
+
+Raises: `invalid-state` (the channel is full, or the player or your resource has too many).
+
+### msix.voice.leave
+
+```lua
+msix.voice.leave{session, channel}
+```
+
+Returns true when they were in it.
+
+Permission: `sixm.voice`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `channel` | string (1-64 of a-z A-Z 0-9 _ . : -, not "proximity") |
+
+### msix.voice.talk_to
+
+```lua
+msix.voice.talk_to{session, channel}
+```
+
+Returns true. What the radio key speaks into. false: they are not in that channel.
+
+Permission: `sixm.voice`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `channel` | string (one of your channels the player is in, or "proximity" for none) |
+
+### msix.voice.call
+
+```lua
+msix.voice.call{a, b}
+```
+
+Returns true: the two hear each other wherever they are. false: one is not playing, is in a call already, or has a game older than 0.2.49.
+
+Permission: `sixm.voice`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `a` | string (a session) |
+| `b` | string (a session) |
+
+### msix.voice.hangup
+
+```lua
+msix.voice.hangup{session}
+```
+
+Returns true when your resource had connected a call.
+
+Permission: `sixm.voice`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+### msix.voice.status
+
+```lua
+msix.voice.status{session}
+```
+
+Returns {supported, channels, talks_to, call}: your channels the player is in, the one their radio key speaks into and the other player's session in a call. nil for an unknown session.
+
+Permission: `sixm.voice`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+## Errors
+
+A call without the permission raises `<function> requires permission '<permission>'`. Arguments of the wrong type raise an error that names the field. A function that fails at run time raises an error whose message starts with a code:
+
+The functions on this page raise no coded errors; the messages under each function describe what they refuse.
 
 ---
 
@@ -7528,6 +8190,7 @@ msix.log.info(c.name, xp)
 | [`msix.characters.set_metadata`](#msixcharactersset_metadata) | `characters.manage` |
 | [`msix.characters.capabilities`](#msixcharacterscapabilities) | `characters.read` |
 | [`msix.characters.validate_appearance`](#msixcharactersvalidate_appearance) | `characters.read` |
+| [`msix.characters.check_name`](#msixcharacterscheck_name) | `sessions.manage` |
 
 ### msix.characters.get
 
@@ -7850,6 +8513,20 @@ Permission: `characters.read`. Status: alpha server contract.
 | Field | Accepts |
 |---|---|
 | `appearance` | table |
+
+### msix.characters.check_name
+
+```lua
+msix.characters.check_name{name}
+```
+
+Returns {ok, code, message}: whether a new character may have this name; code is "invalid_name" or "name_taken".
+
+Permission: `sessions.manage`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `name` | string |
 
 ## Errors
 
@@ -9054,6 +9731,8 @@ if car and msix.npcs.take_car({session = session, entity = car.entity}) then msi
 | [`msix.npcs.near`](#msixnpcsnear) | `sixm.npcs` |
 | [`msix.npcs.street_car`](#msixnpcsstreet_car) | `sixm.npcs` |
 | [`msix.npcs.take_car`](#msixnpcstake_car) | `sixm.npcs` |
+| [`msix.npcs.drive`](#msixnpcsdrive) | `sixm.npcs` |
+| [`msix.npcs.drivers`](#msixnpcsdrivers) | `sixm.npcs` |
 
 ### msix.npcs.sites
 
@@ -9103,10 +9782,10 @@ Raises: population is off ([population] enabled = false), npcs.set_state({entity
 ### msix.npcs.spawn
 
 ```lua
-msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}
+msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?, vehicle?, order?, to?, from?, speed?, style?, arrive_m?}
 ```
 
-Returns integer: the new NPC's entity id, the same for every player. It goes when the site deactivates (no player within its radius for despawn_after_s), or with npcs.remove.
+Returns integer: the new NPC's entity id, the same for every player. It goes when the site deactivates (no player within its radius for despawn_after_s), or with npcs.remove. With vehicle (0.2.49, not yet seen in the game): a car with a driver that every player with SixM 0.2.49 sees.
 
 Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contract.
 
@@ -9120,6 +9799,13 @@ Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contrac
 | `z` | number |
 | `heading` | number? (degrees, clockwise from +Y) |
 | `behaviour` | string? (stand (default), guard, wander, wander:<m> or scenario:<hash>) |
+| `vehicle` | string? (0.2.49: a car with this person at the wheel, in place of site; a name of the server's vehicle list, or 16 hex digits. Needs [population] drivers) |
+| `order` | string? ("to", "wander", "flee" or "stop", the default) (0.2.49, with vehicle) |
+| `to` | table? ({x, y, z}: for "to") (0.2.49, with vehicle) |
+| `from` | string or table? (a session or {x, y, z}: for "flee") (0.2.49, with vehicle) |
+| `speed` | number? 1-60 (metres a second; default: the style's) (0.2.49, with vehicle) |
+| `style` | string? ("careful", "normal", "fast" or "reckless") (0.2.49, with vehicle) |
+| `arrive_m` | number? 5-200 (for "to"; default 15) (0.2.49, with vehicle) |
 
 Raises: population is off ([population] enabled = false), npcs.spawn: finite x, y, z are required, npcs.spawn: model is 16 hex digits or a creator model name, npcs.spawn: no such site, npcs.spawn: the site is not active (no player within its radius), npcs.spawn: outside the site, npcs.spawn: the site is full, npcs.spawn: behaviour is stand, guard, wander, wander:<m> or scenario:<hash>.
 
@@ -9188,6 +9874,42 @@ Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contrac
 | `entity` | integer (from npcs.street_car) |
 
 Raises: population is off ([population] enabled = false), npcs.take_car({session, entity}).
+
+### msix.npcs.drive
+
+```lua
+msix.npcs.drive{entity, order, to?, from?, speed?, style?, arrive_m?}
+```
+
+Returns true. A new order for one of your drivers.
+
+Permission: `sixm.npcs`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `entity` | string |
+| `order` | string ("to", "wander", "flee" or "stop") |
+| `to` | table? ({x, y, z}: for "to") |
+| `from` | string or table? (a session or {x, y, z}: for "flee") |
+| `speed` | number? 1-60 (metres a second; default: the style's) |
+| `style` | string? ("careful", "normal", "fast" or "reckless") |
+| `arrive_m` | number? 5-200 (for "to"; default 15) |
+
+Raises: [population] drivers is 0 in gameplay.toml.
+
+### msix.npcs.drivers
+
+```lua
+msix.npcs.drivers{entity?}
+```
+
+Returns array of {entity, vehicle, model, order, instance, x, y, z, heading, speed, owner, taken, wrecked}; owner is the session whose game runs the car, "" while nobody is near.
+
+Permission: `sixm.npcs`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `entity` | string? (only this one) |
 
 ## Errors
 
@@ -10036,7 +10758,7 @@ end)
 ### msix.powers.grant
 
 ```lua
-msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}
+msix.powers.grant{session, powers, look?, flight_mps?, jump_m?, glow?}
 ```
 
 Returns true, or false when [powers] is off on this server, the player's launcher is older than 0.2.47, or they are not in the world yet: grant on session.character_activated. Gives the player these powers in place of what your resource gave them before. Several resources may give powers: the player has all of them, the higher numbers and the newest look. A power that [powers] allow leaves out stays off. A grant ends when the character stops playing or your resource stops.
@@ -10046,12 +10768,13 @@ Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contr
 | Field | Accepts |
 |---|---|
 | `session` | string |
-| `powers` | list of "flight", "jump", "strength", "heat_vision" |
+| `powers` | list of "flight", "jump", "strength", "heat_vision" and, from 0.2.49, "bolt", "ward", "cage", "gate", "storm", "banish" |
 | `look` | string? ("none", "sky", "ember", "storm": the trail behind a flyer) |
 | `flight_mps` | number? 5-80 (top speed with the boost, in metres a second; default: [powers] flight_mps) |
 | `jump_m` | number? 2-60 (height of a super jump; default: [powers] jump_m) |
+| `glow` | string? (RRGGBB: the colour of bolt to banish, 0.2.49) |
 
-Raises: powers.grant({session, powers, look, flight_mps, jump_m}), powers.grant: powers is a list of "flight", "jump", "strength", "heat_vision".
+Raises: powers.grant({session, powers, look, flight_mps, jump_m, glow}), powers.grant: powers is a list of "flight", "jump", "strength", "heat_vision", "bolt", "ward", "cage", "gate", "storm", "banish".
 
 ### msix.powers.revoke
 
@@ -10089,7 +10812,7 @@ Raises: powers.get({session}).
 ### msix.powers.supported
 
 ```lua
-msix.powers.supported{session}
+msix.powers.supported{session, power?}
 ```
 
 Returns boolean. Whether this player can have powers: [powers] is on and their launcher is 0.2.47 or newer.
@@ -10099,6 +10822,7 @@ Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contr
 | Field | Accepts |
 |---|---|
 | `session` | string |
+| `power` | string? (0.2.49: that one is allowed here and their client knows it) |
 
 Raises: powers.supported({session}).
 
@@ -10829,6 +11553,20 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `arena.car_lost` | server (msix.arena): a player's car is gone (0.2.48) | `arena`, `session` |
 | `arena.key` | server (msix.arena): a player pressed a key of the match HUD: "action" or "alt" (0.2.48) | `arena`, `session`, `key` |
 | `arena.left` | server (msix.arena): a player is out: reason "left", "closed", "quit" or "cannot" (their game could not build the stage) (0.2.48) | `arena`, `session`, `reason` |
+| `gameplay.economy.transaction` | gameplay services | `transaction_id`, `kind`, `currency`, `amount`, `from?`, `to?` |
+| `gameplay.inventory.changed` | gameplay services | `container_id`, `owner`, `change`, `def_id`, `quantity` |
+| `gameplay.shop.purchased` | gameplay services | `shop_id`, `character_id`, `def_id`, `quantity`, `total`, `currency`, `transaction_id` |
+| `gameplay.property.purchased` | gameplay services | `property_id`, `character_id` |
+| `gameplay.property.sold` | gameplay services | `property_id`, `character_id` |
+| `gameplay.property.access_changed` | gameplay services | `property_id`, `character_id` |
+| `gameplay.character.created` | gameplay services | `character_id`, `account_id`, `name` |
+| `gameplay.character.selected` | gameplay services | `character_id`, `account_id` |
+| `gameplay.character.retired` | gameplay services | `character_id`, `account_id` |
+| `gameplay.character.appearance_changed` | gameplay services | `character_id` |
+| `voice.talk_start` | radio channels (0.2.49) | `resource`, `channel`, `session` |
+| `voice.talk_stop` | radio channels (0.2.49) | `resource`, `channel`, `session` |
+| `voice.call_ended` | calls (0.2.49) | `resource`, `a`, `b`, `reason` |
+| `npcs.driver` | people who drive (0.2.49) | `resource`, `entity`, `what`, `session?`, `x`, `y`, `z` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.
 
@@ -10877,7 +11615,7 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `property.manage` | [`msix.property.purchase`](msix.property.md#msixpropertypurchase), [`msix.property.sell`](msix.property.md#msixpropertysell), [`msix.property.rent`](msix.property.md#msixpropertyrent), [`msix.property.end_rental`](msix.property.md#msixpropertyend_rental), [`msix.property.grant_access`](msix.property.md#msixpropertygrant_access), [`msix.property.revoke_access`](msix.property.md#msixpropertyrevoke_access), [`msix.property.storage`](msix.property.md#msixpropertystorage), [`msix.property.offer_sale`](msix.property.md#msixpropertyoffer_sale), [`msix.property.accept_offer`](msix.property.md#msixpropertyaccept_offer), [`msix.property.cancel_offer`](msix.property.md#msixpropertycancel_offer), [`msix.property.expire_rentals`](msix.property.md#msixpropertyexpire_rentals), [`msix.property.add_co_owner`](msix.property.md#msixpropertyadd_co_owner), [`msix.property.remove_co_owner`](msix.property.md#msixpropertyremove_co_owner) |
 | `property.read` | [`msix.property.get`](msix.property.md#msixpropertyget), [`msix.property.list`](msix.property.md#msixpropertylist), [`msix.property.of_character`](msix.property.md#msixpropertyof_character), [`msix.property.access_level`](msix.property.md#msixpropertyaccess_level), [`msix.property.can_enter`](msix.property.md#msixpropertycan_enter), [`msix.property.instance_id`](msix.property.md#msixpropertyinstance_id), [`msix.property.offers`](msix.property.md#msixpropertyoffers), [`msix.property.access_list`](msix.property.md#msixpropertyaccess_list) |
 | `resources.call` (baseline) | [`msix.resources.call`](msix.resources.md#msixresourcescall) |
-| `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick) |
+| `sessions.manage` | [`msix.session.select_character`](msix.session.md#msixsessionselect_character), [`msix.session.create_character`](msix.session.md#msixsessioncreate_character), [`msix.session.deactivate`](msix.session.md#msixsessiondeactivate), [`msix.session.kick`](msix.session.md#msixsessionkick), [`msix.characters.check_name`](msix.characters.md#msixcharacterscheck_name) |
 | `sessions.read` | [`msix.session.list`](msix.session.md#msixsessionlist), [`msix.session.get`](msix.session.md#msixsessionget), [`msix.session.character`](msix.session.md#msixsessioncharacter), [`msix.session.characters`](msix.session.md#msixsessioncharacters) |
 | `shops.buy` | [`msix.shops.get`](msix.shops.md#msixshopsget), [`msix.shops.purchase`](msix.shops.md#msixshopspurchase) |
 | `sixm.arena` | [`msix.arena.open`](msix.arena.md#msixarenaopen), [`msix.arena.close`](msix.arena.md#msixarenaclose), [`msix.arena.rules`](msix.arena.md#msixarenarules), [`msix.arena.build`](msix.arena.md#msixarenabuild), [`msix.arena.set`](msix.arena.md#msixarenaset), [`msix.arena.move`](msix.arena.md#msixarenamove), [`msix.arena.marks`](msix.arena.md#msixarenamarks), [`msix.arena.unmark`](msix.arena.md#msixarenaunmark), [`msix.arena.enter`](msix.arena.md#msixarenaenter), [`msix.arena.place`](msix.arena.md#msixarenaplace), [`msix.arena.freeze`](msix.arena.md#msixarenafreeze), [`msix.arena.leave`](msix.arena.md#msixarenaleave), [`msix.arena.loadout`](msix.arena.md#msixarenaloadout), [`msix.arena.car`](msix.arena.md#msixarenacar), [`msix.arena.uncar`](msix.arena.md#msixarenauncar), [`msix.arena.push`](msix.arena.md#msixarenapush), [`msix.arena.pace`](msix.arena.md#msixarenapace), [`msix.arena.spectate`](msix.arena.md#msixarenaspectate), [`msix.arena.trail`](msix.arena.md#msixarenatrail), [`msix.arena.hud`](msix.arena.md#msixarenahud), [`msix.arena.state`](msix.arena.md#msixarenastate), [`msix.arena.ai_add`](msix.arena.md#msixarenaai_add), [`msix.arena.ai_remove`](msix.arena.md#msixarenaai_remove), [`msix.arena.ai_do`](msix.arena.md#msixarenaai_do), [`msix.arena.supported`](msix.arena.md#msixarenasupported), [`msix.arena.here`](msix.arena.md#msixarenahere) |
@@ -10887,10 +11625,12 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sixm.looks` | [`msix.looks.people`](msix.looks.md#msixlookspeople), [`msix.looks.expect`](msix.looks.md#msixlooksexpect) |
 | `sixm.menu.manage` | [`msix.menu.set_policy`](msix.menu.md#msixmenuset_policy) |
 | `sixm.menu.read` | [`msix.menu.get_policy`](msix.menu.md#msixmenuget_policy) |
-| `sixm.npcs` | [`msix.npcs.sites`](msix.npcs.md#msixnpcssites), [`msix.npcs.list`](msix.npcs.md#msixnpcslist), [`msix.npcs.set_state`](msix.npcs.md#msixnpcsset_state), [`msix.npcs.spawn`](msix.npcs.md#msixnpcsspawn), [`msix.npcs.remove`](msix.npcs.md#msixnpcsremove), [`msix.npcs.near`](msix.npcs.md#msixnpcsnear), [`msix.npcs.street_car`](msix.npcs.md#msixnpcsstreet_car), [`msix.npcs.take_car`](msix.npcs.md#msixnpcstake_car) |
+| `sixm.npcs` | [`msix.npcs.sites`](msix.npcs.md#msixnpcssites), [`msix.npcs.list`](msix.npcs.md#msixnpcslist), [`msix.npcs.set_state`](msix.npcs.md#msixnpcsset_state), [`msix.npcs.spawn`](msix.npcs.md#msixnpcsspawn), [`msix.npcs.remove`](msix.npcs.md#msixnpcsremove), [`msix.npcs.near`](msix.npcs.md#msixnpcsnear), [`msix.npcs.street_car`](msix.npcs.md#msixnpcsstreet_car), [`msix.npcs.take_car`](msix.npcs.md#msixnpcstake_car), [`msix.npcs.drive`](msix.npcs.md#msixnpcsdrive), [`msix.npcs.drivers`](msix.npcs.md#msixnpcsdrivers) |
 | `sixm.online.policy` | [`msix.online.resources`](msix.online.md#msixonlineresources) |
 | `sixm.online.spawn` | [`msix.online.set_spawn`](msix.online.md#msixonlineset_spawn), [`msix.online.clear_spawn`](msix.online.md#msixonlineclear_spawn) |
 | `sixm.players.client` | [`msix.players.set_client_options`](msix.players.md#msixplayersset_client_options) |
+| `sixm.players.control` | [`msix.players.control`](msix.players.md#msixplayerscontrol), [`msix.players.controlled`](msix.players.md#msixplayerscontrolled), [`msix.players.engine`](msix.players.md#msixplayersengine) |
+| `sixm.players.identity` | [`msix.players.identity`](msix.players.md#msixplayersidentity) |
 | `sixm.players.permissions` | [`msix.players.allowed`](msix.players.md#msixplayersallowed) |
 | `sixm.players.spectate` | [`msix.players.spectate`](msix.players.md#msixplayersspectate) |
 | `sixm.players.status` | [`msix.players.status`](msix.players.md#msixplayersstatus) |
@@ -10899,7 +11639,9 @@ The resource holds the permissions it requested **and** was granted, plus the ba
 | `sixm.robbery_world` | [`msix.robbery_world.state`](msix.robbery_world.md#msixrobbery_worldstate), [`msix.robbery_world.reset`](msix.robbery_world.md#msixrobbery_worldreset), [`msix.robbery_world.hold`](msix.robbery_world.md#msixrobbery_worldhold), [`msix.robbery_world.client`](msix.robbery_world.md#msixrobbery_worldclient) |
 | `sixm.sound` | [`msix.sound.play`](msix.sound.md#msixsoundplay), [`msix.sound.move`](msix.sound.md#msixsoundmove), [`msix.sound.stop`](msix.sound.md#msixsoundstop) |
 | `sixm.ui.send` | [`msix.ui.send`](msix.ui.md#msixuisend) |
+| `sixm.voice` | [`msix.voice.join`](msix.voice.md#msixvoicejoin), [`msix.voice.leave`](msix.voice.md#msixvoiceleave), [`msix.voice.talk_to`](msix.voice.md#msixvoicetalk_to), [`msix.voice.call`](msix.voice.md#msixvoicecall), [`msix.voice.hangup`](msix.voice.md#msixvoicehangup), [`msix.voice.status`](msix.voice.md#msixvoicestatus) |
 | `sixm.wanted` | [`msix.combat.raise_wanted`](msix.combat.md#msixcombatraise_wanted) |
+| `sixm.weapons` | [`msix.weapons.give`](msix.weapons.md#msixweaponsgive), [`msix.weapons.remove`](msix.weapons.md#msixweaponsremove), [`msix.weapons.set`](msix.weapons.md#msixweaponsset), [`msix.weapons.release`](msix.weapons.md#msixweaponsrelease), [`msix.weapons.list`](msix.weapons.md#msixweaponslist) |
 | `store` | [`msix.store.get`](msix.store.md#msixstoreget), [`msix.store.set`](msix.store.md#msixstoreset), [`msix.store.delete`](msix.store.md#msixstoredelete), [`msix.store.incr`](msix.store.md#msixstoreincr), [`msix.store.set_many`](msix.store.md#msixstoreset_many), [`msix.store.delete_many`](msix.store.md#msixstoredelete_many), [`msix.store.keys`](msix.store.md#msixstorekeys) |
 | `timers` (baseline) | [`msix.timer.after`](msix.timer.md#msixtimerafter), [`msix.timer.every`](msix.timer.md#msixtimerevery), [`msix.timer.cancel`](msix.timer.md#msixtimercancel) |
 | `ui.events` | [`msix.ui.emit`](msix.ui.md#msixuiemit) |

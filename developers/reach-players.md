@@ -87,10 +87,12 @@ msix.ui.send({session = session, name = "online.blips", data = {layer = "acme_jo
 | `business` (0.2.47) | Investments | When near |
 | `supplier`, `dealer`, `pawn`, `yard` (0.2.47) | Stash House, Narcotics, Pawn Shop, Scrapyard | When near |
 | `robbery`, `mission_start`, `car_meet` (0.2.47) | Robbery, Work, Car Meet | When near |
+| `area_red`, `area_yellow`, `area_green`, `area_blue` (0.2.49) | None | A circle of that colour; needs `radius` |
 
 On the big map all of them show. Players find them in its **Online** tab and choose with **O** what the map shows.
 
 - One message holds about 50 places. A larger one is not sent, and only the server's log says so (`ui_event_dropped`). Use a second layer.
+- `radius` (0.2.49), 5 to 5000 metres, draws a circle on the map around a place of any kind. It says where something is; it does not keep anybody out. Not yet seen in the game.
 - A player's game shows 256 icons of all layers together (96 before 0.2.47).
 - Send a layer when it changed, not on a timer.
 - A place on the map is known to the player. Leave out what they should find.

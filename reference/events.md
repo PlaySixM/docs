@@ -62,5 +62,19 @@ Events the server raises. Listen with `msix.on(name, function(payload, info) ...
 | `arena.car_lost` | server (msix.arena): a player's car is gone (0.2.48) | `arena`, `session` |
 | `arena.key` | server (msix.arena): a player pressed a key of the match HUD: "action" or "alt" (0.2.48) | `arena`, `session`, `key` |
 | `arena.left` | server (msix.arena): a player is out: reason "left", "closed", "quit" or "cannot" (their game could not build the stage) (0.2.48) | `arena`, `session`, `reason` |
+| `gameplay.economy.transaction` | gameplay services | `transaction_id`, `kind`, `currency`, `amount`, `from?`, `to?` |
+| `gameplay.inventory.changed` | gameplay services | `container_id`, `owner`, `change`, `def_id`, `quantity` |
+| `gameplay.shop.purchased` | gameplay services | `shop_id`, `character_id`, `def_id`, `quantity`, `total`, `currency`, `transaction_id` |
+| `gameplay.property.purchased` | gameplay services | `property_id`, `character_id` |
+| `gameplay.property.sold` | gameplay services | `property_id`, `character_id` |
+| `gameplay.property.access_changed` | gameplay services | `property_id`, `character_id` |
+| `gameplay.character.created` | gameplay services | `character_id`, `account_id`, `name` |
+| `gameplay.character.selected` | gameplay services | `character_id`, `account_id` |
+| `gameplay.character.retired` | gameplay services | `character_id`, `account_id` |
+| `gameplay.character.appearance_changed` | gameplay services | `character_id` |
+| `voice.talk_start` | radio channels (0.2.49) | `resource`, `channel`, `session` |
+| `voice.talk_stop` | radio channels (0.2.49) | `resource`, `channel`, `session` |
+| `voice.call_ended` | calls (0.2.49) | `resource`, `a`, `b`, `reason` |
+| `npcs.driver` | people who drive (0.2.49) | `resource`, `entity`, `what`, `session?`, `x`, `y`, `z` |
 
 The resource lifecycle events are `resource.started` and `resource.stopped` (`id`) to every resource, and `resource.stop` (`id`) to the stopping resource only. `session.save` (`session`, `character_id`) asks resources to persist what they keep in memory, periodically and before a character is deactivated.

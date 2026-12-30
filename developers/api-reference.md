@@ -69,8 +69,19 @@ msix.emit("acme.taxi.ride_started", {ride = 12})   -- to every resource listenin
 | `sixm.menu.blocked` **0.2.43** | `session`, `character_id?`, `feature`, `method`, `source` (`server` or `menu`) | A player tried an F8 menu feature the policy blocks ([Menu policy](menu-policy.md)); at most once per player and feature every 2 s |
 | `sixm.wallet.rise` **0.2.43** | `session`, `character_id`, `rise`, `outcome` | A rise of a player's game wallet the NPC-loot rules did not credit ([The game's wallet](game-wallet.md)); a hint from the player's game, never money to pay out |
 
-Gameplay services raise `gameplay.*` events (money, items, characters); the [SDK](https://github.com/PlaySixM/sdk)'s `api/events.json`
-lists them with their fields.
+**Money, items and characters** (each payload also has `v = 1`):
+
+| Event | Payload | When |
+|---|---|---|
+| `gameplay.economy.transaction` | `transaction_id`, `kind` (`transfer`, `deposit`, `withdrawal`, `grant`, `take`), `currency`, `amount`, `from?`, `to?` (each `{kind, id}`, kind `"character"` for a player) | Money moved. A shop or property sale has its own event instead |
+| `gameplay.inventory.changed` | `container_id`, `owner` (`{kind, id}`), `change` (`add`, `remove`, `move_out`, `move_in`, `equip`), `def_id`, `quantity` | An item came, went, moved or was put on |
+| `gameplay.shop.purchased` | `shop_id`, `character_id`, `def_id`, `quantity`, `total`, `currency`, `transaction_id` | Something was bought in a shop |
+| `gameplay.property.purchased`, `.sold`, `.access_changed` | `property_id`, `character_id` and the sale's or access's own fields | A home changed hands, or who may enter it |
+| `gameplay.character.created` | `character_id`, `account_id`, `name` | A new character |
+| `gameplay.character.selected`, `.retired` | `character_id`, `account_id` | One was chosen, or given up |
+| `gameplay.character.appearance_changed` | `character_id` | Its look changed |
+
+There is no event before money moves, and none can stop it: check first, then call the service.
 
 ## Timers
 
@@ -158,6 +169,10 @@ if msix.has_permission("store") then ... end
 | `sixm.powers` | `msix.powers.*`: flight, super jumps, strength and heat vision (**0.2.47**, experimental, [Superpowers](powers.md)) |
 | `sixm.hoverbike` | `msix.hoverbike.*`: the flying bike with rockets (**0.2.47**, experimental, [Hoverbike](hoverbike.md)) |
 | `sixm.arena` | `msix.arena.*`: arenas for minigames (**0.2.48**, in development, [SixM Arcade](arcade.md)) |
+| `sixm.players.identity` | `msix.players.identity` (0.2.49) |
+| `sixm.weapons` | `msix.weapons.*`: a player's weapons (0.2.49, [Weapons and control](weapons-and-control.md)) |
+| `sixm.players.control` | `msix.players.control`, `controlled`, `engine`: hands up, handcuffs, held in place, the engine (0.2.49, [Weapons and control](weapons-and-control.md)) |
+| `sixm.voice` | `msix.voice.*`: radio channels and calls (0.2.49, [Radio channels and calls](voice-channels.md)) |
 | `sixm.online.spawn` | `msix.online.set_spawn`, `msix.online.clear_spawn` |
 | `sixm.online.policy` | `msix.online.resources` |
 | `world.read` | `msix.world.player_pose`, `msix.world.visible_players` |
@@ -184,6 +199,11 @@ comes from the server: never trust a session or character id sent by a page or t
 | `msix.combat.raise_wanted{session, level, label?}` **0.2.43** | `sixm.wanted` | Raises a playing player's wanted level (1-5) as a shared level labelled `label`; never lowers. `true` when they have at least that level now |
 | `msix.players.spectate{session, target?}` **0.2.41** | `sixm.players.spectate` | What the player's game streams follows `target`, another player of the same instance, at any distance; the player's own character stays in scope. Without `target`: back to its own surroundings. `{entity}` (the target's entity, `"0"` when cleared) or `false` (not in the world, itself, another instance). The camera is up to the game: `online.chat` sends it the target's position |
 | `msix.players.set_client_options(session, {world = {...}} \| nil)` **0.2.46** | `sixm.players.client` | Changes the [`[client.world]`](server-modes.md#client-options-client) options for one player until they leave, for example `{world = {wanted_level = false}}` for a police officer on duty. Replaces what was set before; `nil` gives the server's own options back |
+| `msix.characters.check_name{name}` (0.2.49) | `sessions.manage` | `{ok, code?, message?}`: whether a new character may have this name ([rules](roleplay.md#character-names)); the character page is held to the same |
+| `msix.players.identity{session}` (0.2.49) | `sixm.players.identity` | The SixM account id, `"sxm_..."`, as `operators.toml` and the console write it; on a server with other logins that identity (`"synthetic:alice"`). For lists a server owner fills in. `nil` for an unknown session |
+| `msix.weapons.give{...}`, `.remove{...}`, `.set{...}`, `.release{session}`, `.list{session}` (0.2.49) | `sixm.weapons` | Gives and takes weapons, or decides exactly what a player has. [weapons-and-control.md](weapons-and-control.md) |
+| `msix.players.control{session, pose?, freeze?, weapons?, vehicles?}`, `.controlled{session}`, `.engine{session, on}` (0.2.49) | `sixm.players.control` | Hands up, handcuffs, held in place; the engine of the vehicle they drive. [weapons-and-control.md](weapons-and-control.md) |
+| `msix.voice.join{session, channel, same_instance?}`, `.leave{session, channel}`, `.talk_to{session, channel}`, `.call{a, b}`, `.hangup{session}`, `.status{session}` (0.2.49) | `sixm.voice` | Radio channels and calls between players, wherever they are; events `voice.talk_start`, `voice.talk_stop`, `voice.call_ended`. [voice-channels.md](voice-channels.md) |
 | `msix.world.player_pose{session}` | `world.read` | `{x, y, z, heading, speed_mps, moving, entity, world, generation, tick}` from the server's authoritative state, or `nil` |
 | `msix.world.visible_players{session}` | `world.read` | The other players in that player's area of interest |
 
@@ -201,6 +221,7 @@ From **0.2.46**, for the people and cars on the street:
 | `msix.npcs.near{session, radius}` | The shared pedestrians within `radius` (1-30 m) of a player, nearest first, at most 8: `{entity, model, x, y, z, distance}` |
 | `msix.npcs.street_car{session}` | The street car (traffic or parked) the player drives: `{entity, key, model, parked, x, y, z, heading, speed}`, else `nil`. A garage or spawned car is never one |
 | `msix.npcs.take_car{session, entity}` | Takes that car from the street for good. `true` once, for its driver only |
+| `msix.npcs.spawn{vehicle, model, x, y, z, heading?, outfit?, instance?, order?, ...}`, `.drive{entity, order, to? \| from?, speed?, style?, arrive_m?}`, `.drivers{entity?}` (0.2.49) | A person at the wheel of a car, who drives to a place, drives about, flees or stops, the same for every player; event `npcs.driver` (`arrived`, `taken`, `wrecked`). Off without `[population] drivers`. [npc-drivers.md](npc-drivers.md) |
 
 ## Press E (experimental)
 

@@ -72,6 +72,13 @@ Players on your home network can join right away. For everyone else, forward TCP
 router to the address the join block shows, and give players your public address. If your provider uses CGNAT (the router's WAN address is not your public
 address), forwarding cannot work: ask for a public IPv4 address or use a VPS.
 
+From 0.2.49 the server can [ask the router itself](upnp.md): `upnp = true` under `[network]` in `gameplay.toml`.
+
+## Keep a full log
+
+`sixm-data\logs\server.log` holds only the start; everything after it goes to the server's window. To keep it in a file, start
+the server from PowerShell with `.\start.ps1 >> server-full.log`. The file grows until you delete it.
+
 ## Become the owner
 
 Join your server, then type `operator set YourName owner` in the server window. From then on you
@@ -86,6 +93,8 @@ restart is an update. The folder keeps its name; `VERSION` says what it holds.
 
 - `-NoUpdate`, or the environment variable `SIXM_AUTO_UPDATE=0`: no update.
 - `SIXM_VERSION=0.2.40`: stay on one version.
+
+A 0.2.48 server updates to 0.2.49 at its next start; there is nothing to add ([Upgrading to 0.2.49](../developers/upgrading.md#from-0248-to-0249)).
 
 A 0.2.47 server updates to 0.2.48 at its next start. After that [**players lose the mod menu**](../developers/upgrading.md#players-lose-the-mod-menu) unless your `gameplay.toml` gives it to them.
 A 0.2.46 server does the same; it also needs [four lines](../developers/upgrading.md#four-lines-under-grants) under `[grants]`.

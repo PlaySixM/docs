@@ -3,7 +3,7 @@
 `mode = "roleplay"` makes a roleplay server from the gameplay services (characters, money,
 inventory, shops, properties) and three small resources you can read, change or replace:
 `roleplay.core`, `roleplay.chat` and `roleplay.jobs` (in the [resources](https://github.com/PlaySixM/resources) repository). Races, activities and
-car spawning are not part of it. SixM 0.2.48. To build your own framework on it, or to compare it
+car spawning are not part of it. SixM 0.2.49. To build your own framework on it, or to compare it
 with ESX and QBCore, see [Frameworks](frameworks.md).
 
 ## Set it up
@@ -136,12 +136,93 @@ the roleplay mode but swap a part, remove it and add yours:
 
 Good to know (0.2.46):
 
-- Salaries are new money: nobody pays them, so high salaries mean prices rise. Grades count from 1.
+- Salaries are new money: nobody pays them, so high salaries mean prices rise. From 0.2.49 `salaries_from_account = true` takes
+  them from the job's own account instead ([Work for the jobs](#work-for-the-jobs-0249)). Grades count from 1.
 - A shift survives a server restart: a player who returns within `duty_resume_s` (30 minutes) is still on
   duty. Leaving the server ends the shift.
 - Characters from a server that ran another mode before get the starting money once, on top of what they
   have. `[resource_config."roleplay.core"] starting_money_with_balance = false` leaves out characters that
   already have money.
+
+## Character names
+
+From 0.2.49 a character may have a name in the player's own alphabet: Latin with any accents, Greek, Cyrillic, Armenian,
+Hebrew, Arabic, Hindi, Thai, Georgian, Korean, Chinese or Japanese. A new name has 2 to 24 letters (16 in Chinese or Japanese),
+spaces, `-`, `'` and `.`, all of **one** alphabet, and nothing invisible. A name that looks like one in use is taken: `Атом` in
+Cyrillic and `Atom`, `José` and `Jose`, `Ian` and `lan`. Characters that exist keep their names.
+
+```toml
+[gameplay]
+character_names = "latin"   # "any" without it: this server's players read one alphabet
+```
+
+A resource that makes characters itself (`msix.session.create_character`) asks first:
+`msix.characters.check_name{name}` returns `{ok, code?, message?}`, `code` being `invalid_name` or `name_taken`.
+
+## Work for the jobs (0.2.49)
+
+`roleplay.work` gives the four stock jobs something to do. **Not yet seen in the game.** It is not on by itself: add these
+lines and restart. The server package has [roleplay.work](https://github.com/PlaySixM/resources/tree/main/resources/roleplay.work) and puts it into your data folder. Its
+permissions are in the roleplay mode already.
+
+```toml
+[resources]
+"start+" = ["roleplay.work"]
+
+[player_commands]
+"allowed+" = ["handsup", "cuff", "uncuff", "arrest", "release", "fine", "bill", "paybill", "refuse", "job-account",
+              "revive", "fix", "meter"]
+```
+
+| Who, on duty | Command | Does |
+|---|---|---|
+| Police | `/cuff <player>`, `/uncuff <player>` | Handcuffs: no weapons, no driving. They open by themselves after `max_cuff_min` (15) minutes |
+| Police | `/fine <player> <amount> [reason]` | From the player's bank to the police's account, at most `max_fine` ($1,000), one a minute per player |
+| Police | `/arrest <player> <minutes>`, `/release <player>` | To the cells, for up to `max_jail_min` (10) minutes of being on the server. Needs a place for the cells, below |
+| Paramedics | `/revive [player]` | Helps an injured player beside them up. Needs downed players (`on_death = "downed"`, above) |
+| Mechanics | `/fix` | Repairs the car beside them |
+| Taxi | `/meter <player>`, then `/meter` | The meter runs while the player sits in the taxi; the second one sends the bill (`fare_base`, `fare_per_km`) |
+| Paramedics, mechanics, taxi | `/bill <player> <amount> [reason]` | The player pays with `/paybill` or not (`/refuse`) |
+| A job's boss | `/job-account`, `/job-account pay <player> <amount>` | The job's money: see it, pay somebody from it |
+| Everybody | `/handsup` | Hands up, and down again |
+
+The server checks job, duty, distance (`reach_m`, 4 m) and instance. No money is made: it comes from the other player or from
+the job's account. Handcuffs, hands up and weapons need SixM 0.2.49 ([Weapons and control](weapons-and-control.md)).
+
+```toml
+[resource_config."roleplay.work"]
+jail = {x = 100.0, y = 200.0, z = 12.0, heading = 0.0, radius_m = 20}   # your cells
+release = {x = 130.0, y = 200.0, z = 12.0, heading = 90.0}              # and the way out
+police = ["police", "sheriff"]                                          # job ids of roleplay.jobs; also medics, mechanics, drivers
+
+[resource_config."roleplay.jobs"]
+salaries_from_account = true    # salaries come from the job's account, not from nowhere; an empty one pays nothing
+```
+
+With downed players, run `roleplay.work` instead of `roleplay.downed`: paramedics on duty are told who is injured and see them on
+the map. Without help the player goes to the hospital (`hospital`, a spawn point's name) after `bleedout_s` (300), and after
+`alone_s` (10) when no paramedic is on duty. Keep `[combat] respawn_fallback_s` above `bleedout_s`.
+
+A job's account belongs to the economy as owner `{kind = "job", id = "police"}`: other resources can pay into it with
+`msix.economy.transfer{from_character, to_owner = {kind = "job", id = "police"}, ...}`.
+
+## A radio for the jobs (0.2.49)
+
+`roleplay.radio` gives every job a radio channel: on duty, a player hears colleagues wherever they are and talks to them with the
+radio key (comma, F8 > Settings > Voice). It is not on by itself: add the line and restart. The server package has
+[roleplay.radio](https://github.com/PlaySixM/resources/tree/main/resources/roleplay.radio) and puts it into your data folder; its permissions are in the roleplay mode already. The server's voice chat must be
+on (`--voice 1`). A player with a game up to 0.2.48 has no radio. **[untested]** Not yet heard in the game.
+
+```toml
+[resources]
+"start+" = ["roleplay.radio"]     # with roleplay.work: ["roleplay.work", "roleplay.radio"]
+
+[resource_config."roleplay.radio"]
+silent = ["taxi"]                                  # jobs without a radio
+channels = {police = "emergency", ems = "emergency"}   # jobs that share one; every other job has its own
+```
+
+Your own channels and calls: [Radio channels and calls](voice-channels.md).
 
 ## Your own economy or inventory instead
 

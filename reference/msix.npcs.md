@@ -37,6 +37,8 @@ if car and msix.npcs.take_car({session = session, entity = car.entity}) then msi
 | [`msix.npcs.near`](#msixnpcsnear) | `sixm.npcs` |
 | [`msix.npcs.street_car`](#msixnpcsstreet_car) | `sixm.npcs` |
 | [`msix.npcs.take_car`](#msixnpcstake_car) | `sixm.npcs` |
+| [`msix.npcs.drive`](#msixnpcsdrive) | `sixm.npcs` |
+| [`msix.npcs.drivers`](#msixnpcsdrivers) | `sixm.npcs` |
 
 ### msix.npcs.sites
 
@@ -86,10 +88,10 @@ Raises: population is off ([population] enabled = false), npcs.set_state({entity
 ### msix.npcs.spawn
 
 ```lua
-msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?}
+msix.npcs.spawn{site, model, outfit?, x, y, z, heading?, behaviour?, vehicle?, order?, to?, from?, speed?, style?, arrive_m?}
 ```
 
-Returns integer: the new NPC's entity id, the same for every player. It goes when the site deactivates (no player within its radius for despawn_after_s), or with npcs.remove.
+Returns integer: the new NPC's entity id, the same for every player. It goes when the site deactivates (no player within its radius for despawn_after_s), or with npcs.remove. With vehicle (0.2.49, not yet seen in the game): a car with a driver that every player with SixM 0.2.49 sees.
 
 Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contract.
 
@@ -103,6 +105,13 @@ Permission: `sixm.npcs`. New in SixM 0.2.43. Status: experimental server contrac
 | `z` | number |
 | `heading` | number? (degrees, clockwise from +Y) |
 | `behaviour` | string? (stand (default), guard, wander, wander:<m> or scenario:<hash>) |
+| `vehicle` | string? (0.2.49: a car with this person at the wheel, in place of site; a name of the server's vehicle list, or 16 hex digits. Needs [population] drivers) |
+| `order` | string? ("to", "wander", "flee" or "stop", the default) (0.2.49, with vehicle) |
+| `to` | table? ({x, y, z}: for "to") (0.2.49, with vehicle) |
+| `from` | string or table? (a session or {x, y, z}: for "flee") (0.2.49, with vehicle) |
+| `speed` | number? 1-60 (metres a second; default: the style's) (0.2.49, with vehicle) |
+| `style` | string? ("careful", "normal", "fast" or "reckless") (0.2.49, with vehicle) |
+| `arrive_m` | number? 5-200 (for "to"; default 15) (0.2.49, with vehicle) |
 
 Raises: population is off ([population] enabled = false), npcs.spawn: finite x, y, z are required, npcs.spawn: model is 16 hex digits or a creator model name, npcs.spawn: no such site, npcs.spawn: the site is not active (no player within its radius), npcs.spawn: outside the site, npcs.spawn: the site is full, npcs.spawn: behaviour is stand, guard, wander, wander:<m> or scenario:<hash>.
 
@@ -171,6 +180,42 @@ Permission: `sixm.npcs`. New in SixM 0.2.46. Status: experimental server contrac
 | `entity` | integer (from npcs.street_car) |
 
 Raises: population is off ([population] enabled = false), npcs.take_car({session, entity}).
+
+### msix.npcs.drive
+
+```lua
+msix.npcs.drive{entity, order, to?, from?, speed?, style?, arrive_m?}
+```
+
+Returns true. A new order for one of your drivers.
+
+Permission: `sixm.npcs`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `entity` | string |
+| `order` | string ("to", "wander", "flee" or "stop") |
+| `to` | table? ({x, y, z}: for "to") |
+| `from` | string or table? (a session or {x, y, z}: for "flee") |
+| `speed` | number? 1-60 (metres a second; default: the style's) |
+| `style` | string? ("careful", "normal", "fast" or "reckless") |
+| `arrive_m` | number? 5-200 (for "to"; default 15) |
+
+Raises: [population] drivers is 0 in gameplay.toml.
+
+### msix.npcs.drivers
+
+```lua
+msix.npcs.drivers{entity?}
+```
+
+Returns array of {entity, vehicle, model, order, instance, x, y, z, heading, speed, owner, taken, wrecked}; owner is the session whose game runs the car, "" while nobody is near.
+
+Permission: `sixm.npcs`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `entity` | string? (only this one) |
 
 ## Errors
 

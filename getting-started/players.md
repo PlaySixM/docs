@@ -198,16 +198,18 @@ launcher moves them to another drive.
 
 ## Supported versions
 
-- **LarpCity** 1.3.0, 1.3.1, 1.4-rc.1 and 1.4-rc.4, for NVIDIA, AMD or Intel Arc.
-- **Vodka Continued** 1.0.2, 1.1.0, 1.1.1 and 1.1.2-beta.2. It follows VODKA and needs an NVIDIA RTX card.
+- **LarpCity** 1.3.0, 1.3.1, 1.4-rc.1, 1.4-rc.4 and 1.4.0, for NVIDIA, AMD or Intel Arc.
+- **Vodka Continued** 1.0.2, 1.1.0, 1.1.1, 1.1.2-beta.2, 1.1.3 and 1.1.4. It follows VODKA and needs an NVIDIA RTX card.
 - **VODKA** 0.7.0 to 0.7.7, 0.8.0 and 0.8.1. Needs an NVIDIA RTX card. The pooop.fun app on the in-game phone needs 0.8.1.
 - **VODKA RDNA** 1.4.0, for AMD Radeon.
-- **Larp More Better** 0.6.0 and 0.8.1, for NVIDIA first, also AMD and Intel Arc.
+- **Larp More Better** 0.6.0, 0.8.1 and 0.9.1, for NVIDIA first, also AMD and Intel Arc.
 - **larp-amd** 4.7 to 4.7.4, for AMD Radeon (listed as **larp-amd (AMD Radeon)**).
+
+New in 0.2.49: Larp More Better 0.9.1, LarpCity 1.4.0, Vodka Continued 1.1.3 and 1.1.4, and the ports with their own name below. SixM knows their files and prepares them, but none of them has been played on SixM by us yet [untested].
 
 New in 0.2.48: Vodka Continued, Larp More Better and LarpCity 1.4-rc.4. SixM knows their files and prepares them, but a whole session on SixM Online with each of them is [untested].
 
-**Another port.** Do you use a GTA VI port that is not listed, such as Coroq, Kelvaroq, PegasusVI or TEQUILA? Choose **Another port** in the **Compatibility host** list and pick its folder. The launcher says that SixM hasn't tested it yet. Most ports of this kind can be prepared. If yours cannot, the launcher says why in one sentence [untested].
+**Another port.** Do you use a GTA VI port that is not listed, such as Coroq, Kelvaroq, PegasusVI, TEQUILA, Hustler, Victory Bogdy, Sauce, KittyGasm, Battlemage Unified, RYUKI, Beer, Hyperport, Mandy, Suspect Classic, Golden Hour, LarpSandwich Native, Fidelity or Arc-Cointosser? Choose **Another port** in the **Compatibility host** list and pick its folder. The launcher says that SixM hasn't tested it yet. Most ports of this kind can be prepared. If yours cannot, the launcher says why in one sentence [untested].
 
 A newer version than these still starts, with a warning: "SixM hasn't tested ... yet: it should
 work; tell us if something breaks." If something does break, tell us on the
