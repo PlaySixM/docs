@@ -3,8 +3,8 @@
 SixM is a multiplayer platform in public alpha. Players join servers with the Windows launcher.
 Communities host the dedicated server on Linux, Windows or a game panel. Script developers write
 server **resources** in Lua, the way FiveM servers run resources. These pages describe
-**SixM 0.2.48**; pages say where an older server differs, and
-[Upgrading to 0.2.48](developers/upgrading.md) lists what changed since 0.2.47 and in the versions before.
+**SixM 0.2.49**; pages say where an older server differs, and
+[Upgrading to 0.2.49](developers/upgrading.md) lists what changed since 0.2.48 and in the versions before.
 Parts marked **Experimental** pass their tests but have not been played in game yet; **Planned**
 parts are designed, not built.
 
@@ -82,6 +82,20 @@ See the [cookbook index](cookbook/README.md).
 | [A hot-reload workflow](cookbook/hot-reload.md) | Edit, save, see the result |
 | [A spam limit](cookbook/rate-limit.md) | `msix.store.incr` with an expiry |
 | [A welcome message](cookbook/welcome.md) | Session events, first visit with `if_absent` |
+
+## New in 0.2.49
+
+A 0.2.48 server updates to 0.2.49 by itself, and there is nothing to add ([Upgrading to 0.2.49](developers/upgrading.md#from-0248-to-0249)).
+The new parts are tested with stand-in players. They have not been seen in the game yet.
+
+- **For scripts:** [weapons, handcuffs, hands up and the engine](developers/weapons-and-control.md),
+  [radio channels and calls](developers/voice-channels.md), [people who drive](developers/npc-drivers.md).
+- **Roleplay:** work for the police, paramedics, mechanics and taxi drivers, a radio for every job, and character names in every
+  alphabet ([Roleplay](developers/roleplay.md#work-for-the-jobs-0249)).
+- **Superhero server:** Dr Doom, with six new powers ([Superpowers](developers/powers.md)).
+- **Settings:** cars without keys, SixM's panel hidden, keys for commands, places without people
+  ([client options](developers/server-modes.md#client-options-client)), and the router opens the port by itself ([UPnP](hosting/upnp.md)).
+- **Ports:** many more, by name ([supported versions](getting-started/players.md#supported-versions)).
 
 ## New in 0.2.48
 

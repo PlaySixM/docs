@@ -29,7 +29,7 @@ end)
 ### msix.powers.grant
 
 ```lua
-msix.powers.grant{session, powers, look?, flight_mps?, jump_m?}
+msix.powers.grant{session, powers, look?, flight_mps?, jump_m?, glow?}
 ```
 
 Returns true, or false when [powers] is off on this server, the player's launcher is older than 0.2.47, or they are not in the world yet: grant on session.character_activated. Gives the player these powers in place of what your resource gave them before. Several resources may give powers: the player has all of them, the higher numbers and the newest look. A power that [powers] allow leaves out stays off. A grant ends when the character stops playing or your resource stops.
@@ -39,12 +39,13 @@ Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contr
 | Field | Accepts |
 |---|---|
 | `session` | string |
-| `powers` | list of "flight", "jump", "strength", "heat_vision" |
+| `powers` | list of "flight", "jump", "strength", "heat_vision" and, from 0.2.49, "bolt", "ward", "cage", "gate", "storm", "banish" |
 | `look` | string? ("none", "sky", "ember", "storm": the trail behind a flyer) |
 | `flight_mps` | number? 5-80 (top speed with the boost, in metres a second; default: [powers] flight_mps) |
 | `jump_m` | number? 2-60 (height of a super jump; default: [powers] jump_m) |
+| `glow` | string? (RRGGBB: the colour of bolt to banish, 0.2.49) |
 
-Raises: powers.grant({session, powers, look, flight_mps, jump_m}), powers.grant: powers is a list of "flight", "jump", "strength", "heat_vision".
+Raises: powers.grant({session, powers, look, flight_mps, jump_m, glow}), powers.grant: powers is a list of "flight", "jump", "strength", "heat_vision", "bolt", "ward", "cage", "gate", "storm", "banish".
 
 ### msix.powers.revoke
 
@@ -82,7 +83,7 @@ Raises: powers.get({session}).
 ### msix.powers.supported
 
 ```lua
-msix.powers.supported{session}
+msix.powers.supported{session, power?}
 ```
 
 Returns boolean. Whether this player can have powers: [powers] is on and their launcher is 0.2.47 or newer.
@@ -92,6 +93,7 @@ Permission: `sixm.powers`. New in SixM 0.2.47. Status: experimental server contr
 | Field | Accepts |
 |---|---|
 | `session` | string |
+| `power` | string? (0.2.49: that one is allowed here and their client knows it) |
 
 Raises: powers.supported({session}).
 

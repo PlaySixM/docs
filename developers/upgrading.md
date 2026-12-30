@@ -1,8 +1,66 @@
-# Upgrading to SixM 0.2.48
+# Upgrading to SixM 0.2.49
 
-What changes for server owners and resource developers in SixM 0.2.48, and in the versions before it back to
+What changes for server owners and resource developers in SixM 0.2.49, and in the versions before it back to
 0.2.40. Coming from an older server? Read the parts in between too. A server set up by mode (`mode = "online"`, `"freeroam"` or `"roleplay"`) gets the new
 grants, player commands and settings from the mode; read on if your `gameplay.toml` lists its own.
+
+## From 0.2.48 to 0.2.49
+
+The server updates itself and SixM's resources, as before. It never changes your `gameplay.toml`, and it does not touch files you edited.
+
+**Short version:** nothing to add. Restart, and read the log for lines that start with `resource_`. The new parts are tested with
+stand-in players, not yet in the game.
+
+### What is different on your server
+
+| What | Before | Now |
+|---|---|---|
+| A connection that sends nothing | Stayed open | The server closes it after 30 seconds. Players who are signing in or playing are not affected |
+| `mode = "heroes"` | One game showed up to 32 people and 32 cars of the server's street | 16 and 16, which is much lighter on a player's PC. Set `viewer_peds` and `viewer_cars` under `[population]` for other numbers |
+| `mode = "heroes"` | Four powers | Six more are allowed, and the new hero Dr Doom has them ([Superpowers](powers.md#bolt-ward-cage-gate-storm-banish)). To leave them out, write your own `allow` list under `[powers]` |
+| Players who lost their connection | Another try could be refused as a second sign-in | They come back in |
+| Character names | Latin letters | Every alphabet, one at a time. `character_names = "latin"` under `[gameplay]` keeps it as it was |
+| Unknown lines under `[network]` in `gameplay.toml` | Were ignored without a word | Are named in the log |
+| The server window on Windows | Showed other alphabets as signs nobody can read | Shows them |
+
+### New settings, all off until you use them
+
+| Setting | What it does |
+|---|---|
+| `[client.world] vehicle_keys = false` | Street cars open without a key and start ([Server modes](server-modes.md#client-options-client)) |
+| `[client.hud] hide = ["status"]` | Hides SixM's panel at the bottom left |
+| `[client.command_keys]` | A key runs one of your player commands |
+| `[population] keep_out` | Places without people and cars |
+| `[population] drivers` | Cars with a driver that follow a script's orders ([guide](npc-drivers.md)) |
+| `[network] upnp = true` | Asks your home router to open the server's port ([guide](../hosting/upnp.md)) |
+| `[resource_config."roleplay.jobs"] salaries_from_account = true` | Salaries come from the job's account |
+
+`roleplay.work` (police, paramedics, mechanics, taxi) and `roleplay.radio` are new for roleplay servers and start only when you ask for them:
+[Work for the jobs](roleplay.md#work-for-the-jobs-0249).
+
+### For people who write scripts
+
+New: [weapons, handcuffs, hands up and the engine](weapons-and-control.md), [radio channels and calls](voice-channels.md),
+[people who drive](npc-drivers.md), six powers, `msix.players.identity` and `msix.characters.check_name`. A server page without a free key gets
+**End** or **Delete**, and `online.page.open` works on joining. Coloured areas on the map: `kind = "area_red"` (also `area_yellow`,
+`area_green`, `area_blue`) with a `radius` in `online.blips`.
+
+Old scripts keep working. No function was removed.
+
+### Players with an older launcher
+
+They can still join a 0.2.49 server. They do not have the new parts. Want only players who have them? Write `min_client_version = "0.2.49"`
+under `[gameplay]`. Do not write `"0.2.48"` on a 0.2.48 server: that version refuses everybody then.
+
+### Known issues
+
+- On a roleplay server with `on_death = "downed"`, the game's own Wasted screen still shows after a fall.
+- A car the game parked itself can't be seen by other players when someone drives it.
+- After a long fall the character may keep a parachute pack on their back.
+
+### How to go back to 0.2.48
+
+As [described for 0.2.46](#how-to-go-back), with `SIXM_VERSION=0.2.48`. Take the new settings above out first: 0.2.48 does not know them and may not start with them.
 
 ## From 0.2.47 to 0.2.48
 

@@ -134,6 +134,8 @@ playing, it stops the server, backs up `state/` to `sixm-data/backups/` (the new
 kept), installs the new server, keeps the previous one in `/srv/sixm/server.previous`, and starts
 it again. While players are online it waits. `sudo sixm update` does the same at once.
 
+A 0.2.48 server updates to 0.2.49 in the same way; there is nothing to add ([Upgrading to 0.2.49](../developers/upgrading.md#from-0248-to-0249)).
+
 A 0.2.47 server updates to 0.2.48 by itself. After that [**players lose the mod menu**](../developers/upgrading.md#players-lose-the-mod-menu) unless your `gameplay.toml` gives it to them.
 A 0.2.46 server does the same; it also needs [four lines](../developers/upgrading.md#four-lines-under-grants) under `[grants]`.
 It also updates SixM's own resources in

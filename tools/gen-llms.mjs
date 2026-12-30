@@ -14,7 +14,7 @@ import {findSdk} from "./gen-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const RAW = "https://raw.githubusercontent.com/PlaySixM/docs/main/";
-const VERSION = "0.2.48";
+const VERSION = "0.2.49";
 
 // [section, [[path, summary]]]: the pages llms.txt lists, in order. llms-full.txt includes the
 // pages marked full.
@@ -42,6 +42,9 @@ const SECTIONS = [
     ["developers/menu-policy.md", "The F8 menu's policy: [menu], msix.menu, sixm.menu.blocked", true],
     ["developers/game-wallet.md", "The game's own wallet: read, mirror or sync it with SixM cash ([economy])", true],
     ["developers/shared-world.md", "Shared pedestrians, traffic, police, NPC sites (msix.npcs), weapons and paint (experimental)", true],
+    ["developers/weapons-and-control.md", "A player's weapons, handcuffs, hands up, the engine, the account id (0.2.49)", true],
+    ["developers/voice-channels.md", "Radio channels and calls (msix.voice, 0.2.49)", true],
+    ["developers/npc-drivers.md", "Cars with a driver that follow a script's orders (0.2.49)", true],
     ["developers/server-modes.md", "Server modes: freeroam, online, roleplay, your own"],
     ["developers/roleplay.md", "The roleplay base"],
     ["developers/client-content.md", "Send a resource's pages to players: api.json and no inline scripts", true],
@@ -52,7 +55,7 @@ const SECTIONS = [
     ["developers/packaging.md", "Versions, dependencies and checks before you share"],
     ["developers/performance.md", "Every budget and limit a resource has", true],
     ["developers/from-fivem.md", "FiveM concepts mapped to SixM"],
-    ["developers/upgrading.md", "What changed in 0.2.48 and the versions before it: updating, breaking changes, grants, player commands and settings", true],
+    ["developers/upgrading.md", "What changed in 0.2.49 and the versions before it: updating, breaking changes, grants, player commands and settings", true],
     ["developers/lua-api-spec.md", "The resource contract and the compatibility policy"],
     ["developers/client-and-tools.md", "For tool authors: key binding files, client capabilities, log lines"],
     ["developers/examples.md", "Example resources with tests"],

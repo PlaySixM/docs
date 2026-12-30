@@ -103,8 +103,12 @@ last row of **F8 > Online > Server Pages**: **Pages stay invisible? Show them an
    menus or HUD), which may read only that page's folder. No network, no other files, and only the
    permissions below. The player's client checks the permissions again before showing the page.
 5. The player opens it with its `sixm.hotkey` (ask for F3 or F4; a page gets only F2 to F6. When another
-   page has the key, or you ask for F7 to F12, yours gets a free one) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
+   page has the key, or you ask for F7 to F12, yours gets a free one, and from 0.2.49 End and Delete when all five are taken) or from **F8 > Online > Server Pages** (0.2.46), or sees it at once if it is a `hud`. Your server's `[ui]` profile does not hide it: the
    server sent it, so it is on.
+
+To show a page as soon as somebody joins, send `online.page.open` with `{page = "<its id>"}` on `session.character_activated`: from
+0.2.49 the game waits up to a minute for the page and the world. An older one may drop it while it is still loading. The player can always
+close the page with Esc.
 
 When you restart a resource (or hot reload saves a file), players already in the server get the
 new page list and download only the files that changed.

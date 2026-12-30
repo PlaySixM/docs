@@ -36,6 +36,10 @@ end
 | [`msix.players.game_wallet`](#msixplayersgame_wallet) | `sixm.players.wallet` |
 | [`msix.players.set_client_options`](#msixplayersset_client_options) | `sixm.players.client` |
 | [`msix.players.revive`](#msixplayersrevive) | `vitals.manage` |
+| [`msix.players.identity`](#msixplayersidentity) | `sixm.players.identity` |
+| [`msix.players.control`](#msixplayerscontrol) | `sixm.players.control` |
+| [`msix.players.controlled`](#msixplayerscontrolled) | `sixm.players.control` |
+| [`msix.players.engine`](#msixplayersengine) | `sixm.players.control` |
 
 ### msix.players.vitals
 
@@ -234,7 +238,7 @@ Permission: `sixm.players.client`. New in SixM 0.2.46. Status: experimental serv
 | Argument | Accepts |
 |---|---|
 | `session` | string |
-| `options` | table? ({world = {wanted_level = false, ...}}: any of the [client.world] options; nil gives the server's own back) |
+| `options` | table? ({world = {wanted_level = false, ...}, command_keys = {K = "cuff"}}: any of the [client.world] options and, from 0.2.49, keys for player commands; nil gives the server's own back) |
 
 Raises: `invalid_argument` (players.set_client_options: unknown option or a value of the wrong type), `not-found` (the session is not playing).
 
@@ -254,6 +258,69 @@ Permission: `vitals.manage`. Status: alpha server contract.
 | `health` | integer 1-max |
 
 Raises: `invalid`, `not-found`.
+
+### msix.players.identity
+
+```lua
+msix.players.identity{session}
+```
+
+Returns The SixM account id, "sxm_...", as operators.toml and the console write it: the same across characters and name changes. For a list the server's owner fills in. nil for an unknown session.
+
+Permission: `sixm.players.identity`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+### msix.players.control
+
+```lua
+msix.players.control{session, pose?, freeze?, weapons?, vehicles?}
+```
+
+Returns true; false: they are not playing, or in an arena. Each call is the whole state: what you leave out is normal again. It lasts through a respawn and a reconnection and ends when the character stops playing or your resource stops. The player needs SixM 0.2.49; an older game ignores it.
+
+Permission: `sixm.players.control`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `pose` | string? ("none", "hands_up" or "cuffed") |
+| `freeze` | boolean? (true: cannot walk) |
+| `weapons` | boolean? (false: cannot draw, shoot or hit) |
+| `vehicles` | boolean? (false: cannot get in or drive) |
+
+Raises: players.control: pose is "none", "hands_up" or "cuffed", players.control: unknown key.
+
+### msix.players.controlled
+
+```lua
+msix.players.controlled{session}
+```
+
+Returns {pose, freeze, weapons, vehicles}, or nil when nothing holds the player.
+
+Permission: `sixm.players.control`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+
+### msix.players.engine
+
+```lua
+msix.players.engine{session, on}
+```
+
+Returns true; false: they are not playing, or in an arena. For the vehicle the player drives; their game tells them when it cannot.
+
+Permission: `sixm.players.control`. New in SixM 0.2.49. Status: experimental server contract.
+
+| Field | Accepts |
+|---|---|
+| `session` | string |
+| `on` | boolean (true starts it without asking for a key) |
 
 ## Errors
 

@@ -2,7 +2,7 @@
 
 A SixM server's world lives in one **data directory** (`sixm-data` from setup). This page
 describes what is in it and every setting the freeroam preset uses. Settings that are not
-listed keep their defaults. This page describes the SixM 0.2.48 server.
+listed keep their defaults. This page describes the SixM 0.2.49 server.
 
 ## The data directory
 
@@ -500,6 +500,11 @@ The server refuses the actions it serves for a blocked feature (vehicle spawns, 
 teleport to a player, spectate, the player list, look saves) and the typed commands behind them. A
 bad value stops the server with the key.
 
+### `[network]` in gameplay.toml (SixM 0.2.49)
+
+`upnp = true` asks the home router to open the server's port ([Let the router open the port](upnp.md)). Off without it.
+The port and the address stay in `server.toml`.
+
 ### `[population]` (SixM 0.2.43, experimental)
 
 The shared world: pedestrians, traffic, parked cars, police and NPC sites the server decides and
@@ -519,6 +524,18 @@ every player sees the same. Off by default; every key, with examples, is on
 | `[[population.sites]]` | none | `name`, `instance`, `x`, `y`, `z`, `radius_m` (120), `despawn_after_s` (20), `max_extras` (32), `ambient_models`, and `[[population.sites.npcs]]` (`model`, `outfit`, `x`, `y`, `z`, `heading`, `behaviour`) |
 
 An unknown key or a value out of range stops the server with the key's name.
+
+From 0.2.49:
+
+- `viewer_peds` and `viewer_cars` (0 to 32): the most people and cars of the server's street one player's game shows at a time.
+  Every game draws all of them, so these two decide how heavy the street is on a player's PC; `peds_per_area` and
+  `cars_per_area` only decide how full the world is kept. One owner measured 13 to 21 frames a second with 32 and 32, and 30 to 40
+  with 12 and 12, in the same place. 16 and 16 is a good start (the `heroes` mode has it); without the lines it is 32 and 32.
+  Both also work on 0.2.48.
+- `keep_out = ["x y z radius", ...]` (at most 32, radius 5 to 1000 m): places where the server puts nobody and no car, such as a
+  base, an arena or a set for a story. People and cars from outside may still come in. [untested in the game]
+- `drivers` (0 to 128, 0 without it): how many cars your scripts may put a driver in, also with `enabled = false`
+  ([People who drive for your script](../developers/npc-drivers.md)).
 
 ### `[powers]` and `[hoverbike]` (SixM 0.2.47, experimental)
 
